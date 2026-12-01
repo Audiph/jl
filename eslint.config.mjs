@@ -80,11 +80,27 @@ const babelOptionsWith = (plugins) => ({
   },
 });
 
+const OFF = 'off';
+const ERROR = 'error';
+const NODE_SCRIPTS = ['scripts/*.ts'];
+
+const severityOf = (setting) => (Array.isArray(setting) ? setting[0] : setting);
+
+const asError = (setting) => {
+  const severity = severityOf(setting);
+  if (severity === OFF || severity === 0) return setting;
+  if (Array.isArray(setting)) return [ERROR, ...setting.slice(1)];
+  return ERROR;
+};
+
 const asErrors = (config) => ({
   ...config,
   files: APP_FILES,
   rules: Object.fromEntries(
-    Object.keys(config.rules).map((rule) => [rule, 'error']),
+    Object.entries(config.rules).map(([rule, setting]) => [
+      rule,
+      asError(setting),
+    ]),
   ),
 });
 
@@ -109,4 +125,18 @@ export default [
   },
   asErrors(nextPlugin.configs.recommended),
   asErrors(reactHooks.configs.flat.recommended),
+  {
+    files: NODE_SCRIPTS,
+    rules: {
+      'no-restricted-syntax': [
+        ERROR,
+        ...RESTRICTED_SYNTAX,
+        {
+          selector: 'TSEnumDeclaration',
+          message:
+            'Node runs this file by type stripping: use a const object and a type of the same name.',
+        },
+      ],
+    },
+  },
 ];

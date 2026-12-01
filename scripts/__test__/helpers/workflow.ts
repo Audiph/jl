@@ -2,16 +2,24 @@ const CHARACTERS_SHOWN = 40;
 
 const withoutComment = (line: string): string => line.replace(/\s+#.*$/, '');
 
-const permissionsBlock = (
+const NOT_FOUND = -1;
+
+export const blockLines = (
   lines: ReadonlyArray<string>,
   at: number,
 ): ReadonlyArray<string> => {
   const rest = lines.slice(at + 1);
   const end = rest.findIndex((line) => line.trim() !== '' && !/^\s/.test(line));
-  return (end < 0 ? rest : rest.slice(0, end))
+  return end === NOT_FOUND ? rest : rest.slice(0, end);
+};
+
+const permissionsBlock = (
+  lines: ReadonlyArray<string>,
+  at: number,
+): ReadonlyArray<string> =>
+  blockLines(lines, at)
     .filter((line) => line.trim() !== '' && !line.trim().startsWith('#'))
     .map((line) => withoutComment(line).trim());
-};
 
 const topLevelProblems = (
   lines: ReadonlyArray<string>,
