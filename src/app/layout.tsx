@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { SITE_URL } from '../site';
 
 interface RootLayoutProps {
   readonly children: ReactNode;
 }
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Jeff Lagarde',
 };
 
