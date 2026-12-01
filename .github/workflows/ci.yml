@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Print the versions of Node and npm
+        run: node --version && npm --version
+      - name: Install from the lockfile, on the Node of .nvmrc with engine-strict
+        run: npm ci
+      - name: Format check
+        run: npm run format:check
+      - name: Lint, and the comment check of the files ESLint does not read
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests, with the coverage of each file of src
+        run: npm run test:coverage
+      - name: Build the static export
+        run: npm run build
+      - name: The export holds the home page and the 404 page (R-02)
+        run: |
+          missing=0
+          for page in out/index.html out/404.html; do
+            if [ ! -f "$page" ]; then
+              echo "::error title=R-02::$page is missing from the export"
+              missing=1
+            fi
+          done
+          exit "$missing"
