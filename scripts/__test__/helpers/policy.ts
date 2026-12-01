@@ -3,17 +3,19 @@ export enum Directive {
   ObjectSrc = 'object-src',
   BaseUri = 'base-uri',
   FrameAncestors = 'frame-ancestors',
+  ScriptSrc = 'script-src',
 }
 
-export enum Source {
+export enum PolicySource {
   Self = "'self'",
   None = "'none'",
   UnsafeEval = "'unsafe-eval'",
+  UnsafeInline = "'unsafe-inline'",
 }
 
 export interface RequiredDirective {
   readonly directive: Directive;
-  readonly source: Source;
+  readonly source: PolicySource;
 }
 
 interface PolicyDirective {
@@ -21,16 +23,26 @@ interface PolicyDirective {
   readonly sources: ReadonlyArray<string>;
 }
 
-const WILDCARD = '*';
+export const WILDCARD = '*';
 const DIRECTIVE_SEPARATOR = ';';
 const SOURCE_SEPARATOR = /\s+/;
 
 export const REQUIRED_DIRECTIVES: ReadonlyArray<RequiredDirective> = [
-  { directive: Directive.DefaultSrc, source: Source.Self },
-  { directive: Directive.ObjectSrc, source: Source.None },
-  { directive: Directive.BaseUri, source: Source.Self },
-  { directive: Directive.FrameAncestors, source: Source.None },
+  { directive: Directive.DefaultSrc, source: PolicySource.Self },
+  { directive: Directive.ObjectSrc, source: PolicySource.None },
+  { directive: Directive.BaseUri, source: PolicySource.Self },
+  { directive: Directive.FrameAncestors, source: PolicySource.None },
 ];
+
+export const directiveMismatch = (
+  directive: Directive,
+  source: PolicySource,
+  found: ReadonlyArray<string>,
+): string =>
+  `${directive} must appear once, as ${source}, found: ${found.join(', ')}`;
+
+export const forbiddenSource = (directive: string, source: string): string =>
+  `${directive} must not allow ${source}`;
 
 const directivesOf = (policy: string): ReadonlyArray<PolicyDirective> =>
   policy
@@ -43,7 +55,7 @@ const directivesOf = (policy: string): ReadonlyArray<PolicyDirective> =>
     });
 
 const isForbidden = (source: string): boolean =>
-  source === Source.UnsafeEval || source.includes(WILDCARD);
+  source === PolicySource.UnsafeEval || source.includes(WILDCARD);
 
 export const policyProblems = (policy: string): ReadonlyArray<string> => {
   const directives = directivesOf(policy);
@@ -55,14 +67,12 @@ export const policyProblems = (policy: string): ReadonlyArray<string> => {
     ...REQUIRED_DIRECTIVES.flatMap(({ directive, source }) =>
       valuesOf(directive).join(DIRECTIVE_SEPARATOR) === source
         ? []
-        : [
-            `${directive} must appear once, as ${source}, found: ${valuesOf(directive).join(', ')}`,
-          ],
+        : [directiveMismatch(directive, source, valuesOf(directive))],
     ),
     ...directives.flatMap((directive) =>
       directive.sources
         .filter(isForbidden)
-        .map((source) => `${directive.name} must not allow ${source}`),
+        .map((source) => forbiddenSource(directive.name, source)),
     ),
   ];
 };
