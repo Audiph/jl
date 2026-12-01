@@ -21,7 +21,52 @@ The Git hooks run on each commit and push: `commit-msg` refuses a message that i
 
 ## Checks
 
-Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, and the build. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
+Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page and the 404 page, the home page must hold its canonical link, and the 404 page must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
+
+## Settings outside the repository
+
+These settings are made by hand, in each service's own pages. Nothing in the repository applies them or sees when one changes, so whoever changes one changes this list in the same pull request.
+
+### Vercel, the project `jl` on the Hobby plan
+
+| Setting                               | Value                                                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Production branch                     | `main`                                                                                                                                                 |
+| Auto-assign Custom Production Domains | Off until the launch, so a merge to `main` makes a production deployment that does not take the domain. On again at the launch                         |
+| Domains                               | `www.j-l.dev`, the production domain, and `j-l.dev`, which answers with a 308 to `www.j-l.dev`. `jl-iota.vercel.app` is the project's own address      |
+| Framework                             | Next.js                                                                                                                                                |
+| Node.js version                       | Taken from `engines.node` in `package.json`                                                                                                            |
+| Deployment Protection                 | Standard Protection, with Vercel Authentication: a preview and a staged production URL answer with a 302 to Vercel's login and `X-Robots-Tag: noindex` |
+
+The response headers are not a setting of the project: they are in `vercel.json`, and apply only on Vercel, not to `npm run dev`.
+
+### Hostinger, the DNS of `j-l.dev`
+
+| Type  | Name  | Value                                 | Priority |
+| ----- | ----- | ------------------------------------- | -------- |
+| A     | `@`   | `216.198.79.1`                        |          |
+| CNAME | `www` | `0ffcab31d33bc158.vercel-dns-017.com` |          |
+| MX    | `@`   | `mx1.hostinger.com`                   | 5        |
+| MX    | `@`   | `mx2.hostinger.com`                   | 10       |
+
+### GitHub
+
+A branch rule on `main` that requires the check `checks`, the job of the workflow `CI`. Not made yet: until it is, a failed check does not stop a merge.
+
+### UptimeRobot
+
+One HTTP(s) monitor on `https://www.j-l.dev/`, each 5 minutes, in the account that `ravel` uses. It alerts the email contact of the account, and not the Discord integration of `ravel`.
+
+### The canonical address
+
+`https://www.j-l.dev` is held in four places, and a change of address changes all four:
+
+1. `SITE_URL` in `src/site.ts`, the only file of `src/` that holds it. A test checks that.
+2. The last step of `.github/workflows/ci.yml`, as the canonical link that the export must hold.
+3. The domains of the Vercel project.
+4. The URL of the UptimeRobot monitor.
+
+The first two change in a pull request, the other two by hand.
 
 ## Licence
 
