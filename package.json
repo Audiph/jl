@@ -8,7 +8,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint . && node scripts/check-comments.ts"
+    "lint": "eslint . && node scripts/check-comments.ts",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage && node scripts/check-coverage.ts"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -19,13 +21,19 @@
     "@babel/core": "8.1.4",
     "@babel/eslint-parser": "8.1.2",
     "@next/eslint-plugin-next": "16.4.6",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "31.0.1",
     "prettier": "3.10.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": "24.x"
