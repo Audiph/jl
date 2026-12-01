@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
-import { workflowProblems } from './helpers/workflow.ts';
+import { PINNED_ACTION_VERSION } from '../check-comments.ts';
+import { shaOf } from './helpers/files.ts';
+import { blockLines, workflowProblems } from './helpers/workflow.ts';
 
 interface Engines {
   readonly node: string;
@@ -24,10 +26,7 @@ interface TsConfig {
 }
 
 const FULL_VERSION = /^(\d+)\.\d+\.\d+$/;
-const PINNED_ACTION =
-  /^\s*(-\s+)?uses:\s*[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d[\w.-]*$/;
 const USES_LINE = /^\s*(-\s+)?uses:/;
-const TOP_LEVEL_LINE = /^\S/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
 const NOT_FOUND = -1;
 
@@ -39,13 +38,15 @@ const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
 const keysOfBlock = (yaml: string, key: string): ReadonlyArray<string> => {
   const lines = yaml.split('\n');
   const start = lines.indexOf(`${key}:`);
-  if (start === NOT_FOUND) return [];
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => TOP_LEVEL_LINE.test(line));
-  return (end === NOT_FOUND ? rest : rest.slice(0, end))
-    .filter((line) => KEY_OF_A_BLOCK.test(line))
-    .map((line) => line.trim());
+  return start === NOT_FOUND
+    ? []
+    : blockLines(lines, start)
+        .filter((line) => KEY_OF_A_BLOCK.test(line))
+        .map((line) => line.trim());
 };
+
+const withAJobLine = (text: string, line: string): string =>
+  text.replace(/^( {4})runs-on:/m, `$1${line}\n$1runs-on:`);
 
 describe('the Node version has one major (R-05, I-01)', () => {
   it('.nvmrc holds one full version and nothing else', () => {
@@ -92,14 +93,102 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
     expect(workflowProblems(ci, [])).toEqual([]);
   });
 
+  it.each([
+    [
+      'contents: write',
+      (text: string) => text.replace('  contents: read', '  contents: write'),
+    ],
+    [
+      'a second scope',
+      (text: string) =>
+        text.replace('  contents: read', '  contents: read\n  issues: write'),
+    ],
+    [
+      'permissions: read-all',
+      (text: string) =>
+        text.replace(
+          /^permissions:\n {2}contents: read/m,
+          'permissions: read-all',
+        ),
+    ],
+    [
+      'no permissions block',
+      (text: string) =>
+        text.replace(/^permissions:\n {2}contents: read\n/m, ''),
+    ],
+    [
+      'a permissions block in the job',
+      (text: string) => withAJobLine(text, 'permissions: write-all'),
+    ],
+    [
+      'toJSON(secrets)',
+      (text: string) => withAJobLine(text, 'env: ${{ toJSON(secrets) }}'),
+    ],
+    [
+      'a named secret',
+      (text: string) => withAJobLine(text, 'env: ${{ secrets.VERCEL_TOKEN }}'),
+    ],
+    [
+      "secrets['…']",
+      (text: string) =>
+        withAJobLine(text, "env: ${{ secrets['VERCEL_TOKEN'] }}"),
+    ],
+    [
+      'SECRETS in upper case',
+      (text: string) => withAJobLine(text, 'env: ${{ SECRETS.VERCEL_TOKEN }}'),
+    ],
+  ])('a copy with %s fails the check', (_name, change) => {
+    const changed = change(ci);
+    expect(changed, 'the change did not apply').not.toBe(ci);
+    expect(workflowProblems(changed, [])).not.toEqual([]);
+  });
+
+  it('lets through the one secret a workflow may read, and not a longer name that starts with it', () => {
+    const allowed = 'secrets.VERCEL_TOKEN';
+    expect(
+      workflowProblems(withAJobLine(ci, `env: \${{ ${allowed} }}`), [allowed]),
+    ).toEqual([]);
+    expect(
+      workflowProblems(withAJobLine(ci, `env: \${{ ${allowed}_2 }}`), [
+        allowed,
+      ]),
+    ).not.toEqual([]);
+  });
+
+  it.each([
+    [
+      'pull_request_target',
+      (text: string) =>
+        text.replace('  pull_request:', '  pull_request_target:'),
+    ],
+    [
+      'a second trigger',
+      (text: string) =>
+        text.replace('  pull_request:', '  pull_request:\n  push:'),
+    ],
+  ])('a copy with %s fails the trigger check', (_name, change) => {
+    const changed = change(ci);
+    expect(changed, 'the change did not apply').not.toBe(ci);
+    expect(keysOfBlock(changed, 'on')).not.toEqual(['pull_request:']);
+  });
+
   it('checks out without keeping the token', () => {
     expect(ci).toContain('persist-credentials: false');
+  });
+
+  it.each([
+    ['a tag', 'uses: actions/checkout@v7 # v7.0.1'],
+    ['a SHA with no version', `uses: actions/checkout@${shaOf('a')}`],
+  ])('a pin by %s fails', (_name, line) => {
+    expect(PINNED_ACTION_VERSION.test(`      - ${line}`)).toBe(false);
   });
 
   it('pins each action to a SHA, with its version after it', () => {
     const uses = ci.split('\n').filter((line) => USES_LINE.test(line));
     expect(uses.length).toBeGreaterThan(0);
-    expect(uses.filter((line) => !PINNED_ACTION.test(line))).toEqual([]);
+    expect(uses.filter((line) => !PINNED_ACTION_VERSION.test(line))).toEqual(
+      [],
+    );
   });
 
   it('has the job checks, which the branch rule on main names', () => {

@@ -5,6 +5,7 @@ enum ExampleFile {
   App = 'src/app/example.tsx',
   Script = 'scripts/example.ts',
   Config = 'example.config.mjs',
+  ScriptTest = 'scripts/__test__/example.test.ts',
 }
 
 enum RuleId {
@@ -23,7 +24,17 @@ interface SyntaxFinding extends Finding {
   readonly message: string;
 }
 
+type RuleSetting = number | ReadonlyArray<unknown>;
+
+interface LintConfig {
+  readonly rules: Readonly<Record<string, RuleSetting>>;
+}
+
 const ERROR_SEVERITY = 2;
+const PLUGIN_RULE = /^(@next\/next|react-hooks)\//;
+
+const severityOf = (setting: RuleSetting): unknown =>
+  Array.isArray(setting) ? setting[0] : setting;
 const eslint = new ESLint();
 
 const messagesOf = async (code: string, filePath: ExampleFile) => {
@@ -138,7 +149,39 @@ describe('a comment is an error', () => {
   });
 });
 
+describe('an enum', () => {
+  it('is an error in a script that Node runs', async () => {
+    expect(
+      await findingsOf("export enum Kind { A = 'a' }\n", ExampleFile.Script),
+    ).toEqual([errorOf(RuleId.RestrictedSyntax)]);
+  });
+
+  it.each([ExampleFile.App, ExampleFile.ScriptTest])(
+    'passes in %s, which a bundler compiles',
+    async (filePath) => {
+      expect(
+        await findingsOf("export enum Kind { A = 'a' }\n", filePath),
+      ).toEqual([]);
+    },
+  );
+});
+
 describe('the Next.js and React hooks rules are errors', () => {
+  it('every rule of the two plugins, in a file of the app', async () => {
+    const config = (await eslint.calculateConfigForFile(
+      ExampleFile.App,
+    )) as LintConfig;
+    const pluginRules = Object.entries(config.rules).filter(([rule]) =>
+      PLUGIN_RULE.test(rule),
+    );
+    expect(pluginRules.length).toBeGreaterThan(0);
+    expect(
+      pluginRules.filter(
+        ([, setting]) => severityOf(setting) !== ERROR_SEVERITY,
+      ),
+    ).toEqual([]);
+  });
+
   it('an <img> element', async () => {
     expect(
       await findingsOf(

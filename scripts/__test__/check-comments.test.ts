@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   FileKind,
@@ -8,9 +10,24 @@ import {
   problemLines,
   regularFiles,
 } from '../check-comments.ts';
-import { shaOf } from './helpers/files.ts';
+import { ExitCode } from '../exit-code.ts';
+import { shaOf, temporaryFolder } from './helpers/files.ts';
 
 const SHA = shaOf('a');
+const SCRIPT = resolve('scripts/check-comments.ts');
+
+const runIn = (dir: string) =>
+  spawnSync(process.execPath, [SCRIPT], { cwd: dir, encoding: 'utf8' });
+
+const repositoryWith = (files: Readonly<Record<string, string>>): string => {
+  const dir = temporaryFolder('jl-comments-');
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  Object.entries(files).forEach(([path, text]) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  });
+  return dir;
+};
 const SECOND_LINE = 2;
 const THIRD_LINE = 3;
 
@@ -280,5 +297,34 @@ describe('node scripts/check-comments.ts', () => {
       /^[1-9]\d* files checked for comments, \d+ problems\.$/m,
     );
     expect(run.stderr).not.toContain('never closes');
+    expect(run.status, run.stderr).toBe(ExitCode.Success);
+  });
+});
+
+describe('the exit status of the script', () => {
+  it('fails on a comment in a YAML file, and names the line', () => {
+    const run = runIn(repositoryWith({ 'a.yml': 'a: 1 # note\n' }));
+    expect(run.status).toBe(ExitCode.Failure);
+    expect(run.stderr).toContain('a.yml:1: # note');
+  });
+
+  it('fails on a comment in a file whose name git would quote', () => {
+    const run = runIn(
+      repositoryWith({ '.github/workflows/déploiement.yml': '# note\n' }),
+    );
+    expect(run.status).toBe(ExitCode.Failure);
+    expect(run.stderr).toContain('.github/workflows/déploiement.yml:1: # note');
+  });
+
+  it('fails when the repository has no file of the kinds it reads', () => {
+    const run = runIn(repositoryWith({ 'README.md': '# a\n' }));
+    expect(run.status).toBe(ExitCode.Failure);
+    expect(run.stderr).toContain('No YAML, shell, Dockerfile or ignore file');
+  });
+
+  it('passes a repository with no comment', () => {
+    expect(runIn(repositoryWith({ 'a.yml': 'a: 1\n' })).status).toBe(
+      ExitCode.Success,
+    );
   });
 });

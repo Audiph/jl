@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
+import { ExitCode } from './exit-code.ts';
 
 export const FileKind = {
   Yaml: 'yaml',
@@ -18,9 +19,11 @@ type Quote = (typeof Quote)[keyof typeof Quote];
 const CommentMarker = { Hash: '#', Slashes: '//' } as const;
 type CommentMarker = (typeof CommentMarker)[keyof typeof CommentMarker];
 
+const QuoteCharacter = { Single: "'", Double: '"' } as const;
+
 const QUOTE_OF_CHARACTER: Readonly<Record<string, Quote>> = {
-  "'": Quote.Single,
-  '"': Quote.Double,
+  [QuoteCharacter.Single]: Quote.Single,
+  [QuoteCharacter.Double]: Quote.Double,
 };
 
 const ESCAPE_CHARACTER = '\\';
@@ -29,14 +32,18 @@ const TRACKED_PATHS_COMMAND = [
   '--cached',
   '--others',
   '--exclude-standard',
+  '-z',
 ];
+const PATH_SEPARATOR = '\0';
+const LINE_BREAK = '\n';
+const ONLY_THE_FIRST_LINE = 1;
 const GENERATED_PATHS = /^(generated|prisma\/migrations|node_modules)\//;
 const HASHBANG = /^#!\s*\//;
 const SHELL_HASHBANG = /^#!.*\b(ba|da|z)?sh\b/;
 const CLOUD_CONFIG = '#cloud-config';
 const DOCKERFILE_DIRECTIVE = /^#\s*(syntax|escape|check)\s*=/;
 const APT_DIRECTIVE = /^#clear\s/;
-const PINNED_ACTION_VERSION =
+export const PINNED_ACTION_VERSION =
   /^\s*(-\s+)?uses:\s*\S+@[0-9a-f]{40}\s+# v\d[\w.-]*$/;
 const WHITESPACE = /\s/;
 const WORD_CHARACTER = /\w/;
@@ -111,7 +118,7 @@ const isApostropheInAWord = (
   kind: FileKind,
 ): boolean =>
   kind !== FileKind.Shell &&
-  line.charAt(index) === "'" &&
+  line.charAt(index) === QuoteCharacter.Single &&
   WORD_CHARACTER.test(line.charAt(index - 1)) &&
   WORD_CHARACTER.test(line.charAt(index + 1));
 
@@ -125,10 +132,14 @@ const scanCharacter = (
   if (scan.commentAt !== undefined) return scan;
   if (scan.escaped) return { ...scan, escaped: false };
   if (scan.quote === Quote.Single)
-    return character === "'" ? { ...scan, quote: Quote.None } : scan;
+    return character === QuoteCharacter.Single
+      ? { ...scan, quote: Quote.None }
+      : scan;
   if (character === ESCAPE_CHARACTER) return { ...scan, escaped: true };
   if (scan.quote === Quote.Double)
-    return character === '"' ? { ...scan, quote: Quote.None } : scan;
+    return character === QuoteCharacter.Double
+      ? { ...scan, quote: Quote.None }
+      : scan;
   if (line.startsWith(markerOf(kind), index) && startsToken(line, index, kind))
     return { ...scan, commentAt: index };
   if (isApostropheInAWord(line, index, kind)) return scan;
@@ -219,7 +230,7 @@ export const findComments = (
   kind: FileKind,
   text: string,
 ): Omit<FileReport, 'path'> => {
-  const lines = text.split('\n');
+  const lines = text.split(LINE_BREAK);
   if (kind === FileKind.LineList)
     return { comments: lineListComments(lines), unclosedQuoteAt: undefined };
   const scan = quotedFileScan(kind, lines);
@@ -234,7 +245,10 @@ export const checkFiles = (
     .filter((path) => !GENERATED_PATHS.test(path))
     .flatMap((path) => {
       const text = read(path);
-      const kind = kindOf(path, text.split('\n', FIRST_LINE)[0] ?? '');
+      const kind = kindOf(
+        path,
+        text.split(LINE_BREAK, ONLY_THE_FIRST_LINE)[0] ?? '',
+      );
       return kind === undefined ? [] : [{ path, ...findComments(kind, text) }];
     });
 
@@ -261,11 +275,11 @@ export const regularFiles = (
 const trackedPaths = (): ReadonlyArray<string> =>
   regularFiles(
     execFileSync('git', TRACKED_PATHS_COMMAND, { encoding: 'utf8' })
-      .split('\n')
+      .split(PATH_SEPARATOR)
       .filter((path) => path !== ''),
   );
 
-const main = (): number => {
+const main = (): ExitCode => {
   const reports = checkFiles(trackedPaths(), (path) =>
     readFileSync(path, 'utf8'),
   );
@@ -273,12 +287,12 @@ const main = (): number => {
   problems.forEach((problem) => console.error(problem));
   if (reports.length === 0) {
     console.error('No YAML, shell, Dockerfile or ignore file was found.');
-    return 1;
+    return ExitCode.Failure;
   }
   console.log(
     `${reports.length} files checked for comments, ${problems.length} problems.`,
   );
-  return problems.length === 0 ? 0 : 1;
+  return problems.length === 0 ? ExitCode.Success : ExitCode.Failure;
 };
 
 if (import.meta.main) process.exit(main());

@@ -4,10 +4,12 @@ import {
   COVERAGE_EXEMPTIONS,
   type CoverageExemption,
 } from './coverage-exemptions.ts';
+import { ExitCode } from './exit-code.ts';
 
-const SOURCE_FOLDER = 'src';
-const TEST_FOLDER = '__test__';
-const SOURCE_FILE = /\.tsx?$/;
+export const SOURCE_FOLDER = 'src';
+export const TEST_FOLDER = '__test__';
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const SUMMARY_PATH = 'coverage/coverage-summary.json';
 const TOTAL_KEY = 'total';
 
@@ -98,15 +100,17 @@ export const sourceFilesIn = (folder: string): ReadonlyArray<string> =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter(
       (path) =>
-        SOURCE_FILE.test(path) && !path.split('/').includes(TEST_FOLDER),
+        SOURCE_FILE.test(path) &&
+        !DECLARATION_FILE.test(path) &&
+        !path.split('/').includes(TEST_FOLDER),
     )
     .map((path) => join(folder, path))
     .toSorted();
 
-const main = (): number => {
+const main = (): ExitCode => {
   if (!existsSync(SUMMARY_PATH)) {
     console.error(`${SUMMARY_PATH} is missing: run npm run test:coverage.`);
-    return 1;
+    return ExitCode.Failure;
   }
   const summary = relativeSummary(
     JSON.parse(readFileSync(SUMMARY_PATH, 'utf8')) as CoverageSummary,
@@ -120,7 +124,7 @@ const main = (): number => {
   console.log(
     `${sources.length} source files checked for a coverage record, ${COVERAGE_EXEMPTIONS.length} exempt, ${findings.length} problems.`,
   );
-  return findings.length === 0 ? 0 : 1;
+  return findings.length === 0 ? ExitCode.Success : ExitCode.Failure;
 };
 
 if (import.meta.main) process.exit(main());

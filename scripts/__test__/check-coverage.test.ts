@@ -11,6 +11,7 @@ import {
   type FileCoverage,
 } from '../check-coverage.ts';
 import { COVERAGE_EXEMPTIONS } from '../coverage-exemptions.ts';
+import { ExitCode } from '../exit-code.ts';
 import { temporaryFolder } from './helpers/files.ts';
 
 const THRESHOLD_PERCENT = 90;
@@ -122,7 +123,7 @@ describe('the summary that the coverage tool writes', () => {
 });
 
 describe('the source files that must have a record', () => {
-  it('are the .ts and .tsx files of the folder, without the test folders', () => {
+  it('are the code files of the folder, without the test folders and the declaration files', () => {
     const folder = join(temporaryFolder(FOLDER_PREFIX), 'src');
     mkdirSync(join(folder, 'app', '__test__'), { recursive: true });
     mkdirSync(join(folder, '__test__', 'helpers'), { recursive: true });
@@ -133,19 +134,27 @@ describe('the source files that must have a record', () => {
       'app/__test__/page.test.tsx',
       '__test__/helpers/fakes.ts',
       '__test__/setup.ts',
+      'types.d.ts',
+      'worker.d.mts',
+      'worker.mts',
+      'legacy.js',
+      'legacy.jsx',
     ].forEach((path) => writeFileSync(join(folder, path), ''));
     expect(sourceFilesIn(folder)).toEqual([
       join(folder, 'app/page.tsx'),
       join(folder, 'index.ts'),
+      join(folder, 'legacy.js'),
+      join(folder, 'legacy.jsx'),
+      join(folder, 'worker.mts'),
     ]);
   });
 
   it('the script fails, and says what to run, when there is no summary', () => {
-    const result = spawnSync('node', [SCRIPT], {
+    const result = spawnSync(process.execPath, [SCRIPT], {
       cwd: temporaryFolder(FOLDER_PREFIX),
       encoding: 'utf8',
     });
-    expect(result.status).toBe(1);
+    expect(result.status).toBe(ExitCode.Failure);
     expect(result.stderr).toContain('run npm run test:coverage');
   });
 
@@ -158,8 +167,11 @@ describe('the source files that must have a record', () => {
       join(dir, 'coverage', 'coverage-summary.json'),
       JSON.stringify({ total: record(1), [join(dir, TESTED)]: record(1) }),
     );
-    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
-    expect(result.status, result.stderr).toBe(0);
+    const result = spawnSync(process.execPath, [SCRIPT], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(result.status, result.stderr).toBe(ExitCode.Success);
     expect(result.stdout).toBe(
       '1 source files checked for a coverage record, 0 exempt, 0 problems.\n',
     );
@@ -174,8 +186,11 @@ describe('the source files that must have a record', () => {
       join(dir, 'coverage', 'coverage-summary.json'),
       JSON.stringify({ [join(dir, UNTESTED)]: record(0) }),
     );
-    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
-    expect(result.status).toBe(1);
+    const result = spawnSync(process.execPath, [SCRIPT], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(ExitCode.Failure);
     expect(result.stderr).toContain(
       `${UNTESTED} ${CoverageProblem.NothingRun}.`,
     );
@@ -190,8 +205,11 @@ describe('the source files that must have a record', () => {
       join(dir, 'coverage', 'coverage-summary.json'),
       JSON.stringify({ total: record(1) }),
     );
-    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
-    expect(result.status).toBe(1);
+    const result = spawnSync(process.execPath, [SCRIPT], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(ExitCode.Failure);
     expect(result.stderr).toContain(
       `src/app/page.tsx ${CoverageProblem.NoRecord}.`,
     );

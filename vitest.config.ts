@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { SOURCE_FOLDER, TEST_FOLDER } from './scripts/check-coverage.ts';
 import { COVERAGE_EXEMPTIONS } from './scripts/coverage-exemptions.ts';
 
 const TEST_TIMEOUT_MS = 20_000;
@@ -12,12 +13,12 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
-      include: ['src/**'],
+      include: [`${SOURCE_FOLDER}/**`],
       exclude: [
-        '**/__test__/**',
+        `**/${TEST_FOLDER}/**`,
         ...COVERAGE_EXEMPTIONS.map((exemption) => exemption.file),
       ],
-      reporter: ['text', 'json-summary'],
+      reporter: [['text', { skipFull: false }], 'json-summary'],
       thresholds: {
         lines: COVERAGE_THRESHOLD_PERCENT,
         functions: COVERAGE_THRESHOLD_PERCENT,
@@ -29,8 +30,8 @@ export default defineConfig({
         test: {
           name: 'app',
           environment: 'jsdom',
-          include: ['src/**/__test__/**/*.test.{ts,tsx}'],
-          setupFiles: ['src/__test__/setup.ts'],
+          include: [`${SOURCE_FOLDER}/**/${TEST_FOLDER}/**/*.test.{ts,tsx}`],
+          setupFiles: [`${SOURCE_FOLDER}/${TEST_FOLDER}/setup.ts`],
         },
       },
       {
@@ -38,7 +39,7 @@ export default defineConfig({
         test: {
           name: 'scripts',
           environment: 'node',
-          include: ['scripts/__test__/**/*.test.ts'],
+          include: [`scripts/${TEST_FOLDER}/**/*.test.ts`],
         },
       },
     ],
