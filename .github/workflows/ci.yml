@@ -42,3 +42,22 @@ jobs:
             fi
           done
           exit "$missing"
+      - name: The home page has the canonical link of www.j-l.dev, and the 404 page has none (R-03)
+        run: |
+          expected='<link rel="canonical" href="https://www.j-l.dev"/>'
+          failed=0
+          if grep -qF "$expected" out/index.html; then
+            echo "out/index.html holds $expected"
+          else
+            echo "::error title=R-03::out/index.html does not hold $expected"
+            grep -o '<link rel="canonical"[^>]*>' out/index.html || true
+            failed=1
+          fi
+          if grep -qF 'rel="canonical"' out/404.html; then
+            echo "::error title=R-03::out/404.html holds a canonical link"
+            grep -o '<link rel="canonical"[^>]*>' out/404.html
+            failed=1
+          else
+            echo "out/404.html holds no canonical link"
+          fi
+          exit "$failed"
