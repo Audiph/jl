@@ -1,6 +1,8 @@
-node_modules
-.next
-out
-dist
-build
-public
+package-lock.json
+.claude/
+CLAUDE.local.md
+*.yml
+*.yaml
+.next/
+out/
+coverage/
