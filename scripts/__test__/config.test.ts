@@ -3,12 +3,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
+import { SITE_URL } from '../../src/site.ts';
 import { shaOf, temporaryFolder } from './helpers/files.ts';
 import {
   Directive,
+  directiveMismatch,
+  forbiddenSource,
+  PolicySource,
   policyProblems,
   REQUIRED_DIRECTIVES,
-  Source,
+  WILDCARD,
 } from './helpers/policy.ts';
 import { blockLines, workflowProblems } from './helpers/workflow.ts';
 
@@ -72,19 +76,33 @@ const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as VercelConfig;
 
 const VERCEL_SCHEMA = 'https://openapi.vercel.sh/vercel.json';
-const CANONICAL_HOST = 'j-l.dev';
+const CANONICAL_HOST = new URL(SITE_URL).hostname.replace(/^www\./, '');
 const SITE_MODULE = join('src', 'site.ts');
 
-const headersOf = (source: RouteSource): Readonly<Record<string, string>> =>
+const headersOf = (
+  config: VercelConfig,
+  source: RouteSource,
+): Readonly<Record<string, string>> =>
   Object.fromEntries(
-    vercel.headers
+    config.headers
       .filter((rule) => rule.source === source)
       .flatMap((rule) => rule.headers)
       .map((header) => [header.key, header.value]),
   );
 
+const rulesWithARepeatedHeader = (
+  config: VercelConfig,
+): ReadonlyArray<string> =>
+  config.headers
+    .filter((rule) => {
+      const keys = rule.headers.map((header) => header.key.toLowerCase());
+      return new Set(keys).size !== keys.length;
+    })
+    .map((rule) => rule.source);
+
 const policy =
-  headersOf(RouteSource.EveryPath)[HeaderName.ContentSecurityPolicy] ?? '';
+  headersOf(vercel, RouteSource.EveryPath)[HeaderName.ContentSecurityPolicy] ??
+  '';
 
 const filesHolding = (folder: string, text: string): ReadonlyArray<string> =>
   readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -267,7 +285,7 @@ describe('the headers of vercel.json (R-01, R-02)', () => {
   });
 
   it('gives every path the four headers of the spec, with their values (R-01)', () => {
-    expect(headersOf(RouteSource.EveryPath)).toEqual({
+    expect(headersOf(vercel, RouteSource.EveryPath)).toEqual({
       [HeaderName.ContentSecurityPolicy]:
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
       [HeaderName.ContentTypeOptions]: 'nosniff',
@@ -277,8 +295,29 @@ describe('the headers of vercel.json (R-01, R-02)', () => {
     });
   });
 
+  it('names each header once in each rule, whatever its case', () => {
+    expect(rulesWithARepeatedHeader(vercel)).toEqual([]);
+  });
+
+  it('finds a rule that names a header twice', () => {
+    const [everyPath, ...rest] = vercel.headers;
+    const repeated: HeaderRule = {
+      source: RouteSource.EveryPath,
+      headers: [
+        ...(everyPath?.headers ?? []),
+        {
+          key: HeaderName.ContentSecurityPolicy.toLowerCase(),
+          value: PolicySource.Self,
+        },
+      ],
+    };
+    expect(
+      rulesWithARepeatedHeader({ ...vercel, headers: [repeated, ...rest] }),
+    ).toEqual([RouteSource.EveryPath]);
+  });
+
   it('caches the hashed files for a year, as immutable (R-02)', () => {
-    expect(headersOf(RouteSource.HashedFiles)).toEqual({
+    expect(headersOf(vercel, RouteSource.HashedFiles)).toEqual({
       [HeaderName.CacheControl]: 'public, max-age=31536000, immutable',
     });
   });
@@ -294,38 +333,76 @@ describe('the policy of vercel.json (I-01)', () => {
     ({ directive, source }) => {
       const changed = policy.replace(`${directive} ${source};`, '');
       expect(changed, 'the change did not apply').not.toBe(policy);
-      expect(policyProblems(changed)).not.toEqual([]);
+      expect(policyProblems(changed)).toEqual([
+        directiveMismatch(directive, source, []),
+      ]);
     },
   );
 
   it.each([
     [
       'default-src that allows another origin',
-      `${Directive.DefaultSrc} ${Source.Self} https://cdn.example.com`,
+      Directive.DefaultSrc,
+      PolicySource.Self,
+      `${PolicySource.Self} https://cdn.example.com`,
     ],
-    ['object-src that allows self', `${Directive.ObjectSrc} ${Source.Self}`],
-    ['base-uri that allows none', `${Directive.BaseUri} ${Source.None}`],
+    [
+      'object-src that allows self',
+      Directive.ObjectSrc,
+      PolicySource.None,
+      PolicySource.Self,
+    ],
+    [
+      'base-uri that allows none',
+      Directive.BaseUri,
+      PolicySource.Self,
+      PolicySource.None,
+    ],
     [
       'frame-ancestors that allows self',
-      `${Directive.FrameAncestors} ${Source.Self}`,
+      Directive.FrameAncestors,
+      PolicySource.None,
+      PolicySource.Self,
     ],
-  ])('a copy with %s fails the check', (_name, directive) => {
-    const changed = `${directive}; ${policy}`;
-    expect(policyProblems(changed)).not.toEqual([]);
+  ])(
+    'a copy with %s fails the check',
+    (_name, directive, source, changedSources) => {
+      const changed = policy.replace(
+        `${directive} ${source};`,
+        `${directive} ${changedSources};`,
+      );
+      expect(changed, 'the change did not apply').not.toBe(policy);
+      expect(policyProblems(changed)).toEqual([
+        directiveMismatch(directive, source, [changedSources]),
+      ]);
+    },
+  );
+
+  it('a copy that names object-src twice fails the check', () => {
+    const repeated = `${Directive.ObjectSrc} ${PolicySource.None}`;
+    expect(policyProblems(`${repeated}; ${policy}`)).toEqual([
+      directiveMismatch(Directive.ObjectSrc, PolicySource.None, [
+        PolicySource.None,
+        PolicySource.None,
+      ]),
+    ]);
   });
 
   it.each([
-    ['unsafe-eval', `'self' ${Source.UnsafeEval} 'unsafe-inline'`],
-    ['a * source', `'self' * 'unsafe-inline'`],
-    ['a wildcard host', `'self' https://*.example.com 'unsafe-inline'`],
-    ['UNSAFE-EVAL in upper case', `'self' 'UNSAFE-EVAL' 'unsafe-inline'`],
-  ])('a copy whose script-src allows %s fails the check', (_name, sources) => {
+    ['unsafe-eval', PolicySource.UnsafeEval],
+    ['a * source', WILDCARD],
+    ['a wildcard host', `https://${WILDCARD}.example.com`],
+    ['UNSAFE-EVAL in upper case', PolicySource.UnsafeEval.toUpperCase()],
+  ])('a copy whose script-src allows %s fails the check', (_name, extra) => {
+    const scriptSources = `${Directive.ScriptSrc} ${PolicySource.Self} ${PolicySource.UnsafeInline}`;
     const changed = policy.replace(
-      "script-src 'self' 'unsafe-inline'",
-      `script-src ${sources}`,
+      scriptSources,
+      `${Directive.ScriptSrc} ${PolicySource.Self} ${extra} ${PolicySource.UnsafeInline}`,
     );
     expect(changed, 'the change did not apply').not.toBe(policy);
-    expect(policyProblems(changed)).not.toEqual([]);
+    expect(policyProblems(changed)).toEqual([
+      forbiddenSource(Directive.ScriptSrc, extra.toLowerCase()),
+    ]);
   });
 });
 

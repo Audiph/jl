@@ -21,7 +21,7 @@ The Git hooks run on each commit and push: `commit-msg` refuses a message that i
 
 ## Checks
 
-Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page and the 404 page, the home page must hold its canonical link, and the 404 page must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
+Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page and the 404 page, the home page must hold its canonical link, and the 404 pages must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
 
 ## Settings outside the repository
 
@@ -62,7 +62,7 @@ One HTTP(s) monitor on `https://www.j-l.dev/`, each 5 minutes, in the account th
 `https://www.j-l.dev` is held in four places, and a change of address changes all four:
 
 1. `SITE_URL` in `src/site.ts`, the only file of `src/` that holds it. A test checks that.
-2. The last step of `.github/workflows/ci.yml`, as the canonical link that the export must hold.
+2. The step of `.github/workflows/ci.yml` named "The home page has the canonical link of www.j-l.dev, and the 404 pages have none (R-03)", as the canonical link that the export must hold.
 3. The domains of the Vercel project.
 4. The URL of the UptimeRobot monitor.
 
