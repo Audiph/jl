@@ -1,0 +1,4 @@
+{
+  "*.{js,jsx,mjs,cjs,ts,tsx}": ["eslint", "prettier --write"],
+  "*.{json,css,md}": "prettier --ignore-unknown --write"
+}
