@@ -80,6 +80,14 @@ const babelOptionsWith = (plugins) => ({
   },
 });
 
+const asErrors = (config) => ({
+  ...config,
+  files: APP_FILES,
+  rules: Object.fromEntries(
+    Object.keys(config.rules).map((rule) => [rule, 'error']),
+  ),
+});
+
 export default [
   { ignores: ['.next/', 'out/', 'coverage/', 'next-env.d.ts'] },
   {
@@ -99,6 +107,6 @@ export default [
     files: JSX_FILES,
     languageOptions: babelOptionsWith(['typescript', 'jsx']),
   },
-  { files: APP_FILES, ...nextPlugin.configs.recommended },
-  { files: APP_FILES, ...reactHooks.configs.flat.recommended },
+  asErrors(nextPlugin.configs.recommended),
+  asErrors(reactHooks.configs.flat.recommended),
 ];
