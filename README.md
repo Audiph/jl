@@ -55,7 +55,7 @@ A branch rule on `main` that requires the check `checks`, the job of the workflo
 
 ### UptimeRobot
 
-One HTTP(s) monitor on `https://www.j-l.dev/`, each 5 minutes, in the account that `ravel` uses. It alerts the email contact of the account, and not the Discord integration of `ravel`.
+One HTTP(s) monitor on `https://www.j-l.dev/`, each 5 minutes, in the account that `ravel` uses. It alerts the email contact of the account and a Discord webhook in the `#general` channel of Jeff's own Discord server, and not the Discord integration of `ravel`. The webhook URL is a secret: it is kept in UptimeRobot only.
 
 ### The canonical address
 
