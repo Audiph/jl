@@ -1,8 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
-import { shaOf } from './helpers/files.ts';
+import { shaOf, temporaryFolder } from './helpers/files.ts';
+import {
+  Directive,
+  policyProblems,
+  REQUIRED_DIRECTIVES,
+  Source,
+} from './helpers/policy.ts';
 import { blockLines, workflowProblems } from './helpers/workflow.ts';
 
 interface Engines {
@@ -25,6 +32,34 @@ interface TsConfig {
   readonly compilerOptions: CompilerOptions;
 }
 
+interface ResponseHeader {
+  readonly key: string;
+  readonly value: string;
+}
+
+interface HeaderRule {
+  readonly source: string;
+  readonly headers: ReadonlyArray<ResponseHeader>;
+}
+
+interface VercelConfig {
+  readonly $schema: string;
+  readonly headers: ReadonlyArray<HeaderRule>;
+}
+
+enum RouteSource {
+  EveryPath = '/(.*)',
+  HashedFiles = '/_next/static/(.*)',
+}
+
+enum HeaderName {
+  ContentSecurityPolicy = 'Content-Security-Policy',
+  ContentTypeOptions = 'X-Content-Type-Options',
+  ReferrerPolicy = 'Referrer-Policy',
+  PermissionsPolicy = 'Permissions-Policy',
+  CacheControl = 'Cache-Control',
+}
+
 const FULL_VERSION = /^(\d+)\.\d+\.\d+$/;
 const USES_LINE = /^\s*(-\s+)?uses:/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
@@ -34,6 +69,29 @@ const nvmrc = readFileSync('.nvmrc', 'utf8');
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
 const tsconfig = JSON.parse(readFileSync('tsconfig.json', 'utf8')) as TsConfig;
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as VercelConfig;
+
+const VERCEL_SCHEMA = 'https://openapi.vercel.sh/vercel.json';
+const CANONICAL_HOST = 'j-l.dev';
+const SITE_MODULE = join('src', 'site.ts');
+
+const headersOf = (source: RouteSource): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    vercel.headers
+      .filter((rule) => rule.source === source)
+      .flatMap((rule) => rule.headers)
+      .map((header) => [header.key, header.value]),
+  );
+
+const policy =
+  headersOf(RouteSource.EveryPath)[HeaderName.ContentSecurityPolicy] ?? '';
+
+const filesHolding = (folder: string, text: string): ReadonlyArray<string> =>
+  readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => readFileSync(path, 'utf8').includes(text))
+    .toSorted();
 
 const keysOfBlock = (yaml: string, key: string): ReadonlyArray<string> => {
   const lines = yaml.split('\n');
@@ -193,5 +251,97 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
 
   it('has the job checks, which the branch rule on main names', () => {
     expect(keysOfBlock(ci, 'jobs')).toEqual(['checks:']);
+  });
+});
+
+describe('the headers of vercel.json (R-01, R-02)', () => {
+  it('names the schema of vercel.json', () => {
+    expect(vercel.$schema).toBe(VERCEL_SCHEMA);
+  });
+
+  it('has one rule for every path and one for the hashed files, and no other', () => {
+    expect(vercel.headers.map((rule) => rule.source)).toEqual([
+      RouteSource.EveryPath,
+      RouteSource.HashedFiles,
+    ]);
+  });
+
+  it('gives every path the four headers of the spec, with their values (R-01)', () => {
+    expect(headersOf(RouteSource.EveryPath)).toEqual({
+      [HeaderName.ContentSecurityPolicy]:
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+      [HeaderName.ContentTypeOptions]: 'nosniff',
+      [HeaderName.ReferrerPolicy]: 'strict-origin-when-cross-origin',
+      [HeaderName.PermissionsPolicy]:
+        'camera=(), microphone=(), geolocation=()',
+    });
+  });
+
+  it('caches the hashed files for a year, as immutable (R-02)', () => {
+    expect(headersOf(RouteSource.HashedFiles)).toEqual({
+      [HeaderName.CacheControl]: 'public, max-age=31536000, immutable',
+    });
+  });
+});
+
+describe('the policy of vercel.json (I-01)', () => {
+  it('keeps its four directives and allows no eval and no wildcard', () => {
+    expect(policyProblems(policy)).toEqual([]);
+  });
+
+  it.each(REQUIRED_DIRECTIVES)(
+    'a copy with no $directive fails the check',
+    ({ directive, source }) => {
+      const changed = policy.replace(`${directive} ${source};`, '');
+      expect(changed, 'the change did not apply').not.toBe(policy);
+      expect(policyProblems(changed)).not.toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      'default-src that allows another origin',
+      `${Directive.DefaultSrc} ${Source.Self} https://cdn.example.com`,
+    ],
+    ['object-src that allows self', `${Directive.ObjectSrc} ${Source.Self}`],
+    ['base-uri that allows none', `${Directive.BaseUri} ${Source.None}`],
+    [
+      'frame-ancestors that allows self',
+      `${Directive.FrameAncestors} ${Source.Self}`,
+    ],
+  ])('a copy with %s fails the check', (_name, directive) => {
+    const changed = `${directive}; ${policy}`;
+    expect(policyProblems(changed)).not.toEqual([]);
+  });
+
+  it.each([
+    ['unsafe-eval', `'self' ${Source.UnsafeEval} 'unsafe-inline'`],
+    ['a * source', `'self' * 'unsafe-inline'`],
+    ['a wildcard host', `'self' https://*.example.com 'unsafe-inline'`],
+    ['UNSAFE-EVAL in upper case', `'self' 'UNSAFE-EVAL' 'unsafe-inline'`],
+  ])('a copy whose script-src allows %s fails the check', (_name, sources) => {
+    const changed = policy.replace(
+      "script-src 'self' 'unsafe-inline'",
+      `script-src ${sources}`,
+    );
+    expect(changed, 'the change did not apply').not.toBe(policy);
+    expect(policyProblems(changed)).not.toEqual([]);
+  });
+});
+
+describe('one canonical address (I-02)', () => {
+  it('only src/site.ts holds it in src/', () => {
+    expect(filesHolding('src', CANONICAL_HOST)).toEqual([SITE_MODULE]);
+  });
+
+  it('finds a second file that holds it', () => {
+    const folder = temporaryFolder('jl-canonical-');
+    writeFileSync(join(folder, 'site.ts'), `https://www.${CANONICAL_HOST}`);
+    writeFileSync(join(folder, 'page.tsx'), `https://${CANONICAL_HOST}/`);
+    writeFileSync(join(folder, 'other.ts'), 'https://example.com');
+    expect(filesHolding(folder, CANONICAL_HOST)).toEqual([
+      join(folder, 'page.tsx'),
+      join(folder, 'site.ts'),
+    ]);
   });
 });
