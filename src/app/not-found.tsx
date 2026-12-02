@@ -1,10 +1,18 @@
-import Link from 'next/link';
+import { Container } from '../components/container';
+import { TextLink } from '../components/text-link';
+import { LinkLabel, NotFoundText } from '../copy';
+import { Route } from '../routes';
 
 const NotFound = () => (
-  <main>
-    <h1>Page not found</h1>
-    <Link href="/">Back to the home page</Link>
-  </main>
+  <section className="py-24">
+    <Container>
+      <h1 className="text-title text-balance">{NotFoundText.Title}</h1>
+      <p className="mt-4 text-body">{NotFoundText.Body}</p>
+      <p className="mt-8">
+        <TextLink href={Route.Home}>{LinkLabel.GoHome}</TextLink>
+      </p>
+    </Container>
+  </section>
 );
 
 export default NotFound;

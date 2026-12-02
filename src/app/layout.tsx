@@ -1,6 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { Container } from '../components/container';
+import { NavLink } from '../components/nav-link';
+import { FooterText, LinkLabel } from '../copy';
+import { Route } from '../routes';
 import { SITE_URL } from '../site';
+import { THEME_COLOR } from '../theme';
 import { archivo, plexMono } from './fonts';
 import './globals.css';
 
@@ -8,14 +13,63 @@ interface RootLayoutProps {
   readonly children: ReactNode;
 }
 
+interface NavItem {
+  readonly href: Route;
+  readonly label: LinkLabel;
+}
+
+const MAIN_ID = 'content';
+
+const NAV_ITEMS: ReadonlyArray<NavItem> = [
+  { href: Route.Home, label: LinkLabel.Home },
+  { href: Route.Work, label: LinkLabel.Work },
+  { href: Route.Resume, label: LinkLabel.Resume },
+  { href: Route.Contact, label: LinkLabel.WriteToMe },
+];
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'Jeff Lagarde',
 };
 
+export const viewport: Viewport = {
+  themeColor: THEME_COLOR,
+  colorScheme: 'light',
+};
+
 const RootLayout = ({ children }: RootLayoutProps) => (
   <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
-    <body>{children}</body>
+    <body>
+      <header className="fixed inset-x-0 top-0 z-header flex h-header items-center border-b border-border bg-background">
+        <a
+          href={`#${MAIN_ID}`}
+          className="absolute top-1.5 left-6 inline-flex min-h-11 -translate-y-20 items-center bg-background px-3 text-body focus:translate-y-0 md:left-12"
+        >
+          {LinkLabel.SkipToContent}
+        </a>
+        <Container>
+          <nav>
+            <ul className="-mx-2 flex items-center">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.href} className="first:mr-auto">
+                  <NavLink href={item.href}>{item.label}</NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Container>
+      </header>
+      <main id={MAIN_ID} tabIndex={-1} className="pt-header focus:outline-none">
+        {children}
+      </main>
+      <footer className="border-t border-border">
+        <Container>
+          <p className="py-8 text-body text-muted-foreground">
+            {FooterText.Line}
+          </p>
+        </Container>
+      </footer>
+    </body>
   </html>
 );
 
