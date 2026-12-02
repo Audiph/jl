@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
 import { Container } from '../container';
 
@@ -10,7 +11,7 @@ describe('Container', () => {
       </Container>,
     );
     const container = screen.getByText('inside').parentElement;
-    expect(Array.from(container?.classList ?? [])).toEqual(
+    expect(classesOf(container)).toEqual(
       expect.arrayContaining(['max-w-page', 'mx-auto', 'px-6', 'md:px-12']),
     );
   });

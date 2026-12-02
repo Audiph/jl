@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  ErrorMessage,
   FileKind,
   checkFiles,
   findComments,
@@ -373,9 +374,7 @@ describe('the exit status of the script', () => {
   it('fails when the repository has no file of the kinds it reads', () => {
     const run = runIn(repositoryWith({ 'README.md': '# a\n' }));
     expect(run.status).toBe(ExitCode.Failure);
-    expect(run.stderr).toContain(
-      'No YAML, shell, Dockerfile, CSS or ignore file',
-    );
+    expect(run.stderr).toContain(ErrorMessage.NoFilesOfAKind);
   });
 
   it('passes a repository with no comment', () => {

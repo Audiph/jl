@@ -12,18 +12,24 @@ export const metadata: Metadata = {
 };
 
 const HomePage = () => (
-  <section className="flex min-h-svh flex-col justify-center py-16">
+  <section className="-mt-header flex min-h-svh flex-col justify-center pt-header">
     <Container>
-      <h1 className="text-display font-stretch-condensed text-balance">
-        {HeroText.Headline}
-      </h1>
-      <div className="mt-6">
-        <DimensionLine value={wordCountLabel(countWords(HeroText.Headline))} />
-      </div>
-      <p className="mt-8 max-w-2xl text-body-lg text-pretty">{HeroText.Body}</p>
-      <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <Button href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</Button>
-        <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
+      <div className="py-16">
+        <h1 className="text-display font-stretch-condensed text-balance">
+          {HeroText.Headline}
+        </h1>
+        <div className="mt-6">
+          <DimensionLine
+            value={wordCountLabel(countWords(HeroText.Headline))}
+          />
+        </div>
+        <p className="mt-8 max-w-prose text-body-lg text-pretty">
+          {HeroText.Body}
+        </p>
+        <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <Button href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</Button>
+          <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
+        </div>
       </div>
     </Container>
   </section>

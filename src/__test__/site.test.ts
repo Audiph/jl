@@ -3,7 +3,8 @@ import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../site';
 
 describe('the contact address', () => {
   it('is a mailto: link to the address shown as text', () => {
-    expect(CONTACT_MAILTO).toBe(`mailto:${CONTACT_ADDRESS}`);
-    expect(new URL(CONTACT_MAILTO).protocol).toBe('mailto:');
+    const address = new URL(CONTACT_MAILTO);
+    expect(address.protocol).toBe('mailto:');
+    expect(address.pathname).toBe(CONTACT_ADDRESS);
   });
 });

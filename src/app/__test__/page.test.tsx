@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { classesOf } from '../../__test__/helpers/classes';
 import { HeroText, LinkLabel } from '../../copy';
 import { Route } from '../../routes';
 import { CONTACT_ADDRESS } from '../../site';
@@ -35,9 +36,11 @@ describe('the hero of the home page (R-06)', () => {
     ]);
   });
 
-  it('is at least as high as the small viewport', () => {
+  it('is as high as the small viewport, with the fixed header over its top', () => {
     const { container } = render(<HomePage />);
-    expect(container.firstElementChild?.classList).toContain('min-h-svh');
+    expect(classesOf(container.firstElementChild)).toEqual(
+      expect.arrayContaining(['min-h-svh', '-mt-header', 'pt-header']),
+    );
   });
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {
@@ -46,6 +49,11 @@ describe('the hero of the home page (R-06)', () => {
 });
 
 describe('the count follows the headline (R-06)', () => {
+  afterEach(() => {
+    vi.doUnmock('../../copy');
+    vi.resetModules();
+  });
+
   it('shows 3 words for a headline of three words', async () => {
     vi.resetModules();
     vi.doMock('../../copy', async (importOriginal) => {
@@ -61,6 +69,5 @@ describe('the count follows the headline (R-06)', () => {
       SHORT_HEADLINE,
     );
     expect(screen.getByText('3 words')).toBeTruthy();
-    vi.doUnmock('../../copy');
   });
 });

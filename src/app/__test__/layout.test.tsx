@@ -1,5 +1,6 @@
 import { within } from '@testing-library/dom';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { FooterText, LinkLabel } from '../../copy';
@@ -40,7 +41,7 @@ describe('the root layout', () => {
   it('gives the document lang="en" and the variables of the two fonts', () => {
     const html = renderedDocument().documentElement;
     expect(html.getAttribute('lang')).toBe('en');
-    expect(Array.from(html.classList)).toEqual([
+    expect(classesOf(html)).toEqual([
       'variable--font-archivo',
       'variable--font-plex-mono',
     ]);
@@ -90,7 +91,7 @@ describe('the header (R-03)', () => {
 
   it('is fixed at the top, one header high, on the layer of the header', () => {
     const header = within(renderedDocument().body).getByRole('banner');
-    expect(Array.from(header.classList)).toEqual(
+    expect(classesOf(header)).toEqual(
       expect.arrayContaining(['fixed', 'top-0', 'h-header', 'z-header']),
     );
   });
@@ -110,7 +111,7 @@ describe('the skip link (R-04)', () => {
     const [first] = Array.from(
       renderedDocument().body.getElementsByTagName('a'),
     );
-    expect(Array.from(first?.classList ?? [])).toEqual(
+    expect(classesOf(first)).toEqual(
       expect.arrayContaining(['-translate-y-20', 'focus:translate-y-0']),
     );
   });

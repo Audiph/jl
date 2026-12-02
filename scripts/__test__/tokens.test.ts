@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THEME_COLOR } from '../../src/theme.ts';
-import { temporaryFolder } from './helpers/files.ts';
+import { SOURCE_FOLDER } from '../check-coverage.ts';
+import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
 import { contrastRatio, parseOklch, toHex } from './helpers/oklch.ts';
 
 enum Role {
@@ -15,6 +16,8 @@ enum Role {
   PrimaryHover = 'primary-hover',
   PrimaryForeground = 'primary-foreground',
   Ring = 'ring',
+  Border = 'border',
+  Accent = 'accent',
 }
 
 enum Namespace {
@@ -36,13 +39,10 @@ interface Stylesheet {
 }
 
 const STYLESHEET = 'src/app/globals.css';
-const SOURCE_FOLDER = 'src';
 const THEME_MODULE = join('src', 'theme.ts');
 const FONT_FOLDER = 'src/app/fonts';
 const THEME_OPENING = '@theme {';
 const BLOCK_END = '\n}\n';
-const NOT_FOUND = -1;
-const ROLE_COUNT = 11;
 const TEXT_CONTRAST = 4.5;
 const EDGE_CONTRAST = 3;
 const FONT_BUDGET_BYTES = 160_000;
@@ -126,17 +126,11 @@ const tokenProblems = (text: string): ReadonlyArray<string> => {
   ];
 };
 
-const filesOf = (folder: string): ReadonlyArray<string> =>
-  readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .toSorted();
-
 const codeFilesHolding = (
   folder: string,
   pattern: RegExp,
 ): ReadonlyArray<string> =>
-  filesOf(folder)
+  filesIn(folder)
     .filter((path) => CODE_FILE.test(path))
     .filter((path) => pattern.test(readFileSync(path, 'utf8')));
 
@@ -144,7 +138,7 @@ const lettersOf = (name: string): string =>
   name.toLowerCase().replace(/[^a-z]/g, '');
 
 const fontProblems = (folder: string): ReadonlyArray<string> => {
-  const names = filesOf(folder).map((path) => path.slice(folder.length + 1));
+  const names = filesIn(folder).map((path) => path.slice(folder.length + 1));
   const fonts = names.filter((name) => FONT_FILE.test(name));
   const families = names.flatMap((name) => {
     const family = LICENCE_FILE.exec(name)?.[1];
@@ -167,6 +161,11 @@ const fontProblems = (folder: string): ReadonlyArray<string> => {
   ];
 };
 
+const committedFontBytes = (): number =>
+  filesIn(FONT_FOLDER)
+    .filter((path) => FONT_FILE.test(path))
+    .reduce((sum, path) => sum + statSync(path).size, 0);
+
 const colourOf = (text: string, role: Role) => {
   const value = coloursOf(text)[role];
   if (value === undefined) throw new Error(`--color-${role} is missing`);
@@ -181,7 +180,7 @@ const ratioOf = (text: string, pair: ColourPair): number =>
 
 const fontFolderWith = (changes: Readonly<Record<string, number>>): string => {
   const folder = temporaryFolder('jl-fonts-');
-  filesOf(FONT_FOLDER).forEach((path) =>
+  filesIn(FONT_FOLDER).forEach((path) =>
     writeFileSync(
       join(folder, path.slice(FONT_FOLDER.length + 1)),
       readFileSync(path),
@@ -199,7 +198,9 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   });
 
   it('has the 11 colour roles of the spec, and no other', () => {
-    expect(Object.keys(coloursOf(css))).toHaveLength(ROLE_COUNT);
+    expect(Object.keys(coloursOf(css)).toSorted()).toEqual(
+      Object.values(Role).toSorted(),
+    );
   });
 
   it.each([
@@ -274,7 +275,7 @@ describe('the font files (I-03)', () => {
       fontProblems(fontFolderWith({ 'Extra-Bold.woff2': EXTRA_FONT_BYTES })),
     ).toEqual([
       'Extra-Bold.woff2 has no licence beside it',
-      `the font files total 169352 bytes, above ${FONT_BUDGET_BYTES}`,
+      `the font files total ${committedFontBytes() + EXTRA_FONT_BYTES} bytes, above ${FONT_BUDGET_BYTES}`,
     ]);
   });
 });

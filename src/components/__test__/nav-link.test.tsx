@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
+import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
 import { Route } from '../../routes';
 import { isCurrentPage, NavLink } from '../nav-link';
@@ -48,7 +49,7 @@ describe('NavLink (R-03)', () => {
   });
 
   it('has a hit area 44px high, touching its neighbours by padding', () => {
-    expect(Array.from(renderLinkOn(Route.Home, Route.Home).classList)).toEqual(
+    expect(classesOf(renderLinkOn(Route.Home, Route.Home))).toEqual(
       expect.arrayContaining(['min-h-11', 'px-2']),
     );
   });

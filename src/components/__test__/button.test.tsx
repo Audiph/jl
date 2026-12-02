@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
 import { Button } from '../button';
 
@@ -10,9 +11,6 @@ const renderedButton = () => {
   return screen.getByRole('link', { name: 'Write to me' });
 };
 
-const classesOf = (element: Element): ReadonlyArray<string> =>
-  Array.from(element.classList);
-
 describe('Button (R-07)', () => {
   it('is a link to its href, named by its text', () => {
     expect(renderedButton().getAttribute('href')).toBe(HREF);
@@ -21,13 +19,20 @@ describe('Button (R-07)', () => {
   it('has the ink fill, and ink-800 on hover, at least 44px high', () => {
     const fill = renderedButton().firstElementChild;
     expect(fill).not.toBeNull();
-    expect(classesOf(fill ?? document.body)).toEqual(
+    expect(classesOf(fill)).toEqual(
       expect.arrayContaining([
         'bg-primary',
         'text-primary-foreground',
         'group-hover:bg-primary-hover',
         'min-h-11',
       ]),
+    );
+  });
+
+  it('changes its fill on a push when motion is reduced, in place of the scale', () => {
+    const fill = renderedButton().firstElementChild;
+    expect(classesOf(fill)).toContain(
+      'motion-reduce:group-active:bg-primary-hover',
     );
   });
 

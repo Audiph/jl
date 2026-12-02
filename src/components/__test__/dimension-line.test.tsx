@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
 import { DimensionLine } from '../dimension-line';
 
@@ -33,7 +34,7 @@ describe('DimensionLine (R-09)', () => {
 
   it('sets its value in the label step, in the mono face', () => {
     render(<DimensionLine value="13 words" />);
-    expect(Array.from(screen.getByText('13 words').classList)).toEqual(
+    expect(classesOf(screen.getByText('13 words'))).toEqual(
       expect.arrayContaining(['font-mono', 'text-label', 'uppercase']),
     );
   });
