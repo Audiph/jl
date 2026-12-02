@@ -22,6 +22,7 @@ interface Engines {
 
 interface Manifest {
   readonly engines: Engines;
+  readonly devDependencies: Readonly<Record<string, string>>;
 }
 
 interface CompilerOptions {
@@ -64,7 +65,15 @@ enum HeaderName {
   CacheControl = 'Cache-Control',
 }
 
+enum TailwindPackage {
+  Core = 'tailwindcss',
+  PostcssPlugin = '@tailwindcss/postcss',
+  Postcss = 'postcss',
+}
+
 const FULL_VERSION = /^(\d+)\.\d+\.\d+$/;
+const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
+const TAILWIND_VERSION = '4.3.5';
 const USES_LINE = /^\s*(-\s+)?uses:/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
 
@@ -136,6 +145,34 @@ describe('the Node version has one major (R-05, I-01)', () => {
 
   it('CI installs the Node of .nvmrc', () => {
     expect(ci).toContain('node-version-file: .nvmrc');
+  });
+});
+
+describe('Tailwind CSS builds through its PostCSS plugin (R-01 of tokens)', () => {
+  it('pins tailwindcss and @tailwindcss/postcss at 4.3.5, and postcss at an exact version', () => {
+    expect(manifest.devDependencies[TailwindPackage.Core]).toBe(
+      TAILWIND_VERSION,
+    );
+    expect(manifest.devDependencies[TailwindPackage.PostcssPlugin]).toBe(
+      TAILWIND_VERSION,
+    );
+    expect(manifest.devDependencies[TailwindPackage.Postcss]).toMatch(
+      EXACT_VERSION,
+    );
+  });
+
+  it.each([['^4.3.5'], ['~8.5.34'], ['8.x'], ['latest']])(
+    'a range such as %s is not an exact version',
+    (range) => {
+      expect(range).not.toMatch(EXACT_VERSION);
+    },
+  );
+
+  it('names the PostCSS plugin of Tailwind in postcss.config.mjs', async () => {
+    const { default: postcssConfig } = await import('../../postcss.config.mjs');
+    expect(postcssConfig).toEqual({
+      plugins: { [TailwindPackage.PostcssPlugin]: {} },
+    });
   });
 });
 
