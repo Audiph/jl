@@ -31,3 +31,7 @@ export const countWords = (text: string): number =>
     .filter((word) => word !== '').length;
 
 export const wordCountLabel = (count: number): string => `${count} words`;
+
+export enum Glyph {
+  ExternalLink = '↗',
+}
