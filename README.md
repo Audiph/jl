@@ -12,7 +12,7 @@ Node 24, the version in `.nvmrc`. `npm ci` refuses another major.
 | `npm run build`         | The static export, into `out/`                                          |
 | `npm run format`        | Formats the files with Prettier                                         |
 | `npm run format:check`  | Stops on a file that Prettier would change                              |
-| `npm run lint`          | ESLint, then the comment check of YAML, shell and ignore files          |
+| `npm run lint`          | ESLint, then the comment check of YAML, shell, CSS and ignore files     |
 | `npm run typecheck`     | Generates the route types, then `tsc --noEmit`                          |
 | `npm test`              | The unit tests                                                          |
 | `npm run test:coverage` | The unit tests with the coverage of each file of `src/`, and its limits |
@@ -21,7 +21,7 @@ The Git hooks run on each commit and push: `commit-msg` refuses a message that i
 
 ## Checks
 
-Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page and the 404 page, the home page must hold its canonical link, and the 404 pages must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
+Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page and the 404 page, the home page must hold its canonical link and preload the two font files, and the 404 pages must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
 
 ## Settings outside the repository
 
@@ -71,3 +71,5 @@ The first two change in a pull request, the other two by hand.
 ## Licence
 
 The code is here to be read. It has no open licence, so nobody may reuse it. The content and the images are Jeff Lagarde's.
+
+The two fonts in `src/app/fonts/`, Archivo and IBM Plex Mono, are under the SIL Open Font License 1.1. Each licence file is beside its font file: `OFL-Archivo.txt` and `OFL-IBMPlexMono.txt`. The font files are the unchanged files of `@fontsource-variable/archivo` 5.3.0 and `@ibm/plex-mono` 2.5.0.
