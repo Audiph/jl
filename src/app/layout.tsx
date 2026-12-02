@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SITE_URL } from '../site';
+import './globals.css';
 
 interface RootLayoutProps {
   readonly children: ReactNode;
