@@ -1,5 +1,6 @@
 export enum LinkLabel {
   Home = 'Jeff Lagarde',
+  HomeShort = 'JL',
   Work = 'Work',
   Resume = 'Résumé',
   WriteToMe = 'Write to me',

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
+import { LinkLabel } from '../../copy';
 import { Route } from '../../routes';
 import { isCurrentPage, NavLink } from '../nav-link';
 
@@ -52,5 +53,45 @@ describe('NavLink (R-03)', () => {
     expect(classesOf(renderLinkOn(Route.Home, Route.Home))).toEqual(
       expect.arrayContaining(['min-h-11', 'px-2']),
     );
+  });
+});
+
+describe('NavLink with a short label (tokens-followup R-01)', () => {
+  const renderHomeLink = () => {
+    vi.mocked(usePathname).mockReturnValue(Route.Home);
+    render(
+      <NavLink href={Route.Home} shortLabel={LinkLabel.HomeShort}>
+        {LinkLabel.Home}
+      </NavLink>,
+    );
+  };
+
+  it('shows the short label below xs, hidden from a screen reader', () => {
+    renderHomeLink();
+    const short = screen.getByText(LinkLabel.HomeShort);
+    expect(short.getAttribute('aria-hidden')).toBe('true');
+    expect(classesOf(short)).toEqual(['xs:hidden']);
+  });
+
+  it('shows the full label from xs, and keeps it for a screen reader below xs', () => {
+    renderHomeLink();
+    expect(classesOf(screen.getByText(LinkLabel.Home))).toEqual([
+      'sr-only',
+      'xs:not-sr-only',
+    ]);
+  });
+
+  it('is named by the full label, and not by the short one', () => {
+    renderHomeLink();
+    expect(screen.getByRole('link', { name: LinkLabel.Home })).toBeTruthy();
+    expect(
+      screen.queryByRole('link', { name: LinkLabel.HomeShort }),
+    ).toBeNull();
+  });
+
+  it('holds only its label when it has no short label', () => {
+    const link = renderLinkOn(Route.Home, Route.Work);
+    expect(link.children).toHaveLength(0);
+    expect(link.textContent).toBe('The link');
   });
 });

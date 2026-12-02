@@ -16,6 +16,21 @@ const { default: RootLayout, metadata, viewport } = await import('../layout');
 const SECURE_PROTOCOL = 'https:';
 const PAGE_TEXT = 'the page';
 
+interface HeaderLink {
+  readonly name: LinkLabel;
+  readonly href: Route;
+}
+
+const HEADER_LINKS: ReadonlyArray<HeaderLink> = [
+  { name: LinkLabel.Home, href: Route.Home },
+  { name: LinkLabel.Work, href: Route.Work },
+  { name: LinkLabel.Resume, href: Route.Resume },
+  { name: LinkLabel.WriteToMe, href: Route.Contact },
+];
+
+const navigationOf = (document: Document) =>
+  within(within(document.body).getByRole('navigation'));
+
 const renderedDocument = (): Document => {
   const parsed = new DOMParser().parseFromString(
     renderToStaticMarkup(
@@ -61,32 +76,36 @@ describe('the root layout', () => {
 });
 
 describe('the header (R-03)', () => {
-  it('holds the four links, in this order, to these paths', () => {
-    const navigation = within(
-      within(renderedDocument().body).getByRole('navigation'),
+  it('holds the four links, in this order, named for a screen reader, to these paths', () => {
+    const navigation = navigationOf(renderedDocument());
+    const named = HEADER_LINKS.map(({ name }) =>
+      navigation.getByRole('link', { name }),
     );
-    expect(
-      navigation
-        .getAllByRole('link')
-        .map((link) => [link.textContent, link.getAttribute('href')]),
-    ).toEqual([
-      [LinkLabel.Home, Route.Home],
-      [LinkLabel.Work, Route.Work],
-      [LinkLabel.Resume, Route.Resume],
-      [LinkLabel.WriteToMe, Route.Contact],
-    ]);
+    expect(navigation.getAllByRole('link')).toEqual(named);
+    expect(named.map((link) => link.getAttribute('href'))).toEqual(
+      HEADER_LINKS.map(({ href }) => href),
+    );
   });
 
   it('marks only the home link as current on /', () => {
-    const navigation = within(
-      within(renderedDocument().body).getByRole('navigation'),
-    );
+    const navigation = navigationOf(renderedDocument());
     expect(
       navigation
         .getAllByRole('link')
-        .filter((link) => link.getAttribute('aria-current') === 'page')
-        .map((link) => link.textContent),
-    ).toEqual([LinkLabel.Home]);
+        .filter((link) => link.getAttribute('aria-current') === 'page'),
+    ).toEqual([navigation.getByRole('link', { name: LinkLabel.Home })]);
+  });
+
+  it('names the home link Jeff Lagarde, with JL shown below xs (tokens-followup R-01)', () => {
+    const navigation = navigationOf(renderedDocument());
+    const home = navigation.getByRole('link', { name: LinkLabel.Home });
+    expect(home.getAttribute('href')).toBe(Route.Home);
+    expect(
+      within(home).getByText(LinkLabel.HomeShort).getAttribute('aria-hidden'),
+    ).toBe('true');
+    expect(
+      navigation.queryByRole('link', { name: LinkLabel.HomeShort }),
+    ).toBeNull();
   });
 
   it('is fixed at the top, one header high, on the layer of the header', () => {

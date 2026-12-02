@@ -8,12 +8,13 @@ import type { Route } from '../routes';
 interface NavLinkProps {
   readonly href: Route;
   readonly children: ReactNode;
+  readonly shortLabel?: ReactNode;
 }
 
 export const isCurrentPage = (href: Route, pathname: string): boolean =>
   href === pathname;
 
-export const NavLink = ({ href, children }: NavLinkProps) => {
+export const NavLink = ({ href, children, shortLabel }: NavLinkProps) => {
   const isCurrent = isCurrentPage(href, usePathname());
   return (
     <Link
@@ -21,7 +22,16 @@ export const NavLink = ({ href, children }: NavLinkProps) => {
       aria-current={isCurrent ? 'page' : undefined}
       className={`flex min-h-11 items-center px-2 text-body transition-colors duration-150 ease-standard link-underline hover:text-primary ${isCurrent ? 'underline' : 'no-underline'}`}
     >
-      {children}
+      {shortLabel === undefined ? (
+        children
+      ) : (
+        <>
+          <span aria-hidden="true" className="xs:hidden">
+            {shortLabel}
+          </span>
+          <span className="sr-only xs:not-sr-only">{children}</span>
+        </>
+      )}
     </Link>
   );
 };

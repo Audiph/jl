@@ -16,12 +16,13 @@ interface RootLayoutProps {
 interface NavItem {
   readonly href: Route;
   readonly label: LinkLabel;
+  readonly shortLabel?: LinkLabel;
 }
 
 const MAIN_ID = 'content';
 
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
-  { href: Route.Home, label: LinkLabel.Home },
+  { href: Route.Home, label: LinkLabel.Home, shortLabel: LinkLabel.HomeShort },
   { href: Route.Work, label: LinkLabel.Work },
   { href: Route.Resume, label: LinkLabel.Resume },
   { href: Route.Contact, label: LinkLabel.WriteToMe },
@@ -52,7 +53,9 @@ const RootLayout = ({ children }: RootLayoutProps) => (
             <ul className="-mx-2 flex items-center">
               {NAV_ITEMS.map((item) => (
                 <li key={item.href} className="first:mr-auto">
-                  <NavLink href={item.href}>{item.label}</NavLink>
+                  <NavLink href={item.href} shortLabel={item.shortLabel}>
+                    {item.label}
+                  </NavLink>
                 </li>
               ))}
             </ul>
