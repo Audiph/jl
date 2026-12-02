@@ -1,7 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { localFontMock } from '../../__test__/helpers/local-font';
 import { SITE_URL } from '../../site';
-import RootLayout, { metadata } from '../layout';
+
+vi.mock('next/font/local', () => ({ default: localFontMock }));
+
+const { default: RootLayout, metadata } = await import('../layout');
 
 const SECURE_PROTOCOL = 'https:';
 
@@ -14,7 +18,7 @@ describe('the root layout', () => {
         </RootLayout>,
       ),
     ).toBe(
-      '<html lang="en"><head></head><body><main>the page</main></body></html>',
+      '<html lang="en" class="variable--font-archivo variable--font-plex-mono"><head></head><body><main>the page</main></body></html>',
     );
   });
 

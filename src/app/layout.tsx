@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SITE_URL } from '../site';
+import { archivo, plexMono } from './fonts';
 import './globals.css';
 
 interface RootLayoutProps {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 const RootLayout = ({ children }: RootLayoutProps) => (
-  <html lang="en">
+  <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
     <body>{children}</body>
   </html>
 );
