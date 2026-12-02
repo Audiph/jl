@@ -63,3 +63,13 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: The home page preloads the two font files (R-02)
+        run: |
+          count=$(grep -o '<link rel="preload" href="[^"]*\.woff2" as="font"' out/index.html | wc -l)
+          if [ "$count" -eq 2 ]; then
+            echo "out/index.html preloads 2 font files"
+            grep -o '<link rel="preload" href="[^"]*\.woff2"' out/index.html
+          else
+            echo "::error title=R-02::out/index.html preloads $count font files, not 2"
+            exit 1
+          fi
