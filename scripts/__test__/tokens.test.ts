@@ -68,14 +68,15 @@ const FORBIDDEN_OUTSIDE_THEME: ReadonlyArray<RegExp> = [
 ];
 const DARK_VARIANT = /\bdark:/;
 const COLOUR_SCHEME_QUERY = 'prefers-color-scheme';
+const CONTAINER_CLEAR = '--container-*: initial;';
+const CONTAINER_NAME = /--container-[\w-]+:/;
 const CONTAINER_TOKEN = /^\s*--container-([\w-]+):\s*([^;]+);/gm;
 const BREAKPOINT_TOKEN = /^\s*--breakpoint-([\w-]+):\s*([^;]+);/gm;
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
 const SCROLL_PADDING_DECLARATION = /scroll-padding-top:\s*([^;]+);/;
-const HEADER_TOKEN = 'var(--spacing-header)';
-const SCROLL_PADDING = `calc(${HEADER_TOKEN} + --spacing(2))`;
+const SCROLL_PADDING = 'calc(var(--spacing-header) + --spacing(2))';
 const DEFAULT_CURVE = 'var(--ease-standard)';
 const REM_VALUE = /^\d+(\.\d+)?rem$/;
 const XS_BREAKPOINT = '23rem';
@@ -118,12 +119,18 @@ const split = (text: string): Stylesheet => {
       };
 };
 
-const coloursOf = (text: string): Readonly<Record<string, string>> =>
+const tokensOf = (
+  text: string,
+  pattern: RegExp,
+): Readonly<Record<string, string>> =>
   Object.fromEntries(
-    Array.from(split(text).theme.matchAll(COLOUR_TOKEN)).map(
+    Array.from(split(text).theme.matchAll(pattern)).map(
       ([, name = '', value = '']) => [name, value.trim()],
     ),
   );
+
+const coloursOf = (text: string): Readonly<Record<string, string>> =>
+  tokensOf(text, COLOUR_TOKEN);
 
 const tokenProblems = (text: string): ReadonlyArray<string> => {
   const { theme, outside } = split(text);
@@ -143,32 +150,40 @@ const tokenProblems = (text: string): ReadonlyArray<string> => {
   ];
 };
 
-const tokensOf = (
-  text: string,
-  pattern: RegExp,
-): Readonly<Record<string, string>> =>
-  Object.fromEntries(
-    Array.from(split(text).theme.matchAll(pattern))
-      .filter(([, name]) => name !== '*')
-      .map(([, name = '', value = '']) => [name, value.trim()]),
-  );
-
-const containerProblems = (text: string): ReadonlyArray<string> =>
-  Object.keys(tokensOf(text, CONTAINER_TOKEN))
-    .filter((name) => !Object.values(Container).some((kept) => kept === name))
-    .map((name) => `--container-${name} is not a container of the design`);
+const containerProblems = (text: string): ReadonlyArray<string> => {
+  const { theme } = split(text);
+  const clear = theme.indexOf(CONTAINER_CLEAR);
+  const firstContainer = theme.search(CONTAINER_NAME);
+  return [
+    ...(clear !== NOT_FOUND && clear < firstContainer
+      ? []
+      : [`${CONTAINER_CLEAR} does not come before the containers`]),
+    ...Object.keys(tokensOf(text, CONTAINER_TOKEN))
+      .filter((name) => !Object.values(Container).some((kept) => kept === name))
+      .map((name) => `--container-${name} is not a container of the design`),
+  ];
+};
 
 const breakpointProblems = (text: string): ReadonlyArray<string> =>
   Object.entries(tokensOf(text, BREAKPOINT_TOKEN))
     .filter(([, value]) => !REM_VALUE.test(value))
     .map(([name, value]) => `--breakpoint-${name} is not in rem: ${value}`);
 
-const defaultCurveOf = (text: string): string | undefined =>
-  DEFAULT_CURVE_TOKEN.exec(split(text).theme)?.[1]?.trim();
+const defaultCurveProblems = (text: string): ReadonlyArray<string> => {
+  const value = DEFAULT_CURVE_TOKEN.exec(split(text).theme)?.[1]?.trim();
+  return value === DEFAULT_CURVE
+    ? []
+    : [
+        `--default-transition-timing-function is not ${DEFAULT_CURVE}: ${value}`,
+      ];
+};
 
-const scrollPaddingOf = (text: string): string | undefined => {
+const scrollPaddingProblems = (text: string): ReadonlyArray<string> => {
   const rule = BASE_HTML_RULE.exec(text)?.[1] ?? '';
-  return SCROLL_PADDING_DECLARATION.exec(rule)?.[1]?.trim();
+  const value = SCROLL_PADDING_DECLARATION.exec(rule)?.[1]?.trim();
+  return value === SCROLL_PADDING
+    ? []
+    : [`scroll-padding-top of html is not ${SCROLL_PADDING}: ${value}`];
 };
 
 const codeFilesHolding = (
@@ -295,7 +310,8 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
 });
 
 describe('the container scale holds only page and prose (tokens-followup I-01)', () => {
-  it('names only the two containers, 75rem and 65ch', () => {
+  it('clears the scale first, then names only the two containers, 75rem and 65ch', () => {
+    expect(containerProblems(css)).toEqual([]);
     expect(tokensOf(css, CONTAINER_TOKEN)).toEqual({
       [Container.Page]: '75rem',
       [Container.Prose]: '65ch',
@@ -308,22 +324,36 @@ describe('the container scale holds only page and prose (tokens-followup I-01)',
       '--container-prose: 65ch;\n  --container-2xl: 42rem;',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(containerProblems(css)).toEqual([]);
     expect(containerProblems(changed)).toEqual([
       '--container-2xl is not a container of the design',
+    ]);
+  });
+
+  it('a copy with the clear after the containers fails the check', () => {
+    const changed = css
+      .replace(`  ${CONTAINER_CLEAR}\n`, '')
+      .replace(
+        '--container-prose: 65ch;',
+        `--container-prose: 65ch;\n  ${CONTAINER_CLEAR}`,
+      );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(containerProblems(changed)).toEqual([
+      `${CONTAINER_CLEAR} does not come before the containers`,
     ]);
   });
 });
 
 describe('the scroll padding is calculated from the header (tokens-followup I-02)', () => {
   it('the html rule of @layer base is the header token plus --spacing(2)', () => {
-    expect(scrollPaddingOf(css)).toBe(SCROLL_PADDING);
+    expect(scrollPaddingProblems(css)).toEqual([]);
   });
 
   it('a copy with a fixed value fails the check', () => {
     const changed = css.replace(SCROLL_PADDING, '4rem');
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(scrollPaddingOf(changed)).not.toContain(HEADER_TOKEN);
+    expect(scrollPaddingProblems(changed)).toEqual([
+      `scroll-padding-top of html is not ${SCROLL_PADDING}: 4rem`,
+    ]);
   });
 });
 
@@ -349,7 +379,7 @@ describe('each breakpoint is in rem (tokens-followup I-03)', () => {
 
 describe('the default curve refers to --ease-standard (tokens-followup I-04)', () => {
   it('sets --default-transition-timing-function to var(--ease-standard) in @theme', () => {
-    expect(defaultCurveOf(css)).toBe(DEFAULT_CURVE);
+    expect(defaultCurveProblems(css)).toEqual([]);
   });
 
   it('a copy with the literal ease fails the check', () => {
@@ -358,7 +388,9 @@ describe('the default curve refers to --ease-standard (tokens-followup I-04)', (
       '--default-transition-timing-function: ease;',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(defaultCurveOf(changed)).not.toBe(DEFAULT_CURVE);
+    expect(defaultCurveProblems(changed)).toEqual([
+      `--default-transition-timing-function is not ${DEFAULT_CURVE}: ease`,
+    ]);
   });
 });
 
