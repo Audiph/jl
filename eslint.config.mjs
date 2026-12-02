@@ -44,6 +44,25 @@ const RESTRICTED_SYNTAX = [
   { selector: 'TSAnyKeyword', message: 'Use a named type or interface.' },
 ];
 
+const TOKEN_TABLE =
+  'the tokens of @theme in src/app/globals.css, from the token tables of jl-frontend-design';
+const ARBITRARY_CLASS = '/(-\\[|-\\(|(^|\\s)\\[)/';
+
+const TOKEN_ONLY_SYNTAX = [
+  {
+    selector: `Literal[value=${ARBITRARY_CLASS}]`,
+    message: `A class with an arbitrary value bypasses the tokens. Use ${TOKEN_TABLE}.`,
+  },
+  {
+    selector: `TemplateElement[value.raw=${ARBITRARY_CLASS}]`,
+    message: `A class with an arbitrary value bypasses the tokens. Use ${TOKEN_TABLE}.`,
+  },
+  {
+    selector: "JSXAttribute[name.name='style']",
+    message: `No inline style. Use a class from ${TOKEN_TABLE}.`,
+  },
+];
+
 const noComments = {
   meta: {
     type: 'problem',
@@ -125,6 +144,16 @@ export default [
   },
   asErrors(nextPlugin.configs.recommended),
   asErrors(reactHooks.configs.flat.recommended),
+  {
+    files: APP_FILES,
+    rules: {
+      'no-restricted-syntax': [
+        ERROR,
+        ...RESTRICTED_SYNTAX,
+        ...TOKEN_ONLY_SYNTAX,
+      ],
+    },
+  },
   {
     files: NODE_SCRIPTS,
     rules: {
