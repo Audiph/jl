@@ -30,6 +30,7 @@ const repositoryWith = (files: Readonly<Record<string, string>>): string => {
 };
 const SECOND_LINE = 2;
 const THIRD_LINE = 3;
+const FOURTH_LINE = 4;
 
 const commentsOf = (kind: FileKind, text: string) =>
   findComments(kind, text).comments;
@@ -55,6 +56,7 @@ describe('kindOf: which files the comment check reads', () => {
     ['.git-blame-ignore-revs', SHA, FileKind.LineList],
     ['.npmrc', 'engine-strict=true', FileKind.LineList],
     ['.nvmrc', '24.22.3', FileKind.LineList],
+    ['src/app/globals.css', "@import 'tailwindcss';", FileKind.Css],
   ])('%s is read as %s', (path, firstLine, kind) => {
     expect(kindOf(path, firstLine)).toBe(kind);
   });
@@ -106,6 +108,19 @@ describe('findComments: a comment a person wrote is reported', () => {
     ]);
   });
 
+  it('reports a /* comment in CSS: on its own line, after a rule with no space, and over three lines at its first line', () => {
+    expect(
+      commentsOf(
+        FileKind.Css,
+        "@import 'tailwindcss';\n/* the tokens */\na{color:red}/* x */\n/*\n  why\n*/",
+      ),
+    ).toEqual([
+      { line: SECOND_LINE, text: '/* the tokens */' },
+      { line: THIRD_LINE, text: '/* x */' },
+      { line: FOURTH_LINE, text: '/*' },
+    ]);
+  });
+
   it('reports a line that starts with # inside an open quote', () => {
     expect(commentsOf(FileKind.Shell, "jq '\n# hidden\n.a'")).toEqual([
       { line: SECOND_LINE, text: '# hidden' },
@@ -114,6 +129,12 @@ describe('findComments: a comment a person wrote is reported', () => {
 });
 
 describe('findComments: a comment cannot hide', () => {
+  it('behind a backslash in single quotes of a shell script, which escapes nothing there', () => {
+    expect(commentsOf(FileKind.Shell, "echo 'a\\' # note")).toEqual([
+      { line: 1, text: '# note' },
+    ]);
+  });
+
   it('behind an apostrophe in a word of a YAML file', () => {
     expect(
       commentsOf(
@@ -177,6 +198,26 @@ describe('findComments: text that is not a comment passes', () => {
       comments: [],
       unclosedQuoteAt: undefined,
     });
+  });
+});
+
+describe('findComments: a /* in a CSS string passes', () => {
+  it.each([
+    ['in single quotes', "a::before { content: '/*'; }"],
+    ['in double quotes', '@import "a/*b.css";'],
+    ['in a quoted url()', 'a { background: url("x/*.png"); }'],
+    ['after an escaped quote', "a::before { content: 'it\\'s /* here'; }"],
+  ])('%s', (_name, text) => {
+    expect(findComments(FileKind.Css, text)).toEqual({
+      comments: [],
+      unclosedQuoteAt: undefined,
+    });
+  });
+
+  it('does not take // for a comment in CSS', () => {
+    expect(commentsOf(FileKind.Css, 'a { background: url(//x.png); }')).toEqual(
+      [],
+    );
   });
 });
 
@@ -260,18 +301,23 @@ describe('checkFiles and problemLines', () => {
     'generated/prisma/x.yml': '# generated\n',
     'prisma/migrations/migration_lock.yaml': '# generated\n',
     '.gitignore': 'dist/\n',
+    'src/app/globals.css': '/* note */\n',
   };
   const reports = checkFiles(Object.keys(files), (path) => files[path] ?? '');
 
-  it('reads the files of the six kinds, and no generated folder', () => {
+  it('reads the files of the seven kinds, and no generated folder', () => {
     expect(reports.map((report) => report.path)).toEqual([
       'ops/a.sh',
       '.gitignore',
+      'src/app/globals.css',
     ]);
   });
 
   it('gives one line for each comment, with the file and the line', () => {
-    expect(problemLines(reports)).toEqual(['ops/a.sh:2: # note']);
+    expect(problemLines(reports)).toEqual([
+      'ops/a.sh:2: # note',
+      'src/app/globals.css:1: /* note */',
+    ]);
   });
 });
 
@@ -308,6 +354,14 @@ describe('the exit status of the script', () => {
     expect(run.stderr).toContain('a.yml:1: # note');
   });
 
+  it('fails on a comment in a CSS file, and names the line', () => {
+    const run = runIn(
+      repositoryWith({ 'src/app/globals.css': "@import 'a';\n/* note */\n" }),
+    );
+    expect(run.status).toBe(ExitCode.Failure);
+    expect(run.stderr).toContain('src/app/globals.css:2: /* note */');
+  });
+
   it('fails on a comment in a file whose name git would quote', () => {
     const run = runIn(
       repositoryWith({ '.github/workflows/déploiement.yml': '# note\n' }),
@@ -319,7 +373,9 @@ describe('the exit status of the script', () => {
   it('fails when the repository has no file of the kinds it reads', () => {
     const run = runIn(repositoryWith({ 'README.md': '# a\n' }));
     expect(run.status).toBe(ExitCode.Failure);
-    expect(run.stderr).toContain('No YAML, shell, Dockerfile or ignore file');
+    expect(run.stderr).toContain(
+      'No YAML, shell, Dockerfile, CSS or ignore file',
+    );
   });
 
   it('passes a repository with no comment', () => {
