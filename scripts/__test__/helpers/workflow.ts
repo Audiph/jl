@@ -1,8 +1,8 @@
+import { NOT_FOUND } from './files.ts';
+
 const CHARACTERS_SHOWN = 40;
 
 const withoutComment = (line: string): string => line.replace(/\s+#.*$/, '');
-
-const NOT_FOUND = -1;
 
 export const blockLines = (
   lines: ReadonlyArray<string>,

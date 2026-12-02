@@ -243,6 +243,16 @@ describe('a class with an arbitrary value, and an inline style, are errors in sr
       "export const CLASSES = 'mt-[13px]';\n",
     ],
     [
+      'an arbitrary property after a variant, md:[color:red]',
+      ExampleFile.App,
+      'export const Example = () => <div className="p-2 md:[color:red]" />;\n',
+    ],
+    [
+      'an arbitrary container query, @[30rem]:flex',
+      ExampleFile.App,
+      'export const Example = () => <div className="@[30rem]:flex" />;\n',
+    ],
+    [
       'a style attribute',
       ExampleFile.App,
       'export const Example = () => <div style={{ color: 1 }} />;\n',

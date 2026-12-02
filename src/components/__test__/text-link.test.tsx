@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
 import { Glyph } from '../../copy';
 import { Route } from '../../routes';
@@ -32,9 +33,7 @@ describe('TextLink (R-08)', () => {
 
   it('has its underline in muted-foreground, and in foreground on hover', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
-    expect(
-      Array.from(screen.getByRole('link', { name: 'Home' }).classList),
-    ).toEqual(
+    expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
       expect.arrayContaining([
         'underline',
         'link-underline',
@@ -46,9 +45,7 @@ describe('TextLink (R-08)', () => {
 
   it('makes a hit area of at least 44px by 44px around itself (R-11)', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
-    expect(
-      Array.from(screen.getByRole('link', { name: 'Home' }).classList),
-    ).toEqual(
+    expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
       expect.arrayContaining([
         'relative',
         'before:absolute',

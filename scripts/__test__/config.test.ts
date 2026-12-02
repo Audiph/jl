@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
 import { SITE_URL } from '../../src/site.ts';
-import { shaOf, temporaryFolder } from './helpers/files.ts';
+import { filesIn, NOT_FOUND, shaOf, temporaryFolder } from './helpers/files.ts';
 import {
   Directive,
   directiveMismatch,
@@ -67,7 +67,6 @@ enum HeaderName {
 const FULL_VERSION = /^(\d+)\.\d+\.\d+$/;
 const USES_LINE = /^\s*(-\s+)?uses:/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
-const NOT_FOUND = -1;
 
 const nvmrc = readFileSync('.nvmrc', 'utf8');
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
@@ -105,9 +104,7 @@ const policy =
   '';
 
 const filesHolding = (folder: string, text: string): ReadonlyArray<string> =>
-  readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
+  filesIn(folder)
     .filter((path) => readFileSync(path, 'utf8').includes(text))
     .toSorted();
 

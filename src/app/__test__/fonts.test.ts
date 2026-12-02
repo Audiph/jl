@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 
@@ -23,8 +24,19 @@ describe('the two fonts of the site (R-02)', () => {
     ]);
   });
 
-  it('exposes each font as the CSS variable that globals.css maps', () => {
+  it('exposes each font as a CSS variable, and globals.css maps each variable to a family of the theme', () => {
+    const stylesheet = readFileSync('src/app/globals.css', 'utf8');
     expect(archivo.variable).toBe('variable--font-archivo');
     expect(plexMono.variable).toBe('variable--font-plex-mono');
+    expect(stylesheet).toContain(
+      '--font-sans: var(--font-archivo), sans-serif;',
+    );
+    expect(stylesheet).toContain(
+      '--font-mono: var(--font-plex-mono), monospace;',
+    );
+    expect(callsAtImport.map((options) => options?.variable)).toEqual([
+      '--font-archivo',
+      '--font-plex-mono',
+    ]);
   });
 });

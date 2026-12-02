@@ -46,16 +46,18 @@ const RESTRICTED_SYNTAX = [
 
 const TOKEN_TABLE =
   'the tokens of @theme in src/app/globals.css, from the token tables of jl-frontend-design';
-const ARBITRARY_CLASS = '/(-\\[|-\\(|(^|\\s)\\[)/';
+const ARBITRARY_CLASS = '/(-\\[|-\\(|(^|[\\s:@])\\[)/';
+
+const ARBITRARY_VALUE_MESSAGE = `A class with an arbitrary value bypasses the tokens. Use ${TOKEN_TABLE}.`;
 
 const TOKEN_ONLY_SYNTAX = [
   {
     selector: `Literal[value=${ARBITRARY_CLASS}]`,
-    message: `A class with an arbitrary value bypasses the tokens. Use ${TOKEN_TABLE}.`,
+    message: ARBITRARY_VALUE_MESSAGE,
   },
   {
     selector: `TemplateElement[value.raw=${ARBITRARY_CLASS}]`,
-    message: `A class with an arbitrary value bypasses the tokens. Use ${TOKEN_TABLE}.`,
+    message: ARBITRARY_VALUE_MESSAGE,
   },
   {
     selector: "JSXAttribute[name.name='style']",

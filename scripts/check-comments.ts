@@ -14,6 +14,11 @@ export const FileKind = {
 } as const;
 export type FileKind = (typeof FileKind)[keyof typeof FileKind];
 
+export const ErrorMessage = {
+  NoFilesOfAKind: 'No YAML, shell, Dockerfile, CSS or ignore file was found.',
+} as const;
+export type ErrorMessage = (typeof ErrorMessage)[keyof typeof ErrorMessage];
+
 const Quote = { None: 'none', Single: 'single', Double: 'double' } as const;
 type Quote = (typeof Quote)[keyof typeof Quote];
 
@@ -298,7 +303,7 @@ const main = (): ExitCode => {
   const problems = problemLines(reports);
   problems.forEach((problem) => console.error(problem));
   if (reports.length === 0) {
-    console.error('No YAML, shell, Dockerfile, CSS or ignore file was found.');
+    console.error(ErrorMessage.NoFilesOfAKind);
     return ExitCode.Failure;
   }
   console.log(
