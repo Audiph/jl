@@ -49,9 +49,9 @@ describe('NavLink (R-03)', () => {
     );
   });
 
-  it('has a hit area 44px high, touching its neighbours by padding', () => {
+  it('has a hit area at least 44px by 44px, touching its neighbours by padding', () => {
     expect(classesOf(renderLinkOn(Route.Home, Route.Home))).toEqual(
-      expect.arrayContaining(['min-h-11', 'px-2']),
+      expect.arrayContaining(['min-h-11', 'min-w-11', 'px-2']),
     );
   });
 });
