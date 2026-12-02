@@ -69,6 +69,7 @@ const FORBIDDEN_OUTSIDE_THEME: ReadonlyArray<RegExp> = [
 const DARK_VARIANT = /\bdark:/;
 const COLOUR_SCHEME_QUERY = 'prefers-color-scheme';
 const CONTAINER_CLEAR = '--container-*: initial;';
+const PROSE_CLEAR = '--max-width-prose: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
 const CONTAINER_TOKEN = /--container-([\w-]+):\s*([^;]+);/gm;
 const BREAKPOINT_TOKEN = /--breakpoint-([\w-]+):\s*([^;]+);/gm;
@@ -158,6 +159,9 @@ const containerProblems = (text: string): ReadonlyArray<string> => {
     ...(clear !== NOT_FOUND && clear < firstContainer
       ? []
       : [`${CONTAINER_CLEAR} does not come before the containers`]),
+    ...(theme.includes(PROSE_CLEAR)
+      ? []
+      : [`${PROSE_CLEAR} is missing, so max-w-prose reads Tailwind's 65ch`]),
     ...Object.keys(tokensOf(text, CONTAINER_TOKEN))
       .filter((name) => !Object.values(Container).some((kept) => kept === name))
       .map((name) => `--container-${name} is not a container of the design`),
@@ -326,6 +330,14 @@ describe('the container scale holds only page and prose (tokens-followup I-01)',
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
       '--container-2xl is not a container of the design',
+    ]);
+  });
+
+  it('a copy that keeps the deprecated --max-width-prose fails the check', () => {
+    const changed = css.replace(`  ${PROSE_CLEAR}\n`, '');
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(containerProblems(changed)).toEqual([
+      `${PROSE_CLEAR} is missing, so max-w-prose reads Tailwind's 65ch`,
     ]);
   });
 
