@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 enum ExampleFile {
   App = 'src/app/example.tsx',
+  AppModule = 'src/example.ts',
   Script = 'scripts/example.ts',
   Config = 'example.config.mjs',
   ScriptTest = 'scripts/__test__/example.test.ts',
@@ -205,6 +206,77 @@ describe('the Next.js and React hooks rules are errors', () => {
       await findingsOf(
         'import Link from \'next/link\';\nconst Page = () => <Link href="/">Home</Link>;\nexport default Page;\n',
         ExampleFile.App,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('a class with an arbitrary value, and an inline style, are errors in src/ (R-14)', () => {
+  const tokenMessage = (message: string): boolean =>
+    message.includes('src/app/globals.css') &&
+    message.includes('jl-frontend-design');
+
+  it.each([
+    [
+      'max-w-[1200px]',
+      ExampleFile.App,
+      'export const Example = () => <div className="max-w-[1200px] p-4" />;\n',
+    ],
+    [
+      'bg-(--x)',
+      ExampleFile.App,
+      'export const Example = () => <div className="bg-(--x)" />;\n',
+    ],
+    [
+      '[color:red]',
+      ExampleFile.App,
+      'export const Example = () => <div className="p-2 [color:red]" />;\n',
+    ],
+    [
+      'an arbitrary value in a template part',
+      ExampleFile.App,
+      'export const Example = ({ size }) => <div className={`p-2 ${size} top-[3px]`} />;\n',
+    ],
+    [
+      'an arbitrary value in a constant of a .ts module',
+      ExampleFile.AppModule,
+      "export const CLASSES = 'mt-[13px]';\n",
+    ],
+    [
+      'a style attribute',
+      ExampleFile.App,
+      'export const Example = () => <div style={{ color: 1 }} />;\n',
+    ],
+  ])('%s', async (_name, filePath, code) => {
+    const findings = await syntaxFindingsOf(code, filePath);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      ruleId: RuleId.RestrictedSyntax,
+      severity: ERROR_SEVERITY,
+    });
+    expect(tokenMessage(findings[0]?.message ?? '')).toBe(true);
+  });
+
+  it('a class made of tokens passes: max-w-page, the gutter, the press scale', async () => {
+    expect(
+      await findingsOf(
+        'export const Example = () => <div className="max-w-page px-6 md:px-12 motion-safe:active:scale-97 text-display" />;\n',
+        ExampleFile.App,
+      ),
+    ).toEqual([]);
+  });
+
+  it('the loop rules still hold in src/', async () => {
+    expect(await findingsOf('for (;;) {}\n', ExampleFile.AppModule)).toEqual([
+      errorOf(RuleId.RestrictedSyntax),
+    ]);
+  });
+
+  it('a script outside src/ may hold a bracket in a string', async () => {
+    expect(
+      await findingsOf(
+        "export const SELECTOR = '[data-x]';\n",
+        ExampleFile.Script,
       ),
     ).toEqual([]);
   });
