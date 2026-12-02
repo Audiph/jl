@@ -46,9 +46,15 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-standard: ease;
+  --default-transition-timing-function: var(--ease-standard);
+
+  --breakpoint-xs: 23rem;
 
   --spacing-header: 3.5rem;
+
+  --container-*: initial;
   --container-page: 75rem;
+  --container-prose: 65ch;
 }
 
 @theme inline {
@@ -71,7 +77,7 @@
     color: var(--color-foreground);
     color-scheme: light;
     font-synthesis: none;
-    scroll-padding-top: var(--spacing-header);
+    scroll-padding-top: calc(var(--spacing-header) + --spacing(2));
   }
 
   :focus-visible {
