@@ -10,10 +10,8 @@ interface NavLinkProps {
   readonly children: ReactNode;
 }
 
-const FRAGMENT_MARK = '#';
-
 export const isCurrentPage = (href: Route, pathname: string): boolean =>
-  !href.includes(FRAGMENT_MARK) && href === pathname;
+  href === pathname;
 
 export const NavLink = ({ href, children }: NavLinkProps) => {
   const isCurrent = isCurrentPage(href, usePathname());
