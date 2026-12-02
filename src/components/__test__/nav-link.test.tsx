@@ -56,6 +56,18 @@ describe('NavLink (R-03)', () => {
   });
 });
 
+describe('NavLink on a push (tokens-followup R-06)', () => {
+  it('shows the ink of its hover at once while it is pressed', () => {
+    expect(classesOf(renderLinkOn(Route.Home, Route.Work))).toEqual(
+      expect.arrayContaining([
+        'hover:text-primary',
+        'active:text-primary',
+        'active:transition-none',
+      ]),
+    );
+  });
+});
+
 describe('NavLink with a short label (tokens-followup R-01)', () => {
   const renderHomeLink = () => {
     vi.mocked(usePathname).mockReturnValue(Route.Home);

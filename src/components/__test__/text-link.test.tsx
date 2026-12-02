@@ -43,6 +43,16 @@ describe('TextLink (R-08)', () => {
     );
   });
 
+  it('shows the underline of its hover at once while it is pressed (tokens-followup R-06)', () => {
+    render(<TextLink href={Route.Home}>Home</TextLink>);
+    expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
+      expect.arrayContaining([
+        'active:decoration-foreground',
+        'active:transition-none',
+      ]),
+    );
+  });
+
   it('makes a hit area of at least 44px by 44px around itself (R-11)', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
     expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
