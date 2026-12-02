@@ -10,13 +10,14 @@ export const FileKind = {
   Caddyfile: 'caddyfile',
   PrismaSchema: 'prisma schema',
   LineList: 'line list',
+  Css: 'css',
 } as const;
 export type FileKind = (typeof FileKind)[keyof typeof FileKind];
 
 const Quote = { None: 'none', Single: 'single', Double: 'double' } as const;
 type Quote = (typeof Quote)[keyof typeof Quote];
 
-const CommentMarker = { Hash: '#', Slashes: '//' } as const;
+const CommentMarker = { Hash: '#', Slashes: '//', SlashStar: '/*' } as const;
 type CommentMarker = (typeof CommentMarker)[keyof typeof CommentMarker];
 
 const QuoteCharacter = { Single: "'", Double: '"' } as const;
@@ -89,6 +90,7 @@ export const kindOf = (
     return FileKind.Dockerfile;
   if (name === 'Caddyfile') return FileKind.Caddyfile;
   if (name.endsWith('.prisma')) return FileKind.PrismaSchema;
+  if (name.endsWith('.css')) return FileKind.Css;
   if (/^\.[\w-]*ignore[\w-]*$/.test(name) || /^\.(npm|nvm)rc$/.test(name))
     return FileKind.LineList;
   if (
@@ -100,12 +102,18 @@ export const kindOf = (
   return undefined;
 };
 
+const MARKER_OF_KIND: Readonly<Partial<Record<FileKind, CommentMarker>>> = {
+  [FileKind.PrismaSchema]: CommentMarker.Slashes,
+  [FileKind.Css]: CommentMarker.SlashStar,
+};
+
 const markerOf = (kind: FileKind): CommentMarker =>
-  kind === FileKind.PrismaSchema ? CommentMarker.Slashes : CommentMarker.Hash;
+  MARKER_OF_KIND[kind] ?? CommentMarker.Hash;
 
 const startsToken = (line: string, index: number, kind: FileKind): boolean => {
   const before = line.charAt(index - 1);
   return (
+    kind === FileKind.Css ||
     index === 0 ||
     WHITESPACE.test(before) ||
     (SHELL_LIKE_KINDS.includes(kind) && SHELL_OPERATORS.includes(before))
@@ -122,6 +130,9 @@ const isApostropheInAWord = (
   WORD_CHARACTER.test(line.charAt(index - 1)) &&
   WORD_CHARACTER.test(line.charAt(index + 1));
 
+const escapesIn = (quote: Quote, kind: FileKind): boolean =>
+  quote !== Quote.Single || kind === FileKind.Css;
+
 const scanCharacter = (
   scan: LineScan,
   character: string,
@@ -131,11 +142,12 @@ const scanCharacter = (
 ): LineScan => {
   if (scan.commentAt !== undefined) return scan;
   if (scan.escaped) return { ...scan, escaped: false };
+  if (character === ESCAPE_CHARACTER && escapesIn(scan.quote, kind))
+    return { ...scan, escaped: true };
   if (scan.quote === Quote.Single)
     return character === QuoteCharacter.Single
       ? { ...scan, quote: Quote.None }
       : scan;
-  if (character === ESCAPE_CHARACTER) return { ...scan, escaped: true };
   if (scan.quote === Quote.Double)
     return character === QuoteCharacter.Double
       ? { ...scan, quote: Quote.None }
@@ -286,7 +298,7 @@ const main = (): ExitCode => {
   const problems = problemLines(reports);
   problems.forEach((problem) => console.error(problem));
   if (reports.length === 0) {
-    console.error('No YAML, shell, Dockerfile or ignore file was found.');
+    console.error('No YAML, shell, Dockerfile, CSS or ignore file was found.');
     return ExitCode.Failure;
   }
   console.log(
