@@ -70,8 +70,8 @@ const DARK_VARIANT = /\bdark:/;
 const COLOUR_SCHEME_QUERY = 'prefers-color-scheme';
 const CONTAINER_CLEAR = '--container-*: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
-const CONTAINER_TOKEN = /^\s*--container-([\w-]+):\s*([^;]+);/gm;
-const BREAKPOINT_TOKEN = /^\s*--breakpoint-([\w-]+):\s*([^;]+);/gm;
+const CONTAINER_TOKEN = /--container-([\w-]+):\s*([^;]+);/gm;
+const BREAKPOINT_TOKEN = /--breakpoint-([\w-]+):\s*([^;]+);/gm;
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
