@@ -20,7 +20,7 @@ export const NavLink = ({ href, children, shortLabel }: NavLinkProps) => {
     <Link
       href={href}
       aria-current={isCurrent ? 'page' : undefined}
-      className={`flex min-h-11 items-center px-2 text-body transition-colors duration-150 ease-standard link-underline hover:text-primary ${isCurrent ? 'underline' : 'no-underline'}`}
+      className={`flex min-h-11 items-center px-2 text-body transition-colors duration-150 ease-standard link-underline hover:text-primary active:text-primary active:transition-none ${isCurrent ? 'underline' : 'no-underline'}`}
     >
       {shortLabel === undefined ? (
         children
