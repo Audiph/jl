@@ -2,6 +2,15 @@
 
 @source inline("intro-step-{0..23}");
 
+@font-face {
+  font-family: 'archivo condensed fallback';
+  src: local(Arial);
+  size-adjust: 82%;
+  ascent-override: 85.41%;
+  descent-override: 20.43%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-*: initial;
   --color-background: oklch(0.985 0.003 250);
@@ -42,6 +51,8 @@
   --text-label--letter-spacing: 0.06em;
   --text-label--font-weight: 400;
 
+  --font-headline: 'archivo', 'archivo condensed fallback', sans-serif;
+
   --radius-*: initial;
 
   --ease-*: initial;
@@ -80,6 +91,8 @@
   vertical-align: top;
   padding-bottom: var(--word-mask-descent);
   margin-bottom: calc(var(--word-mask-descent) * -1);
+  padding-inline-start: var(--word-mask-start);
+  margin-inline-start: calc(var(--word-mask-start) * -1);
   padding-inline-end: var(--word-mask-tracking);
   margin-inline-end: calc(var(--word-mask-tracking) * -1);
 }
@@ -98,14 +111,13 @@
   }
 
   :root {
-    --word-mask-descent: 0.04em;
+    --word-mask-descent: 0.06em;
+    --word-mask-start: 0.03em;
     --word-mask-tracking: 0.04em;
-    --intro-word-start: 105%;
+    --intro-word-start: 107%;
     --intro-word-duration: 700ms;
     --intro-word-step: 45ms;
     --intro-support-duration: 600ms;
-    --intro-body-delay: 250ms;
-    --intro-body-rise: 8px;
     --intro-actions-delay: 350ms;
     --intro-actions-rise: 6px;
     --intro-line-delay: 950ms;
@@ -135,13 +147,6 @@
     animation-delay: calc(var(--intro-step) * var(--intro-word-step));
   }
 
-  .intro-play .intro-body {
-    --intro-rise: var(--intro-body-rise);
-    animation: intro-rise var(--intro-support-duration) var(--ease-out-expo)
-      both;
-    animation-delay: var(--intro-body-delay);
-  }
-
   .intro-play .intro-actions {
     --intro-rise: var(--intro-actions-rise);
     animation: intro-rise var(--intro-support-duration) var(--ease-out-expo)
@@ -160,7 +165,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .intro-play :is(.intro-word, .intro-body, .intro-actions, .intro-line) {
+    .intro-play :is(.intro-word, .intro-actions, .intro-line) {
       animation: intro-fade var(--intro-reduced-duration) var(--ease-standard)
         both;
       animation-delay: 0ms;

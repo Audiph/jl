@@ -127,15 +127,12 @@ describe('the hero intro (hero R-01, R-02)', () => {
     expect(wordsByStep(hero)).toEqual(splitWords(HeroText.Headline));
   });
 
-  it('marks the dimension line, the body and the group of the two actions as parts of the intro', () => {
+  it('marks the dimension line and the group of the two actions as parts of the intro', () => {
     const { container } = render(<HomePage />);
     const hero = heroOf(container);
     expect(
       classesOf(screen.getByText('13 words').closest(`.${IntroClass.Line}`)),
     ).toContain(IntroClass.Line);
-    expect(classesOf(screen.getByText(HeroText.Body))).toContain(
-      IntroClass.Body,
-    );
     const actions = hero?.getElementsByClassName(IntroClass.Actions) ?? [];
     expect(actions).toHaveLength(1);
     expect(
@@ -143,6 +140,21 @@ describe('the hero intro (hero R-01, R-02)', () => {
         (link) => link.textContent,
       ),
     ).toEqual([LinkLabel.WriteToMe, LinkLabel.ReadResume]);
+  });
+
+  it('leaves the body out of the intro: neither it nor a wrapper inside the hero has an intro class', () => {
+    const { container } = render(<HomePage />);
+    const hero = heroOf(container);
+    const body = screen.getByText(HeroText.Body);
+    const wrappers = (element: Element | null): ReadonlyArray<Element> =>
+      element === null || element === hero
+        ? []
+        : [element, ...wrappers(element.parentElement)];
+    expect(
+      wrappers(body).flatMap((element) =>
+        classesOf(element).filter((name) => name.startsWith('intro-')),
+      ),
+    ).toEqual([]);
   });
 
   it('holds intro-play in the static HTML, with no style attribute (R-02)', () => {

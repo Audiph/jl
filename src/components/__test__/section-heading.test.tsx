@@ -42,6 +42,17 @@ describe('SectionHeading (motion-foundation R-12)', () => {
     });
   });
 
+  it('a copy of the heading gives its words once: the text for a screen reader cannot be selected (hero R-11)', () => {
+    const { container } = render(
+      <SectionHeading>{LONG_HEADING}</SectionHeading>,
+    );
+    const [fullText, words] = Array.from(
+      container.querySelector('h2')?.children ?? [],
+    );
+    expect(classesOf(fullText)).toContain('select-none');
+    expect(classesOf(words)).not.toContain('select-none');
+  });
+
   it('writes no style, thus the heading is final with no script (motion-foundation R-11)', () => {
     const { container } = render(<SectionHeading>Work</SectionHeading>);
     expect(

@@ -8,7 +8,7 @@ interface SectionHeadingProps {
 
 export const SectionHeading = ({ children }: SectionHeadingProps) => (
   <h2 className="text-title text-balance">
-    <span className="sr-only">{children}</span>
+    <span className="sr-only select-none">{children}</span>
     <span aria-hidden="true">
       {splitWords(children).map((word, index) => (
         <Fragment key={`${index}-${word}`}>
