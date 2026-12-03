@@ -13,7 +13,7 @@ export const SectionHeading = ({ children }: SectionHeadingProps) => (
       {splitWords(children).map((word, index) => (
         <Fragment key={`${index}-${word}`}>
           {index === 0 ? null : ' '}
-          <span className="inline-block overflow-hidden">
+          <span className="inline-block overflow-hidden align-top">
             <span className={`inline-block ${MotionClass.Word}`}>{word}</span>
           </span>
         </Fragment>
