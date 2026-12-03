@@ -115,3 +115,17 @@
     touch-action: manipulation;
   }
 }
+
+@layer components {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .hover-line {
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 200ms var(--ease-out);
+    }
+
+    .hover-phrase:hover .hover-line {
+      clip-path: inset(0);
+      transition-delay: 100ms;
+    }
+  }
+}

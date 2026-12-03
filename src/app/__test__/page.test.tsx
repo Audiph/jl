@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HeroText, LinkLabel, WorkText } from '../../copy';
-import { MotionClass } from '../../motion/settings';
+import { HeroText, LinkLabel, splitWords, WorkText } from '../../copy';
+import { IntroClass, introStepClass, MotionClass } from '../../motion/settings';
 import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS } from '../../site';
 import HomePage, { metadata } from '../page';
@@ -11,13 +11,11 @@ import HomePage, { metadata } from '../page';
 const SHORT_HEADLINE = 'Three plain words';
 
 describe('the hero of the home page (R-06)', () => {
-  it('has one H1, the headline', () => {
+  it('has one H1, named by the headline (hero R-07)', () => {
     render(<HomePage />);
-    expect(
-      screen
-        .getAllByRole('heading', { level: 1 })
-        .map((heading) => heading.textContent),
-    ).toEqual([HeroText.Headline]);
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
+      screen.getByRole('heading', { level: 1, name: HeroText.Headline }),
+    ]);
   });
 
   it('measures the headline with a dimension line: 13 words', () => {
@@ -67,9 +65,9 @@ describe('the count follows the headline (R-06)', () => {
     });
     const { default: ChangedPage } = await import('../page');
     render(<ChangedPage />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      SHORT_HEADLINE,
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: SHORT_HEADLINE }),
+    ).toBeTruthy();
     expect(screen.getByText('3 words')).toBeTruthy();
   });
 });
@@ -114,5 +112,78 @@ describe('the home page with no script (motion-foundation R-11)', () => {
     expect(html.match(/<h2[^>]*>.*?<\/h2>/)?.[0]).toContain(WorkText.Heading);
     expect(html).not.toContain('style=');
     expect(html).not.toMatch(/\shidden[\s=>]/);
+  });
+});
+
+const heroOf = (container: HTMLElement): Element | null =>
+  container.firstElementChild;
+
+describe('the hero intro (hero R-01, R-02)', () => {
+  it('the hero section has intro-play on a full load, and each word its step', () => {
+    const { container } = render(<HomePage />);
+    const hero = heroOf(container);
+    expect(classesOf(hero)).toContain(IntroClass.Play);
+    const words = Array.from(
+      hero?.getElementsByClassName(IntroClass.Word) ?? [],
+    );
+    expect(words.map((word) => word.textContent)).toEqual(
+      splitWords(HeroText.Headline),
+    );
+    words.forEach((word, position) =>
+      expect(classesOf(word)).toContain(introStepClass(position)),
+    );
+  });
+
+  it('marks the dimension line, the body and the group of the two actions as parts of the intro', () => {
+    const { container } = render(<HomePage />);
+    const hero = heroOf(container);
+    expect(
+      classesOf(screen.getByText('13 words').closest(`.${IntroClass.Line}`)),
+    ).toContain(IntroClass.Line);
+    expect(classesOf(screen.getByText(HeroText.Body))).toContain(
+      IntroClass.Body,
+    );
+    const actions = hero?.getElementsByClassName(IntroClass.Actions) ?? [];
+    expect(actions).toHaveLength(1);
+    expect(
+      Array.from(actions[0]?.querySelectorAll('a') ?? []).map(
+        (link) => link.textContent,
+      ),
+    ).toEqual([LinkLabel.WriteToMe, LinkLabel.ReadResume]);
+  });
+
+  it('holds intro-play in the static HTML, with no style attribute (R-02)', () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    expect(html.match(/<section[^>]*>/)?.[0]).toContain(IntroClass.Play);
+    expect(html).not.toContain('style=');
+  });
+});
+
+describe('CSS and GSAP never control the same element (hero I-01)', () => {
+  it('the hero has no motion-word or motion-group class, and is in no Entrance', () => {
+    const { container } = render(<HomePage />);
+    const hero = heroOf(container);
+    Object.values(MotionClass).forEach((motionClass) =>
+      expect(hero?.getElementsByClassName(motionClass)).toHaveLength(0),
+    );
+    expect(hero?.tagName).toBe('SECTION');
+    expect(hero?.id).toBe('');
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toBe(
+      hero,
+    );
+  });
+
+  it('the Work section has no intro class', () => {
+    render(<HomePage />);
+    const work = document.getElementById(SectionId.Work);
+    expect(
+      Array.from(work?.querySelectorAll('*') ?? []).filter((element) =>
+        classesOf(element).some((name) =>
+          Object.values(IntroClass).some((introClass) =>
+            name.startsWith(introClass),
+          ),
+        ),
+      ),
+    ).toEqual([]);
   });
 });

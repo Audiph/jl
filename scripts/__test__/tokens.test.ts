@@ -579,3 +579,37 @@ describe('the step range has a position for each word of the headline (hero I-04
     expect(stepRangeProblems(changed, HeroText.Headline)).toHaveLength(1);
   });
 });
+
+const HOVER_LINE_RULE = /(?:^|\n)\s*\.hover-line\s*\{([^}]*)\}/;
+const HOVER_LINE_TRANSITION =
+  /transition:\s*clip-path\s+(\d+ms)\s+var\(--([\w-]+)\);/;
+const VALUE_SEPARATOR = ' · ';
+
+const hoverLineValueOf = (text: string): string | undefined => {
+  const rule = HOVER_LINE_RULE.exec(text)?.[1] ?? '';
+  const [, duration, curve] = HOVER_LINE_TRANSITION.exec(rule) ?? [];
+  return duration === undefined || curve === undefined
+    ? undefined
+    : `${duration}${VALUE_SEPARATOR}${curve}`;
+};
+
+describe('the value of the hover line is its own transition (hero I-03)', () => {
+  it('the rule .hover-line of globals.css is 200ms on --ease-out, the value of the copy', () => {
+    expect(hoverLineValueOf(css)).toBe(HeroText.HoverValue);
+  });
+
+  it.each([
+    ['a changed time', '200ms var(--ease-out)', '250ms var(--ease-out)'],
+    ['a changed curve', '200ms var(--ease-out)', '200ms var(--ease-out-expo)'],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(hoverLineValueOf(changed)).not.toBe(HeroText.HoverValue);
+  });
+
+  it('a copy with no rule .hover-line fails the check', () => {
+    expect(hoverLineValueOf(css.replace('.hover-line {', '.line {'))).toBe(
+      undefined,
+    );
+  });
+});
