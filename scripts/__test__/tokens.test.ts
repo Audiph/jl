@@ -3,6 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { countWords, HeroText } from '../../src/copy.ts';
 import { Curve, THEME_COLOR } from '../../src/theme.ts';
+import {
+  GROUP_RISE_PX,
+  GROUP_SECONDS,
+  REDUCED_SECONDS,
+  WORD_START_PERCENT,
+  WORD_STEP_SECONDS,
+} from '../../src/motion/settings.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
 import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
 import { contrastRatio, parseOklch, toHex } from './helpers/oklch.ts';
@@ -611,5 +618,171 @@ describe('the value of the hover line is its own transition (hero I-03)', () => 
     expect(hoverLineValueOf(css.replace('.hover-line {', '.line {'))).toBe(
       undefined,
     );
+  });
+});
+
+enum Unit {
+  Milliseconds = 'ms',
+  Pixels = 'px',
+  Percent = '%',
+}
+
+interface SharedValue {
+  readonly property: string;
+  readonly unit: Unit;
+  readonly code: number;
+}
+
+const MS_PER_SECOND = 1000;
+const INTRO_PROPERTY = /(--intro-[\w-]+):\s*([^;]+);/g;
+
+const SHARED_VALUES: ReadonlyArray<SharedValue> = [
+  {
+    property: '--intro-word-step',
+    unit: Unit.Milliseconds,
+    code: WORD_STEP_SECONDS,
+  },
+  {
+    property: '--intro-support-duration',
+    unit: Unit.Milliseconds,
+    code: GROUP_SECONDS,
+  },
+  { property: '--intro-body-rise', unit: Unit.Pixels, code: GROUP_RISE_PX },
+  {
+    property: '--intro-reduced-duration',
+    unit: Unit.Milliseconds,
+    code: REDUCED_SECONDS,
+  },
+  {
+    property: '--intro-word-start',
+    unit: Unit.Percent,
+    code: WORD_START_PERCENT,
+  },
+];
+
+const introPropertiesOf = (text: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    Array.from(text.matchAll(INTRO_PROPERTY)).map(
+      ([, property = '', value = '']) => [property, value.trim()],
+    ),
+  );
+
+const cssNumberOf = (value: string | undefined, unit: Unit): number => {
+  if (value === undefined || !value.endsWith(unit)) return Number.NaN;
+  const number = Number(value.slice(0, -unit.length));
+  return unit === Unit.Milliseconds ? number / MS_PER_SECOND : number;
+};
+
+const sharedValueProblems = (text: string): ReadonlyArray<string> => {
+  const properties = introPropertiesOf(text);
+  return SHARED_VALUES.filter(
+    ({ property, unit, code }) =>
+      cssNumberOf(properties[property], unit) !== code,
+  ).map(({ property }) => property);
+};
+
+describe('the five values shared by the CSS intro and the GSAP entrance agree (hero I-02)', () => {
+  it('the word step, the support time, the group rise, the reduced fade and the start distance are the same in globals.css and settings.ts', () => {
+    expect(sharedValueProblems(css)).toEqual([]);
+  });
+
+  it('the values are those of the Motion table and of the measured mask', () => {
+    expect(introPropertiesOf(css)).toMatchObject({
+      '--intro-word-step': '45ms',
+      '--intro-support-duration': '600ms',
+      '--intro-body-rise': '8px',
+      '--intro-reduced-duration': '300ms',
+      '--intro-word-start': '105%',
+    });
+  });
+
+  it.each([
+    [
+      '--intro-word-step: 45ms;',
+      '--intro-word-step: 50ms;',
+      '--intro-word-step',
+    ],
+    [
+      '--intro-support-duration: 600ms;',
+      '--intro-support-duration: 0.6s;',
+      '--intro-support-duration',
+    ],
+    ['--intro-body-rise: 8px;', '--intro-body-rise: 6px;', '--intro-body-rise'],
+    [
+      '--intro-reduced-duration: 300ms;',
+      '--intro-reduced-duration: 200ms;',
+      '--intro-reduced-duration',
+    ],
+    [
+      '--intro-word-start: 105%;',
+      '--intro-word-start: 100%;',
+      '--intro-word-start',
+    ],
+  ])('a copy with %s changed to %s fails the check', (from, to, property) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(sharedValueProblems(changed)).toEqual([property]);
+  });
+});
+
+const INNER_RULE = /([^{}]+)\{([^{}]*)\}/g;
+const INTRO_CLASS = /\.intro-(?!play\b)[\w-]+/;
+const PLAY_CLASS = /\.intro-play\b/;
+const MOVING_PROPERTY =
+  /(?:^|[;\s])(animation(?:-[\w-]+)?|opacity|transform|translate|clip-path)\s*:/;
+
+const introRulesOutsidePlay = (text: string): ReadonlyArray<string> =>
+  Array.from(text.matchAll(INNER_RULE))
+    .map(([, selector = '', body = '']) => ({
+      selector: selector.trim(),
+      body,
+    }))
+    .filter(
+      ({ selector, body }) =>
+        INTRO_CLASS.test(selector) &&
+        !PLAY_CLASS.test(selector) &&
+        MOVING_PROPERTY.test(body),
+    )
+    .map(({ selector }) => selector);
+
+describe('without intro-play the hero is complete (hero I-06)', () => {
+  it('each rule that moves or hides an intro-* class is below .intro-play', () => {
+    expect(introRulesOutsidePlay(css)).toEqual([]);
+  });
+
+  it('finds the rules of the intro, so the check reads them', () => {
+    expect(
+      Array.from(css.matchAll(INNER_RULE)).filter(([, selector = '']) =>
+        PLAY_CLASS.test(selector),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['opacity', '.intro-body {\n    opacity: 0;\n  }'],
+    ['an animation', '.intro-word {\n    animation: intro-fade 1s both;\n  }'],
+    ['a transform', '.intro-actions {\n    transform: translateY(6px);\n  }'],
+    [
+      'a hidden clip-path',
+      '.intro-line {\n    clip-path: inset(0 100% 0 0);\n  }',
+    ],
+    ['a translate', '.intro-step-0 {\n    translate: 0 10px;\n  }'],
+  ])(
+    'a copy with %s on an intro class outside .intro-play fails the check',
+    (_name, rule) => {
+      const changed = css.replace(
+        '@layer components {',
+        `@layer components {\n  ${rule}\n`,
+      );
+      expect(changed, 'the change did not apply').not.toBe(css);
+      expect(introRulesOutsidePlay(changed)).toHaveLength(1);
+    },
+  );
+
+  it('the step utility sets only a custom property, and the hover line is the one exception, without an intro class', () => {
+    expect(css).toMatch(
+      /@utility intro-step-\* \{\s*--intro-step: --value\(integer\);\s*\}/,
+    );
+    expect(introRulesOutsidePlay(css)).toEqual([]);
   });
 });
