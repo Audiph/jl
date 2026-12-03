@@ -4,6 +4,7 @@ import type { EaseFunction, Gsap, ScrollTriggerClass } from './load';
 export interface Eases {
   readonly out: EaseFunction;
   readonly outExpo: EaseFunction;
+  readonly standard: EaseFunction;
 }
 
 export interface MotionModules {

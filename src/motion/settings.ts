@@ -22,6 +22,7 @@ export const REDUCED_SECONDS = 0.3;
 export enum CurveName {
   Out = 'ease-out',
   OutExpo = 'ease-out-expo',
+  Standard = 'ease-standard',
 }
 
 export enum SmootherElementId {

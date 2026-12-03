@@ -20,6 +20,7 @@ import {
   asModules,
   contextsOf,
   EASE_OUT_EXPO,
+  EASE_STANDARD,
   type FakeCore,
   fakeCore,
   timelinesOf,
@@ -174,7 +175,7 @@ describe('useEntrance (motion-foundation)', () => {
   });
 
   describe('reduced motion (R-06, R-14)', () => {
-    it('with reduced motion when the trigger fires, plays one opacity change of 300ms for the heading and the group, with no movement', () => {
+    it('with reduced motion when the trigger fires, plays one opacity change of 300ms on the built-in ease for the heading and the group, with no movement (hero R-04)', () => {
       state.queries.answerAs(MediaQuery.ReducedMotion, true);
       sectionAt(VIEWPORT_HEIGHT);
       render(<Section motion={asModules(state.core)} />);
@@ -183,7 +184,7 @@ describe('useEntrance (motion-foundation)', () => {
       expect(timeline?.to.mock.calls).toEqual([
         [
           [...partsOf(MotionClass.Word), ...partsOf(MotionClass.Group)],
-          { opacity: 1, duration: REDUCED_SECONDS },
+          { opacity: 1, duration: REDUCED_SECONDS, ease: EASE_STANDARD },
           0,
         ],
       ]);
@@ -207,6 +208,7 @@ describe('useEntrance (motion-foundation)', () => {
       expect(timeline?.to.mock.calls[0]?.[1]).toEqual({
         opacity: 1,
         duration: REDUCED_SECONDS,
+        ease: EASE_STANDARD,
       });
     });
 

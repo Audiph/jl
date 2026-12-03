@@ -58,6 +58,7 @@ const fakeTimeline = (): FakeTimeline => {
 };
 
 export const EASE_OUT_EXPO = 'ease-out-expo';
+export const EASE_STANDARD = 'ease-standard';
 
 export const fakeCore = (): FakeCore => ({
   gsap: {
@@ -91,7 +92,7 @@ export const asModules = (core: FakeCore, smoothing = false): MotionModules =>
   ({
     gsap: core.gsap,
     ScrollTrigger: core.ScrollTrigger,
-    ease: { out: 'ease-out', outExpo: EASE_OUT_EXPO },
+    ease: { out: 'ease-out', outExpo: EASE_OUT_EXPO, standard: EASE_STANDARD },
     smoothing,
   }) as unknown as MotionModules;
 

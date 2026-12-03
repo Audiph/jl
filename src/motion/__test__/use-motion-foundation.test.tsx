@@ -174,7 +174,7 @@ describe('useMotionFoundation (motion-foundation)', () => {
   });
 
   describe('the load (R-03, R-06, R-07, I-02)', () => {
-    it('loads the core after hydration, registers the plugins and makes the two curves from Curve', async () => {
+    it('loads the core after hydration, registers the plugins and makes the three curves from Curve, the reduced curve included (hero R-04)', async () => {
       render(<Site />);
       await settle();
       expect(loadCore).toHaveBeenCalledTimes(1);
@@ -185,6 +185,7 @@ describe('useMotionFoundation (motion-foundation)', () => {
       expect(state.core.CustomEase.create.mock.calls).toEqual([
         [CurveName.Out, Curve.Out],
         [CurveName.OutExpo, Curve.OutExpo],
+        [CurveName.Standard, Curve.Standard],
       ]);
       expect(lastModules()).toMatchObject({
         gsap: state.core.gsap,
@@ -192,6 +193,7 @@ describe('useMotionFoundation (motion-foundation)', () => {
         ease: {
           out: expect.objectContaining({ id: CurveName.Out }),
           outExpo: expect.objectContaining({ id: CurveName.OutExpo }),
+          standard: expect.objectContaining({ id: CurveName.Standard }),
         },
       });
     });
