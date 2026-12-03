@@ -475,12 +475,12 @@ const CURVE_TOKENS: Readonly<Record<keyof typeof Curve, string>> = {
   Standard: 'standard',
 };
 
-const BUILT_IN_CURVES: Readonly<Record<string, string>> = {
-  ease: '0.25, 0.1, 0.25, 1',
-};
+const EASE_KEYWORD = 'ease';
+const EASE_KEYWORD_NUMBERS = '0.25, 0.1, 0.25, 1';
 
 const curveNumbersOf = (value: string): string | undefined =>
-  CUBIC_BEZIER.exec(value)?.[1] ?? BUILT_IN_CURVES[value];
+  CUBIC_BEZIER.exec(value)?.[1] ??
+  (value === EASE_KEYWORD ? EASE_KEYWORD_NUMBERS : undefined);
 
 const numbersOf = (curve: string): ReadonlyArray<number> =>
   curve.split(',').map((number) => Number(number.trim()));
@@ -784,5 +784,37 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
       /@utility intro-step-\* \{\s*--intro-step: --value\(integer\);\s*\}/,
     );
     expect(introRulesOutsidePlay(css)).toEqual([]);
+  });
+});
+
+const FOCUS_RULE = /\.intro-play \.intro-actions:focus-within\s*\{([^}]*)\}/;
+const ANIMATION_NAME_CHANGE = /animation(?:-name)?\s*:/;
+
+const focusRuleProblems = (text: string): ReadonlyArray<string> => {
+  const body = FOCUS_RULE.exec(text)?.[1];
+  if (body === undefined) return ['no rule for an action that takes focus'];
+  return [
+    ...(ANIMATION_NAME_CHANGE.test(body)
+      ? ['the rule changes the animation, which restarts it on blur']
+      : []),
+    ...(/animation-delay:\s*0m?s;/.test(body) &&
+    /animation-duration:\s*0m?s;/.test(body)
+      ? []
+      : ['the rule does not end the animation at once']),
+  ];
+};
+
+describe('an action that takes focus shows at once, and does not replay on blur (hero R-09)', () => {
+  it('the focus rule sets the delay and the duration to 0, and keeps the animation', () => {
+    expect(focusRuleProblems(css)).toEqual([]);
+  });
+
+  it('a copy with animation: none fails the check', () => {
+    const changed = css.replace(
+      'animation-delay: 0ms;\n    animation-duration: 0ms;',
+      'animation: none;',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(focusRuleProblems(changed)).toHaveLength(2);
   });
 });
