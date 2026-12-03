@@ -19,6 +19,7 @@ import {
 } from '../settings';
 import {
   bringIntoView,
+  CENTRE_OF_SCREEN,
   followHashLink,
   goToPageStart,
 } from '../use-motion-foundation';
@@ -121,15 +122,22 @@ const smootherAnswers = (smoother: boolean, reduced: boolean) => ({
   [MediaQuery.ReducedMotion]: reduced,
 });
 
+interface FoundationTestState {
+  readonly core: FakeCore;
+  readonly smoothers: FakeSmootherClass;
+  readonly queries: MediaQueries;
+}
+
+enum Shown {
+  Top = 'top',
+  Target = 'target',
+}
+
 const workSection = (): HTMLElement =>
   document.getElementById('work') as HTMLElement;
 
 describe('useMotionFoundation (motion-foundation)', () => {
-  const state: {
-    core: FakeCore;
-    smoothers: FakeSmootherClass;
-    queries: MediaQueries;
-  } = {
+  const state: FoundationTestState = {
     core: fakeCore(),
     smoothers: fakeSmootherClass(),
     queries: fakeMediaQueries(smootherAnswers(true, false)),
@@ -218,6 +226,34 @@ describe('useMotionFoundation (motion-foundation)', () => {
       expect(smoothersWhenPublished.mock.calls[0]).toEqual([1]);
     });
 
+    it('starts the ScrollSmoother import with the core import, not after it', async () => {
+      const core = deferred<CoreModules>();
+      vi.mocked(loadCore).mockReturnValue(core.promise);
+      render(<Site />);
+      await settle();
+      expect(loadSmoother).toHaveBeenCalledTimes(1);
+      expect(state.smoothers.create).not.toHaveBeenCalled();
+      await act(async () => {
+        core.resolve(asCore(state.core));
+        await core.promise;
+      });
+      await settle();
+      expect(state.smoothers.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('when ScrollSmoother.create() throws, the entrances get the modules with no smoother, and no listener stays', async () => {
+      state.smoothers.create.mockImplementation(() => {
+        throw new Error('no wrapper');
+      });
+      render(<Site />);
+      await settle();
+      await settle();
+      expect(lastModules()).toMatchObject({ smoothing: false });
+      expect(takenBySmoother(linkTo('/#work'))).toBe(false);
+      state.queries.change(MediaQuery.ReducedMotion, true);
+      expect(state.core.ScrollTrigger.refresh).toHaveBeenCalledTimes(1);
+    });
+
     it('on a touch device does not load ScrollSmoother, and the entrances still get the modules (R-07)', async () => {
       fakeMediaQueries(smootherAnswers(false, false));
       render(<Site />);
@@ -290,7 +326,7 @@ describe('useMotionFoundation (motion-foundation)', () => {
       await settle();
       await settle();
       expect(lastModules()).toBeNull();
-      expect(loadSmoother).not.toHaveBeenCalled();
+      expect(state.smoothers.create).not.toHaveBeenCalled();
       expect(consoleError).not.toHaveBeenCalled();
     });
 
@@ -355,7 +391,6 @@ describe('useMotionFoundation (motion-foundation)', () => {
         await pending.promise;
       });
       await settle();
-      expect(loadSmoother).not.toHaveBeenCalled();
       expect(state.smoothers.create).not.toHaveBeenCalled();
       expect(addListener).not.toHaveBeenCalledWith(
         'click',
@@ -442,6 +477,24 @@ describe('useMotionFoundation (motion-foundation)', () => {
       expect(state.smoothers.smoother.scrollTo).not.toHaveBeenCalled();
     });
 
+    it('with no scroll padding on the document, the target stops at the top', () => {
+      const smoothers = fakeSmootherClass();
+      document.body.innerHTML = `<div id="${SmootherElementId.Content}"><a href="/#work">Work</a><section id="work"></section></div>`;
+      document.documentElement.removeAttribute('style');
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, 'target', { value: linkTo('/#work') });
+      followHashLink(asSmoother(smoothers.smoother), event);
+      expect(smoothers.smoother.scrollTo).toHaveBeenCalledWith(
+        workSection(),
+        true,
+        'top 0px',
+      );
+      document.body.replaceChildren();
+    });
+
     it('followHashLink reads the scroll padding of the document each time', () => {
       const smoothers = fakeSmootherClass();
       document.body.innerHTML = `<div id="${SmootherElementId.Content}"><a href="/#work">Work</a><section id="work"></section></div>`;
@@ -465,10 +518,10 @@ describe('useMotionFoundation (motion-foundation)', () => {
     const wrapperAt = (scrollTop: number) => ({ scrollTop });
 
     it.each([
-      ['no hash', '/', 'top'],
-      ['a hash with a target', '/#work', 'target'],
-      ['a hash with no target', '/#contact', 'top'],
-      ['a hash that does not decode', '/#%E0', 'top'],
+      ['no hash', '/', Shown.Top],
+      ['a hash with a target', '/#work', Shown.Target],
+      ['a hash with no target', '/#contact', Shown.Top],
+      ['a hash that does not decode', '/#%E0', Shown.Top],
     ])(
       'goToPageStart with %s puts the wrapper at 0 and shows the %s',
       (_name, address, shown) => {
@@ -481,7 +534,7 @@ describe('useMotionFoundation (motion-foundation)', () => {
         );
         goToPageStart(asSmoother(smoothers.smoother));
         expect(wrapper.scrollTop).toBe(0);
-        if (shown === 'target') {
+        if (shown === Shown.Target) {
           expect(smoothers.smoother.scrollTo).toHaveBeenCalledWith(
             workSection(),
             false,
@@ -511,6 +564,15 @@ describe('useMotionFoundation (motion-foundation)', () => {
       await settle();
       expect(state.smoothers.smoother.scrollTo).not.toHaveBeenCalled();
       expect(state.smoothers.smoother.scrollTop).not.toHaveBeenCalled();
+    });
+
+    it('Back or Forward to another page leaves the step to the new page, not the old one (R-16)', async () => {
+      render(<Site />);
+      await settle();
+      window.history.replaceState(null, '', '/resume#work');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(state.smoothers.smoother.scrollTop).not.toHaveBeenCalled();
+      expect(state.smoothers.smoother.scrollTo).not.toHaveBeenCalled();
     });
 
     it('Back and Forward run it: a hash shows its target, no hash shows the top (R-16)', async () => {
@@ -554,8 +616,8 @@ describe('useMotionFoundation (motion-foundation)', () => {
 
     it.each([
       ['fully on the screen below the header', 400, 444, null],
-      ['under the header', 20, 64, 'center center'],
-      ['below the screen', 1200, 1244, 'center center'],
+      ['under the header', 20, 64, CENTRE_OF_SCREEN],
+      ['below the screen', 1200, 1244, CENTRE_OF_SCREEN],
       ['taller than the screen', 0, 2000, TOP_AT_PADDING],
     ])('an element %s', (_name, top, bottom, position) => {
       const smoothers = fakeSmootherClass();

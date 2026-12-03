@@ -27,6 +27,8 @@ export interface PageAddress {
 const FRAGMENT_MARK = '#';
 const LINK_SELECTOR = 'a';
 const PRIMARY_BUTTON = 0;
+const SAME_BROWSING_CONTEXT = '_self';
+const DOWNLOAD_ATTRIBUTE = 'download';
 
 export const isBelowScreen = (top: number, viewportHeight: number): boolean =>
   top >= viewportHeight;
@@ -61,6 +63,10 @@ export const targetOf = (
   return target !== null && content.contains(target) ? target : null;
 };
 
+const opensElsewhere = (link: HTMLAnchorElement): boolean =>
+  (link.target !== '' && link.target !== SAME_BROWSING_CONTEXT) ||
+  link.hasAttribute(DOWNLOAD_ATTRIBUTE);
+
 const hasModifier = (click: LinkClick): boolean =>
   click.altKey || click.ctrlKey || click.metaKey || click.shiftKey;
 
@@ -71,8 +77,9 @@ export const sameDocumentHashOf = (
   if (click.defaultPrevented || click.button !== PRIMARY_BUTTON) return null;
   if (hasModifier(click) || !(click.target instanceof Element)) return null;
   const link = click.target.closest(LINK_SELECTOR);
-  const href = link?.getAttribute('href');
-  if (!link || !href || href.startsWith(FRAGMENT_MARK)) return null;
+  if (!(link instanceof HTMLAnchorElement) || opensElsewhere(link)) return null;
+  const href = link.getAttribute('href');
+  if (!href || href.startsWith(FRAGMENT_MARK)) return null;
   const url = new URL(link.href);
   const samePage =
     url.origin === address.origin && url.pathname === address.pathname;

@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 import { ExitCode } from './exit-code.ts';
+import { filesMatching } from './files.ts';
 
 export const OUT_FOLDER = 'out';
 export const HOME_PAGE = 'index.html';
@@ -63,12 +64,7 @@ export const brotliBytes = (content: Buffer): number =>
   brotliCompressSync(content).length;
 
 const filesIn = (folder: string, pattern: RegExp): ReadonlyArray<string> =>
-  existsSync(folder)
-    ? readdirSync(folder, { recursive: true, encoding: 'utf8' })
-        .filter((path) => pattern.test(path))
-        .map((path) => join(folder, path))
-        .toSorted()
-    : [];
+  existsSync(folder) ? filesMatching(folder, pattern) : [];
 
 const unique = (paths: ReadonlyArray<string>): ReadonlyArray<string> =>
   Array.from(new Set(paths));

@@ -43,7 +43,7 @@ const HomePage = () => (
         </div>
       </Container>
     </section>
-    <div className="pb-16 md:pb-24">
+    <div className="py-16 md:py-24">
       <Entrance id={SectionId.Work}>
         <Container>
           <SectionHeading>{WorkText.Heading}</SectionHeading>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWords, HeroText, wordCountLabel } from '../copy';
+import { countWords, HeroText, splitWords, wordCountLabel } from '../copy';
 
 const HEADLINE_WORDS = 13;
 const THREE = 3;
@@ -11,6 +11,11 @@ describe('the word count of a dimension line', () => {
 
   it('counts words split by any run of spaces, and ignores the spaces at the ends', () => {
     expect(countWords('  one\ttwo \n three ')).toBe(THREE);
+  });
+
+  it('splits a text into its words, with no empty word for the spaces (motion-foundation R-12)', () => {
+    expect(splitWords('  one\ttwo \n three ')).toEqual(['one', 'two', 'three']);
+    expect(splitWords('   ')).toEqual([]);
   });
 
   it('counts no word in an empty text', () => {
