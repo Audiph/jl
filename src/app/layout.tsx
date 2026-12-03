@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { Container } from '../components/container';
 import { NavLink } from '../components/nav-link';
 import { FooterText, LinkLabel } from '../copy';
+import { MotionProvider } from '../motion/motion-provider';
+import { SmootherElementId } from '../motion/settings';
 import { Route } from '../routes';
 import { SITE_URL } from '../site';
 import { THEME_COLOR } from '../theme';
@@ -62,16 +64,26 @@ const RootLayout = ({ children }: RootLayoutProps) => (
           </nav>
         </Container>
       </header>
-      <main id={MAIN_ID} tabIndex={-1} className="pt-header focus:outline-none">
-        {children}
-      </main>
-      <footer className="border-t border-border">
-        <Container>
-          <p className="py-8 text-body text-muted-foreground">
-            {FooterText.Line}
-          </p>
-        </Container>
-      </footer>
+      <MotionProvider>
+        <div id={SmootherElementId.Wrapper}>
+          <div id={SmootherElementId.Content}>
+            <main
+              id={MAIN_ID}
+              tabIndex={-1}
+              className="pt-header focus:outline-none"
+            >
+              {children}
+            </main>
+            <footer className="border-t border-border">
+              <Container>
+                <p className="py-8 text-body text-muted-foreground">
+                  {FooterText.Line}
+                </p>
+              </Container>
+            </footer>
+          </div>
+        </div>
+      </MotionProvider>
     </body>
   </html>
 );
