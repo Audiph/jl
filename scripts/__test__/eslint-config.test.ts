@@ -14,6 +14,7 @@ enum RuleId {
   NoComments = 'conventions/no-comments',
   NoImgElement = '@next/next/no-img-element',
   RulesOfHooks = 'react-hooks/rules-of-hooks',
+  RestrictedImports = 'no-restricted-imports',
 }
 
 interface Finding {
@@ -286,6 +287,58 @@ describe('a class with an arbitrary value, and an inline style, are errors in sr
     expect(
       await findingsOf(
         "export const SELECTOR = '[data-x]';\n",
+        ExampleFile.Script,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('no file of src/ imports gsap statically (motion-foundation I-01)', () => {
+  it.each([
+    ['a default import', "import gsap from 'gsap';\nexport { gsap };\n"],
+    ['a named import', "import { gsap } from 'gsap';\nexport { gsap };\n"],
+    [
+      'a plugin',
+      "import { ScrollTrigger } from 'gsap/ScrollTrigger';\nexport { ScrollTrigger };\n",
+    ],
+    [
+      'a type import',
+      "import type { ScrollSmoother } from 'gsap/ScrollSmoother';\nexport type Smoother = ScrollSmoother;\n",
+    ],
+    ['a re-export', "export * from 'gsap/CustomEase';\n"],
+  ])('%s fails', async (_name, code) => {
+    const findings = await syntaxFindingsOf(code, ExampleFile.AppModule);
+    expect(findings).toEqual([
+      expect.objectContaining({
+        ruleId: RuleId.RestrictedImports,
+        severity: ERROR_SEVERITY,
+      }),
+    ]);
+    expect(findings[0]?.message).toContain('src/motion/load.ts');
+  });
+
+  it('fails in a component too', async () => {
+    expect(
+      await findingsOf(
+        "import gsap from 'gsap';\nexport const Example = () => <p>{String(gsap)}</p>;\n",
+        ExampleFile.App,
+      ),
+    ).toEqual([errorOf(RuleId.RestrictedImports)]);
+  });
+
+  it('an import() expression and a type written as typeof import() pass', async () => {
+    expect(
+      await findingsOf(
+        "export type Gsap = typeof import('gsap').gsap;\nexport const loadCore = () => import('gsap');\nexport const loadPlugin = () => import('gsap/ScrollTrigger');\n",
+        ExampleFile.AppModule,
+      ),
+    ).toEqual([]);
+  });
+
+  it('a script outside src/ may import gsap', async () => {
+    expect(
+      await findingsOf(
+        "import gsap from 'gsap';\nexport { gsap };\n",
         ExampleFile.Script,
       ),
     ).toEqual([]);
