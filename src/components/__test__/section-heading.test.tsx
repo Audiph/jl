@@ -12,9 +12,9 @@ const wordsOf = (container: HTMLElement): ReadonlyArray<Element> =>
 describe('SectionHeading (motion-foundation R-12)', () => {
   it('is one h2 whose accessible name is the full text', () => {
     render(<SectionHeading>{LONG_HEADING}</SectionHeading>);
-    expect(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading),
-    ).toEqual([screen.getByRole('heading', { level: 2, name: LONG_HEADING })]);
+    expect(screen.getAllByRole('heading', { level: 2 })).toEqual([
+      screen.getByRole('heading', { level: 2, name: LONG_HEADING }),
+    ]);
   });
 
   it('holds the full text once for a screen reader, and hides the words from it', () => {

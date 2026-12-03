@@ -159,6 +159,32 @@ describe('sameDocumentHashOf: the links that the hash-link listener takes (motio
     expect(sameDocumentHashOf(clickOn(null), HOME)).toBeNull();
   });
 
+  it.each([
+    ['a new tab', '_blank'],
+    ['a named frame', 'preview'],
+  ])('does not take a link that opens in %s', (_name, target) => {
+    const link = linkTo('/#work');
+    link.target = target;
+    expect(sameDocumentHashOf(clickOn(link), HOME)).toBeNull();
+  });
+
+  it('takes a link whose target is _self', () => {
+    const link = linkTo('/#work');
+    link.target = '_self';
+    expect(sameDocumentHashOf(clickOn(link), HOME)?.hash).toBe('#work');
+  });
+
+  it('does not take a download link, or an SVG link', () => {
+    const download = linkTo('/#work');
+    download.setAttribute('download', '');
+    expect(sameDocumentHashOf(clickOn(download), HOME)).toBeNull();
+    const svgLink = document.createElementNS('http://www.w3.org/2000/svg', 'a');
+    svgLink.setAttribute('href', '/#work');
+    document.body.append(svgLink);
+    expect(() => sameDocumentHashOf(clickOn(svgLink), HOME)).not.toThrow();
+    expect(sameDocumentHashOf(clickOn(svgLink), HOME)).toBeNull();
+  });
+
   it('does not take a link with no href', () => {
     const link = document.createElement('a');
     document.body.append(link);

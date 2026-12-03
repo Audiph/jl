@@ -92,11 +92,11 @@ describe('the Work section (motion-foundation R-15)', () => {
     expect(Route.Work).toBe(`/#${SectionId.Work}`);
   });
 
-  it('has the section gap before it, 64px on a phone and 96px from md, and the same before the footer', () => {
+  it('has the section gap before it, 64px on a phone and 96px from md, and the same before the footer, outside the section so that its top is its heading', () => {
     render(<HomePage />);
     const work = document.getElementById(SectionId.Work);
-    expect(classesOf(work)).toEqual(['pt-16', 'md:pt-24']);
-    expect(classesOf(work?.parentElement)).toEqual(['pb-16', 'md:pb-24']);
+    expect(classesOf(work)).toEqual([]);
+    expect(classesOf(work?.parentElement)).toEqual(['py-16', 'md:py-24']);
   });
 
   it('puts the body in the group that moves after the heading', () => {

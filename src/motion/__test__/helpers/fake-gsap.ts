@@ -20,20 +20,26 @@ export interface FakeSmoother {
   readonly kill: Mock;
 }
 
+export interface FakeGsap {
+  readonly registerPlugin: Mock;
+  readonly context: Mock;
+  readonly set: Mock;
+  readonly timeline: Mock<() => FakeTimeline>;
+}
+
+export interface FakeScrollTrigger {
+  readonly create: Mock;
+  readonly refresh: Mock;
+}
+
+export interface FakeCustomEase {
+  readonly create: Mock;
+}
+
 export interface FakeCore {
-  readonly gsap: {
-    readonly registerPlugin: Mock;
-    readonly context: Mock;
-    readonly set: Mock;
-    readonly timeline: Mock<() => FakeTimeline>;
-  };
-  readonly ScrollTrigger: {
-    readonly create: Mock;
-    readonly refresh: Mock;
-  };
-  readonly CustomEase: {
-    readonly create: Mock;
-  };
+  readonly gsap: FakeGsap;
+  readonly ScrollTrigger: FakeScrollTrigger;
+  readonly CustomEase: FakeCustomEase;
 }
 
 export interface FakeSmootherClass {

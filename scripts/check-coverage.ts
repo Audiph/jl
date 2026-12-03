@@ -1,10 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import {
   COVERAGE_EXEMPTIONS,
   type CoverageExemption,
 } from './coverage-exemptions.ts';
 import { ExitCode } from './exit-code.ts';
+import { filesMatching } from './files.ts';
 
 export const SOURCE_FOLDER = 'src';
 export const TEST_FOLDER = '__test__';
@@ -97,15 +98,11 @@ export const relativeSummary = (
   );
 
 export const sourceFilesIn = (folder: string): ReadonlyArray<string> =>
-  readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter(
-      (path) =>
-        SOURCE_FILE.test(path) &&
-        !DECLARATION_FILE.test(path) &&
-        !path.split('/').includes(TEST_FOLDER),
-    )
-    .map((path) => join(folder, path))
-    .toSorted();
+  filesMatching(folder, SOURCE_FILE).filter(
+    (path) =>
+      !DECLARATION_FILE.test(path) &&
+      !relative(folder, path).split('/').includes(TEST_FOLDER),
+  );
 
 const main = (): ExitCode => {
   if (!existsSync(SUMMARY_PATH)) {

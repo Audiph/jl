@@ -25,15 +25,20 @@ const partsOf = (
 ): ReadonlyArray<HTMLElement> =>
   Array.from(section.querySelectorAll<HTMLElement>(`.${part}`));
 
-export const playEntrance = (
+interface EntranceParts {
+  readonly words: ReadonlyArray<HTMLElement>;
+  readonly group: ReadonlyArray<HTMLElement>;
+}
+
+const playEntrance = (
   motion: MotionModules,
-  words: ReadonlyArray<HTMLElement>,
-  group: ReadonlyArray<HTMLElement>,
+  { words, group }: EntranceParts,
+  reduced: boolean,
 ): void => {
   const timeline = motion.gsap.timeline({
     defaults: { ease: motion.ease.outExpo },
   });
-  if (window.matchMedia(MediaQuery.ReducedMotion).matches) {
+  if (reduced) {
     timeline
       .set(words, { yPercent: AT_REST, opacity: HIDDEN })
       .set(group, { y: AT_REST })
@@ -71,17 +76,23 @@ export const useEntrance = (ref: RefObject<HTMLElement | null>): void => {
     const { top } = section.getBoundingClientRect();
     if (!isBelowScreen(top, window.innerHeight)) return;
     const context = motion.gsap.context(() => {
-      const words = partsOf(section, MotionClass.Word);
-      const group = partsOf(section, MotionClass.Group);
-      motion.gsap.set(words, { yPercent: WORD_START_PERCENT });
-      motion.gsap.set(group, { opacity: HIDDEN, y: GROUP_RISE_PX });
+      const parts = {
+        words: partsOf(section, MotionClass.Word),
+        group: partsOf(section, MotionClass.Group),
+      };
+      motion.gsap.set(parts.words, { yPercent: WORD_START_PERCENT });
+      motion.gsap.set(parts.group, { opacity: HIDDEN, y: GROUP_RISE_PX });
       motion.ScrollTrigger.create({
         trigger: section,
         start: ENTRANCE_START,
         once: true,
         onEnter: () => {
           played.current = true;
-          playEntrance(motion, words, group);
+          playEntrance(
+            motion,
+            parts,
+            window.matchMedia(MediaQuery.ReducedMotion).matches,
+          );
         },
       });
     }, section);

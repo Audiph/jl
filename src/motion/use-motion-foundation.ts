@@ -1,11 +1,5 @@
 import { usePathname } from 'next/navigation';
-import {
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Curve } from '../theme';
 import {
   type CoreModules,
@@ -29,8 +23,9 @@ import {
   targetOf,
 } from './scroll-targets';
 
-const CENTRE_OF_SCREEN = 'center center';
+export const CENTRE_OF_SCREEN = 'center center';
 const NO_PADDING = 0;
+const PAGE_TOP = 0;
 
 const scrollPadding = (): number =>
   Number.parseFloat(
@@ -43,10 +38,10 @@ const smootherWanted = (): boolean =>
   SMOOTHER_ENABLED && window.matchMedia(MediaQuery.Smoother).matches;
 
 export const goToPageStart = (smoother: Smoother): void => {
-  smoother.wrapper().scrollTop = 0;
+  smoother.wrapper().scrollTop = PAGE_TOP;
   const target = targetOf(window.location.hash, smoother.content());
   if (target === null) {
-    smoother.scrollTop(0);
+    smoother.scrollTop(PAGE_TOP);
     return;
   }
   smoother.scrollTo(target, false, topAt(scrollPadding()));
@@ -82,18 +77,36 @@ export const bringIntoView = (smoother: Smoother, event: Event): boolean => {
 
 interface SmootherStart {
   readonly core: CoreModules;
+  readonly smootherImport: Promise<ScrollSmootherClass | null>;
   readonly lifetime: AbortSignal;
-  readonly smootherClass: RefObject<ScrollSmootherClass | null>;
+  readonly isRenderedPage: () => boolean;
   readonly onStop: () => void;
 }
 
+const createSmoother = (
+  core: CoreModules,
+  ScrollSmoother: ScrollSmootherClass,
+): Smoother | null => {
+  try {
+    core.gsap.registerPlugin(ScrollSmoother);
+    return ScrollSmoother.create({
+      wrapper: `#${SmootherElementId.Wrapper}`,
+      content: `#${SmootherElementId.Content}`,
+      smooth: SMOOTH_SECONDS,
+      onFocusIn: bringIntoView,
+    });
+  } catch {
+    return null;
+  }
+};
+
 const startSmoother = async ({
   core,
+  smootherImport,
   lifetime,
-  smootherClass,
+  isRenderedPage,
   onStop,
-}: SmootherStart): Promise<void> => {
-  if (!smootherWanted()) return;
+}: SmootherStart): Promise<ScrollSmootherClass | null> => {
   const behaviours = new AbortController();
   lifetime.addEventListener('abort', () => behaviours.abort(), {
     signal: behaviours.signal,
@@ -108,20 +121,16 @@ const startSmoother = async ({
     },
     { signal: behaviours.signal },
   );
-  const ScrollSmoother = await loadSmoother().catch(() => null);
-  if (behaviours.signal.aborted) return;
-  if (ScrollSmoother === null || !smootherWanted()) {
+  const ScrollSmoother = await smootherImport;
+  if (behaviours.signal.aborted) return null;
+  const smoother =
+    ScrollSmoother === null || !smootherWanted()
+      ? null
+      : createSmoother(core, ScrollSmoother);
+  if (smoother === null) {
     behaviours.abort();
-    return;
+    return null;
   }
-  core.gsap.registerPlugin(ScrollSmoother);
-  const smoother = ScrollSmoother.create({
-    wrapper: `#${SmootherElementId.Wrapper}`,
-    content: `#${SmootherElementId.Content}`,
-    smooth: SMOOTH_SECONDS,
-    onFocusIn: bringIntoView,
-  });
-  smootherClass.current = ScrollSmoother;
   behaviours.signal.addEventListener('abort', () => smoother.kill(), {
     once: true,
   });
@@ -130,19 +139,28 @@ const startSmoother = async ({
     (event) => followHashLink(smoother, event),
     { capture: true, signal: behaviours.signal },
   );
-  window.addEventListener('popstate', () => goToPageStart(smoother), {
-    signal: behaviours.signal,
-  });
+  window.addEventListener(
+    'popstate',
+    () => {
+      if (isRenderedPage()) goToPageStart(smoother);
+    },
+    { signal: behaviours.signal },
+  );
+  return ScrollSmoother;
 };
 
 export const useMotionFoundation = (): MotionModules | null => {
   const [modules, setModules] = useState<MotionModules | null>(null);
-  const smootherClass = useRef<ScrollSmootherClass | null>(null);
   const pathname = usePathname();
+  const smootherClass = useRef<ScrollSmootherClass | null>(null);
+  const renderedPathname = useRef(pathname);
 
   useEffect(() => {
     const lifetime = new AbortController();
     const start = async (): Promise<void> => {
+      const smootherImport = smootherWanted()
+        ? loadSmoother().catch(() => null)
+        : null;
       const core = await loadCore().catch(() => null);
       if (core === null || lifetime.signal.aborted) return;
       core.gsap.registerPlugin(core.ScrollTrigger, core.CustomEase);
@@ -150,21 +168,27 @@ export const useMotionFoundation = (): MotionModules | null => {
         out: core.CustomEase.create(CurveName.Out, Curve.Out),
         outExpo: core.CustomEase.create(CurveName.OutExpo, Curve.OutExpo),
       };
-      await startSmoother({
-        core,
-        lifetime: lifetime.signal,
-        smootherClass,
-        onStop: () =>
-          setModules((current) =>
-            current === null ? current : { ...current, smoothing: false },
-          ),
-      });
+      const ScrollSmoother =
+        smootherImport === null
+          ? null
+          : await startSmoother({
+              core,
+              smootherImport,
+              lifetime: lifetime.signal,
+              isRenderedPage: () =>
+                renderedPathname.current === window.location.pathname,
+              onStop: () =>
+                setModules((current) =>
+                  current === null ? current : { ...current, smoothing: false },
+                ),
+            });
       if (lifetime.signal.aborted) return;
+      smootherClass.current = ScrollSmoother;
       setModules({
         gsap: core.gsap,
         ScrollTrigger: core.ScrollTrigger,
         ease,
-        smoothing: smootherClass.current?.get() !== undefined,
+        smoothing: ScrollSmoother?.get() !== undefined,
       });
       await document.fonts.ready;
       if (!lifetime.signal.aborted) core.ScrollTrigger.refresh();
@@ -174,6 +198,7 @@ export const useMotionFoundation = (): MotionModules | null => {
   }, []);
 
   useLayoutEffect(() => {
+    renderedPathname.current = pathname;
     const smoother = smootherClass.current?.get();
     if (smoother !== undefined) goToPageStart(smoother);
   }, [pathname]);

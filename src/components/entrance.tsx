@@ -13,7 +13,7 @@ export const Entrance = ({ id, children }: EntranceProps) => {
   const ref = useRef<HTMLElement>(null);
   useEntrance(ref);
   return (
-    <section ref={ref} id={id} className="pt-16 md:pt-24">
+    <section ref={ref} id={id}>
       {children}
     </section>
   );

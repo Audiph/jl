@@ -35,6 +35,11 @@ interface TriggerVars {
   readonly onEnter: () => void;
 }
 
+interface EntranceTestState {
+  readonly core: FakeCore;
+  readonly queries: MediaQueries;
+}
+
 interface SectionProps {
   readonly motion: MotionModules | null;
 }
@@ -65,7 +70,7 @@ const noMovement = (vars: Readonly<Record<string, unknown>>): boolean =>
   !('y' in vars) && !('yPercent' in vars && vars.yPercent !== 0);
 
 describe('useEntrance (motion-foundation)', () => {
-  const state: { core: FakeCore; queries: MediaQueries } = {
+  const state: EntranceTestState = {
     core: fakeCore(),
     queries: fakeMediaQueries({
       [MediaQuery.Smoother]: true,
