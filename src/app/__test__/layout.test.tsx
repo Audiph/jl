@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
+import { SmootherElementId } from '../../motion/settings';
 import { FooterText, LinkLabel } from '../../copy';
 import { Route } from '../../routes';
 import { SITE_URL } from '../../site';
@@ -68,6 +69,21 @@ describe('the root layout', () => {
     expect(body.getByRole('navigation')).toBeTruthy();
     expect(body.getByRole('contentinfo')).toBeTruthy();
     expect(body.getByRole('main').textContent).toBe(PAGE_TEXT);
+  });
+
+  it('puts main and the footer in the wrapper and the content of the smoother, and the fixed header outside them (motion-foundation R-07)', () => {
+    const body = renderedDocument().body;
+    const wrapper = body.querySelector(`#${SmootherElementId.Wrapper}`);
+    const content = wrapper?.firstElementChild;
+    expect(Array.from(body.children).map((child) => child.tagName)).toEqual([
+      'HEADER',
+      'DIV',
+    ]);
+    expect(wrapper?.children).toHaveLength(1);
+    expect(content?.id).toBe(SmootherElementId.Content);
+    expect(
+      Array.from(content?.children ?? []).map((child) => child.tagName),
+    ).toEqual(['MAIN', 'FOOTER']);
   });
 
   it('gives the document the title Jeff Lagarde', () => {
