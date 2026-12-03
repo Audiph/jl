@@ -43,8 +43,10 @@ export enum IntroClass {
   Line = 'intro-line',
 }
 
+export const INTRO_STEP_PREFIX = `${IntroClass.Step}-`;
+
 export const introStepClass = (position: number): string =>
-  `${IntroClass.Step}-${position}`;
+  `${INTRO_STEP_PREFIX}${position}`;
 
 export enum HoverLineClass {
   Phrase = 'hover-phrase',

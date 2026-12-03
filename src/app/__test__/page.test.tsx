@@ -152,7 +152,11 @@ describe('the hero intro (hero R-01, R-02)', () => {
         : [element, ...wrappers(element.parentElement)];
     expect(
       wrappers(body).flatMap((element) =>
-        classesOf(element).filter((name) => name.startsWith('intro-')),
+        classesOf(element).filter((name) =>
+          Object.values(IntroClass).some((introClass) =>
+            name.startsWith(introClass),
+          ),
+        ),
       ),
     ).toEqual([]);
   });
