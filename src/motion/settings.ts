@@ -34,3 +34,20 @@ export enum MotionClass {
   Word = 'motion-word',
   Group = 'motion-group',
 }
+
+export enum IntroClass {
+  Play = 'intro-play',
+  Word = 'intro-word',
+  Step = 'intro-step',
+  Body = 'intro-body',
+  Actions = 'intro-actions',
+  Line = 'intro-line',
+}
+
+export const introStepClass = (position: number): string =>
+  `${IntroClass.Step}-${position}`;
+
+export enum HoverLineClass {
+  Phrase = 'hover-phrase',
+  Line = 'hover-line',
+}
