@@ -73,7 +73,7 @@ const HeadlineWords = ({ children }: HeroHeadlineProps) => {
             false,
           )}
           <span
-            className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full`}
+            className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full select-none`}
           >
             <DimensionLine
               element={LineElement.Span}
@@ -91,8 +91,8 @@ const HeadlineWords = ({ children }: HeroHeadlineProps) => {
 };
 
 export const HeroHeadline = ({ children }: HeroHeadlineProps) => (
-  <h1 className="text-display font-stretch-condensed text-balance">
-    <span className="sr-only">{children}</span>
+  <h1 className="font-headline text-display font-stretch-condensed text-balance">
+    <span className="sr-only select-none">{children}</span>
     <span aria-hidden="true">
       <HeadlineWords>{children}</HeadlineWords>
     </span>

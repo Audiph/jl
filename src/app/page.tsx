@@ -33,9 +33,7 @@ const HomePage = () => (
               value={wordCountLabel(countWords(HeroText.Headline))}
             />
           </div>
-          <p
-            className={`mt-8 max-w-prose text-body-lg text-pretty ${IntroClass.Body}`}
-          >
+          <p className="mt-8 max-w-prose text-body-lg text-pretty">
             {HeroText.Body}
           </p>
           <div

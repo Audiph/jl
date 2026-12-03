@@ -9,7 +9,7 @@ export const SMOOTH_SECONDS = 0.6;
 
 export const ENTRANCE_START = 'clamp(top 85%)';
 
-export const WORD_START_PERCENT = 105;
+export const WORD_START_PERCENT = 107;
 export const WORD_SECONDS = 0.6;
 export const WORD_STEP_SECONDS = 0.045;
 
@@ -39,7 +39,6 @@ export enum IntroClass {
   Play = 'intro-play',
   Word = 'intro-word',
   Step = 'intro-step',
-  Body = 'intro-body',
   Actions = 'intro-actions',
   Line = 'intro-line',
 }

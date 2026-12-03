@@ -50,11 +50,12 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
     expect(words?.contains(hoverLinesOf(container)[0] ?? null)).toBe(true);
   });
 
-  it('keeps the display style and the narrow width of the headline', () => {
+  it('keeps the display style and the narrow width of the headline, in the headline font stack (hero R-10)', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
     expect(classesOf(container.querySelector('h1'))).toEqual([
+      'font-headline',
       'text-display',
       'font-stretch-condensed',
       'text-balance',
@@ -99,6 +100,33 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
   });
 });
 
+describe('a copy of the headline gives its words once (hero R-11)', () => {
+  it('the text for a screen reader and the hover line cannot be selected', () => {
+    const { container } = render(
+      <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
+    );
+    const [fullText] = Array.from(
+      container.querySelector('h1')?.children ?? [],
+    );
+    const [line] = hoverLinesOf(container);
+    expect(classesOf(fullText)).toContain('select-none');
+    expect(classesOf(line)).toContain('select-none');
+  });
+
+  it('leaves the visible words selectable', () => {
+    const { container } = render(
+      <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
+    );
+    expect(
+      allElementsOf(container)
+        .filter((element) => classesOf(element).includes('select-none'))
+        .flatMap((element) =>
+          Array.from(element.getElementsByClassName(IntroClass.Word)),
+        ),
+    ).toEqual([]);
+  });
+});
+
 describe('the hover line (hero R-05, R-06)', () => {
   it('holds the words "hover state" in one wrapper, so the phrase does not break, and puts the full stop after it with the step of "state"', () => {
     const { container } = render(
@@ -136,6 +164,7 @@ describe('the hover line (hero R-05, R-06)', () => {
       'absolute',
       'inset-x-0',
       'top-full',
+      'select-none',
     ]);
     expect(line?.parentElement?.lastElementChild).toBe(line);
     expect(line?.firstElementChild?.tagName).toBe('SPAN');

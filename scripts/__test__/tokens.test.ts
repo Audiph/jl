@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { countWords, HeroText } from '../../src/copy.ts';
 import { Curve, THEME_COLOR } from '../../src/theme.ts';
 import {
-  GROUP_RISE_PX,
   GROUP_SECONDS,
   REDUCED_SECONDS,
   WORD_START_PERCENT,
@@ -647,7 +646,6 @@ const SHARED_VALUES: ReadonlyArray<SharedValue> = [
     unit: Unit.Milliseconds,
     code: GROUP_SECONDS,
   },
-  { property: '--intro-body-rise', unit: Unit.Pixels, code: GROUP_RISE_PX },
   {
     property: '--intro-reduced-duration',
     unit: Unit.Milliseconds,
@@ -681,8 +679,8 @@ const sharedValueProblems = (text: string): ReadonlyArray<string> => {
   ).map(({ property }) => property);
 };
 
-describe('the five values shared by the CSS intro and the GSAP entrance agree (hero I-02)', () => {
-  it('the word step, the support time, the group rise, the reduced fade and the start distance are the same in globals.css and settings.ts', () => {
+describe('the four values shared by the CSS intro and the GSAP entrance agree (hero I-02)', () => {
+  it('the word step, the support time, the reduced fade and the start distance are the same in globals.css and settings.ts', () => {
     expect(sharedValueProblems(css)).toEqual([]);
   });
 
@@ -690,9 +688,8 @@ describe('the five values shared by the CSS intro and the GSAP entrance agree (h
     expect(introPropertiesOf(css)).toMatchObject({
       '--intro-word-step': '45ms',
       '--intro-support-duration': '600ms',
-      '--intro-body-rise': '8px',
       '--intro-reduced-duration': '300ms',
-      '--intro-word-start': '105%',
+      '--intro-word-start': '107%',
     });
   });
 
@@ -707,14 +704,13 @@ describe('the five values shared by the CSS intro and the GSAP entrance agree (h
       '--intro-support-duration: 0.6s;',
       '--intro-support-duration',
     ],
-    ['--intro-body-rise: 8px;', '--intro-body-rise: 6px;', '--intro-body-rise'],
     [
       '--intro-reduced-duration: 300ms;',
       '--intro-reduced-duration: 200ms;',
       '--intro-reduced-duration',
     ],
     [
-      '--intro-word-start: 105%;',
+      '--intro-word-start: 107%;',
       '--intro-word-start: 100%;',
       '--intro-word-start',
     ],
@@ -759,7 +755,7 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
   });
 
   it.each([
-    ['opacity', '.intro-body {\n    opacity: 0;\n  }'],
+    ['opacity', '.intro-word {\n    opacity: 0;\n  }'],
     ['an animation', '.intro-word {\n    animation: intro-fade 1s both;\n  }'],
     ['a transform', '.intro-actions {\n    transform: translateY(6px);\n  }'],
     [
@@ -784,6 +780,123 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
       /@utility intro-step-\* \{\s*--intro-step: --value\(integer\);\s*\}/,
     );
     expect(introRulesOutsidePlay(css)).toEqual([]);
+  });
+});
+
+const HOVER_ONLY_BLOCK =
+  /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
+const HOVER_LINE_CLASS = /\.hover-line\b/;
+const CLIP_PATH = /(?:^|[;\s])clip-path\s*:/;
+
+const hoverLineClipsOutsideHover = (text: string): ReadonlyArray<string> =>
+  Array.from(text.replace(HOVER_ONLY_BLOCK, '').matchAll(INNER_RULE))
+    .map(([, selector = '', body = '']) => ({
+      selector: selector.trim(),
+      body,
+    }))
+    .filter(
+      ({ selector, body }) =>
+        HOVER_LINE_CLASS.test(selector) && CLIP_PATH.test(body),
+    )
+    .map(({ selector }) => selector);
+
+describe('the hover line is hidden only on a device that can hover, with no reduced motion (hero I-06)', () => {
+  it('each rule that sets clip-path on .hover-line is in that media query', () => {
+    expect(hoverLineClipsOutsideHover(css)).toEqual([]);
+  });
+
+  it('the media query holds the rules that hide and show the line, so the check reads them', () => {
+    const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
+    expect(
+      hoverLineClipsOutsideHover(block.replace(/^@media[^{]*\{/, '')),
+    ).toEqual(['.hover-line', '.hover-phrase:hover .hover-line']);
+  });
+
+  it.each([
+    [
+      'in no media query',
+      '@layer components {',
+      '@layer components {\n  .hover-line {\n    clip-path: inset(0 100% 0 0);\n  }\n',
+    ],
+    [
+      'in the reduced-motion query',
+      '@media (prefers-reduced-motion: reduce) {',
+      '@media (prefers-reduced-motion: reduce) {\n    .hover-line {\n      clip-path: inset(0 100% 0 0);\n    }\n',
+    ],
+  ])(
+    'a copy with a clip-path on .hover-line %s fails the check',
+    (_name, from, to) => {
+      const changed = css.replace(from, to);
+      expect(changed, 'the change did not apply').not.toBe(css);
+      expect(hoverLineClipsOutsideHover(changed)).toEqual(['.hover-line']);
+    },
+  );
+});
+
+const FONTS_MODULE = join('src', 'app', 'fonts.ts');
+const ARCHIVO_CONSTANT =
+  /export const (\w+) = localFont\(\{\s*src: '[^']*archivo[^']*'/;
+const HEADLINE_STACK = /--font-headline:\s*([^;]+);/;
+const QUOTES = /^['"]|['"]$/g;
+
+const archivoFamilyOf = (fonts: string): string | undefined =>
+  ARCHIVO_CONSTANT.exec(fonts)?.[1];
+
+const headlineFamiliesOf = (text: string): ReadonlyArray<string> =>
+  (HEADLINE_STACK.exec(text)?.[1] ?? '')
+    .split(',')
+    .map((family) => family.trim().replace(QUOTES, ''))
+    .filter((family) => family !== '');
+
+const headlineFontProblems = (
+  text: string,
+  fonts: string,
+): ReadonlyArray<string> => {
+  const archivo = archivoFamilyOf(fonts);
+  const [first] = headlineFamiliesOf(text);
+  if (archivo === undefined)
+    return ['fonts.ts has no localFont of the Archivo file'];
+  return first === archivo
+    ? []
+    : [
+        `--font-headline starts with ${String(first)}, and next/font names Archivo ${archivo}`,
+      ];
+};
+
+describe('the headline font stack starts with the family next/font gives Archivo (hero I-07)', () => {
+  const fonts = readFileSync(FONTS_MODULE, 'utf8');
+
+  it('--font-headline is archivo, then the condensed fallback face, then sans-serif', () => {
+    expect(headlineFontProblems(css, fonts)).toEqual([]);
+    expect(headlineFamiliesOf(css)).toEqual([
+      'archivo',
+      'archivo condensed fallback',
+      'sans-serif',
+    ]);
+  });
+
+  it('the condensed fallback face of the stack is declared, on Arial, with the values of the Type section', () => {
+    expect(css).toMatch(
+      /@font-face \{\s*font-family: 'archivo condensed fallback';\s*src: local\(Arial\);\s*size-adjust: 82%;\s*ascent-override: 85\.41%;\s*descent-override: 20\.43%;\s*line-gap-override: 0%;\s*\}/,
+    );
+  });
+
+  it('a copy of fonts.ts with a different constant name fails the check', () => {
+    const changed = fonts.replace(
+      'export const archivo =',
+      'export const archivoVariable =',
+    );
+    expect(changed, 'the change did not apply').not.toBe(fonts);
+    expect(headlineFontProblems(css, changed)).toHaveLength(1);
+  });
+
+  it('a copy of globals.css with the fallback first fails the check', () => {
+    const changed = css.replace(
+      "--font-headline: 'archivo', 'archivo condensed fallback',",
+      "--font-headline: 'archivo condensed fallback', 'archivo',",
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(headlineFontProblems(changed, fonts)).toHaveLength(1);
   });
 });
 
