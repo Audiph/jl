@@ -65,6 +65,14 @@ const TOKEN_ONLY_SYNTAX = [
   },
 ];
 
+const GSAP_IMPORT_MESSAGE =
+  "GSAP loads after hydration: import it with import() in src/motion/load.ts, and write its types as typeof import('gsap').";
+
+const LATE_LOADED_IMPORTS = {
+  paths: [{ name: 'gsap', message: GSAP_IMPORT_MESSAGE }],
+  patterns: [{ group: ['gsap/*'], message: GSAP_IMPORT_MESSAGE }],
+};
+
 const noComments = {
   meta: {
     type: 'problem',
@@ -154,6 +162,7 @@ export default [
         ...RESTRICTED_SYNTAX,
         ...TOKEN_ONLY_SYNTAX,
       ],
+      'no-restricted-imports': [ERROR, LATE_LOADED_IMPORTS],
     },
   },
   {
