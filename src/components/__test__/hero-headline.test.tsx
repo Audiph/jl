@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
+import { wordsByStep } from '../../__test__/helpers/words';
 import { HeroText, splitWords } from '../../copy';
 import {
   HoverLineClass,
@@ -11,6 +12,7 @@ import { HeroHeadline } from '../hero-headline';
 
 const NO_PHRASE = 'I build web products from the database schema to the end.';
 const PHRASE_FIRST = 'hover state, then the rest';
+const WORDS_APART = 'a hover and a state';
 
 const wordsOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.getElementsByClassName(IntroClass.Word));
@@ -25,9 +27,7 @@ const allElementsOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.querySelectorAll('*'));
 
 const visibleTextOf = (container: HTMLElement): string =>
-  wordsOf(container)
-    .map((word) => word.textContent)
-    .join(' ');
+  wordsByStep(container).join(' ');
 
 describe('HeroHeadline (hero R-07, R-08)', () => {
   it('is one h1 whose accessible name is the full headline', () => {
@@ -65,15 +65,12 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
-    const words = wordsOf(container);
-    expect(words.map((word) => word.textContent)).toEqual(
-      splitWords(HeroText.Headline),
-    );
-    words.forEach((word, position) => {
+    expect(wordsByStep(container)).toEqual(splitWords(HeroText.Headline));
+    wordsOf(container).forEach((word) => {
       expect(classesOf(word)).toEqual([
         'inline-block',
         IntroClass.Word,
-        introStepClass(position),
+        expect.stringMatching(/^intro-step-\d+$/),
       ]);
       expect(classesOf(word.parentElement)).toEqual(['word-mask']);
     });
@@ -103,7 +100,7 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
 });
 
 describe('the hover line (hero R-05, R-06)', () => {
-  it('holds the words "hover state." in one wrapper, so the phrase does not break', () => {
+  it('holds the words "hover state" in one wrapper, so the phrase does not break, and puts the full stop after it with the step of "state"', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
@@ -120,7 +117,12 @@ describe('the hover line (hero R-05, R-06)', () => {
       Array.from(phrase?.getElementsByClassName(IntroClass.Word) ?? []).map(
         (word) => word.textContent,
       ),
-    ).toEqual(['hover', 'state.']);
+    ).toEqual(['hover', 'state']);
+    expect(classesOf(phrase?.parentElement)).toEqual(['whitespace-nowrap']);
+    const stop = phrase?.nextElementSibling;
+    expect(classesOf(stop)).toEqual(['word-mask']);
+    expect(stop?.textContent).toBe('.');
+    expect(classesOf(stop?.firstElementChild)).toContain(introStepClass(12));
   });
 
   it('is a dimension line in a span after the two masks, absolute, with the value of its transition', () => {
@@ -170,19 +172,15 @@ describe('the hover line (hero R-05, R-06)', () => {
   it('a headline that starts with the phrase puts no space before it, and counts the steps across the wrapper', () => {
     const { container } = render(<HeroHeadline>{PHRASE_FIRST}</HeroHeadline>);
     const hidden = hiddenPartOf(container);
-    expect(hidden?.firstElementChild).toBe(
+    expect(hidden?.firstElementChild?.firstElementChild).toBe(
       container.getElementsByClassName(HoverLineClass.Phrase)[0],
     );
     expect(visibleTextOf(container)).toBe(PHRASE_FIRST);
-    wordsOf(container).forEach((word, position) =>
-      expect(classesOf(word)).toContain(introStepClass(position)),
-    );
+    expect(wordsByStep(container)).toEqual(splitWords(PHRASE_FIRST));
   });
 
   it('does not take "hover" alone, or "hover" followed by another word', () => {
-    const { container } = render(
-      <HeroHeadline>{'a hover and a state'}</HeroHeadline>,
-    );
+    const { container } = render(<HeroHeadline>{WORDS_APART}</HeroHeadline>);
     expect(hoverLinesOf(container)).toHaveLength(0);
   });
 });

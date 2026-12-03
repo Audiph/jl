@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
+import { wordsByStep } from '../../__test__/helpers/words';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HeroText, LinkLabel, splitWords, WorkText } from '../../copy';
-import { IntroClass, introStepClass, MotionClass } from '../../motion/settings';
+import { IntroClass, MotionClass } from '../../motion/settings';
 import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS } from '../../site';
 import HomePage, { metadata } from '../page';
@@ -123,15 +124,7 @@ describe('the hero intro (hero R-01, R-02)', () => {
     const { container } = render(<HomePage />);
     const hero = heroOf(container);
     expect(classesOf(hero)).toContain(IntroClass.Play);
-    const words = Array.from(
-      hero?.getElementsByClassName(IntroClass.Word) ?? [],
-    );
-    expect(words.map((word) => word.textContent)).toEqual(
-      splitWords(HeroText.Headline),
-    );
-    words.forEach((word, position) =>
-      expect(classesOf(word)).toContain(introStepClass(position)),
-    );
+    expect(wordsByStep(hero)).toEqual(splitWords(HeroText.Headline));
   });
 
   it('marks the dimension line, the body and the group of the two actions as parts of the intro', () => {

@@ -80,6 +80,8 @@
   vertical-align: top;
   padding-bottom: var(--word-mask-descent);
   margin-bottom: calc(var(--word-mask-descent) * -1);
+  padding-inline-end: var(--word-mask-tracking);
+  margin-inline-end: calc(var(--word-mask-tracking) * -1);
 }
 
 @utility intro-step-* {
@@ -97,6 +99,7 @@
 
   :root {
     --word-mask-descent: 0.04em;
+    --word-mask-tracking: 0.04em;
     --intro-word-start: 105%;
     --intro-word-duration: 700ms;
     --intro-word-step: 45ms;
@@ -152,7 +155,8 @@
   }
 
   .intro-play .intro-actions:focus-within {
-    animation: none;
+    animation-delay: 0ms;
+    animation-duration: 0ms;
   }
 
   @media (prefers-reduced-motion: reduce) {

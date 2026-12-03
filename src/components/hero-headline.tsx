@@ -57,22 +57,33 @@ const HeadlineWords = ({ children }: HeroHeadlineProps) => {
   const start = phraseStart(words, phrase);
   if (start === NOT_FOUND) return maskedWords(words, 0, false);
   const end = start + phrase.length;
+  const lastWord = words[end - 1] ?? '';
+  const punctuation = lastWord.slice(bareWord(lastWord).length);
   return (
     <>
       {maskedWords(words.slice(0, start), 0, false)}
       {start > 0 ? ' ' : null}
-      <span
-        className={`${HoverLineClass.Phrase} relative inline-block align-top`}
-      >
-        {maskedWords(words.slice(start, end), start, false)}
+      <span className="whitespace-nowrap">
         <span
-          className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full`}
+          className={`${HoverLineClass.Phrase} relative inline-block align-top`}
         >
-          <DimensionLine
-            element={LineElement.Span}
-            value={HeroText.HoverValue}
-          />
+          {maskedWords(
+            [...words.slice(start, end - 1), bareWord(lastWord)],
+            start,
+            false,
+          )}
+          <span
+            className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full`}
+          >
+            <DimensionLine
+              element={LineElement.Span}
+              value={HeroText.HoverValue}
+            />
+          </span>
         </span>
+        {punctuation === '' ? null : (
+          <MaskedWord word={punctuation} position={end - 1} />
+        )}
       </span>
       {maskedWords(words.slice(end), end, true)}
     </>
