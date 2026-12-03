@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
-import { DimensionLine } from '../dimension-line';
+import { DimensionLine, LineElement } from '../dimension-line';
 
 describe('DimensionLine (R-09)', () => {
   it('gives a screen reader its value and nothing else', () => {
@@ -37,5 +37,21 @@ describe('DimensionLine (R-09)', () => {
     expect(classesOf(screen.getByText('13 words'))).toEqual(
       expect.arrayContaining(['font-mono', 'text-label', 'uppercase']),
     );
+  });
+
+  it('is a paragraph by default, as each line of today', () => {
+    const { container } = render(<DimensionLine value="13 words" />);
+    expect(container.firstElementChild?.tagName).toBe('P');
+  });
+
+  it('is a span with the same parts when it must sit in a heading (hero R-05)', () => {
+    const { container: paragraph } = render(<DimensionLine value="13 words" />);
+    const { container } = render(
+      <DimensionLine element={LineElement.Span} value="13 words" />,
+    );
+    const line = container.firstElementChild;
+    expect(line?.tagName).toBe('SPAN');
+    expect(line?.className).toBe(paragraph.firstElementChild?.className);
+    expect(line?.innerHTML).toBe(paragraph.firstElementChild?.innerHTML);
   });
 });

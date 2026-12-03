@@ -12,6 +12,8 @@ export enum LinkLabel {
 export enum HeroText {
   Headline = 'I build web products from the database schema to the last hover state.',
   Body = 'I’m Jeff Lagarde, a full stack engineer. Five years of production TypeScript for remote teams in the UK, the US, Australia and Europe. I work from the Philippines, UTC+8.',
+  HoverPhrase = 'hover state',
+  HoverValue = '200ms · ease-out',
 }
 
 export enum WorkText {
