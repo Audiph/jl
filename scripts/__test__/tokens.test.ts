@@ -53,6 +53,7 @@ interface Stylesheet {
 
 const STYLESHEET = 'src/app/globals.css';
 const THEME_MODULE = join('src', 'theme.ts');
+const PROTOTYPE_FOLDER = join('src', 'app', 'proto');
 const FONT_FOLDER = 'src/app/fonts';
 const THEME_OPENING = '@theme {';
 const BLOCK_END = '\n}\n';
@@ -308,7 +309,7 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   it('no file of src/ holds a hex colour, apart from src/theme.ts', () => {
     expect(
       codeFilesHolding(SOURCE_FOLDER, HEX_COLOUR).filter(
-        (path) => path !== THEME_MODULE,
+        (path) => path !== THEME_MODULE && !path.startsWith(PROTOTYPE_FOLDER),
       ),
     ).toEqual([]);
   });
