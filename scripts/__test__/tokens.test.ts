@@ -74,7 +74,8 @@ const PROSE_CLEAR = '--max-width-prose: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
 const CONTAINER_TOKEN = /--container-([\w-]+):\s*([^;]+);/gm;
 const BREAKPOINT_TOKEN = /--breakpoint-([\w-]+):\s*([^;]+);/gm;
-const EASE_TOKEN = /--ease-([\w-]+):\s*cubic-bezier\(([^)]+)\);/gm;
+const EASE_TOKEN = /--ease-([\w-]+):\s*([^;]+);/gm;
+const CUBIC_BEZIER = /^cubic-bezier\(([^)]+)\)$/;
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
@@ -464,7 +465,15 @@ describe('THEME_COLOR is the paper colour (I-05)', () => {
 const CURVE_TOKENS: Readonly<Record<keyof typeof Curve, string>> = {
   Out: 'out',
   OutExpo: 'out-expo',
+  Standard: 'standard',
 };
+
+const BUILT_IN_CURVES: Readonly<Record<string, string>> = {
+  ease: '0.25, 0.1, 0.25, 1',
+};
+
+const curveNumbersOf = (value: string): string | undefined =>
+  CUBIC_BEZIER.exec(value)?.[1] ?? BUILT_IN_CURVES[value];
 
 const numbersOf = (curve: string): ReadonlyArray<number> =>
   curve.split(',').map((number) => Number(number.trim()));
@@ -473,7 +482,8 @@ const curveProblems = (text: string): ReadonlyArray<string> => {
   const eases = tokensOf(text, EASE_TOKEN);
   return Object.entries(CURVE_TOKENS)
     .filter(([member, token]) => {
-      const css = eases[token];
+      const value = eases[token];
+      const css = value === undefined ? undefined : curveNumbersOf(value);
       const code = Curve[member as keyof typeof Curve];
       return (
         css === undefined ||
@@ -504,6 +514,18 @@ describe('Curve agrees with the curves of @theme (motion-foundation I-04)', () =
         ),
       ),
     ).toEqual(['--ease-out-expo']);
+  });
+
+  it('reads the built-in ease of --ease-standard as its four numbers (hero R-04)', () => {
+    expect(curveNumbersOf('ease')).toBe(Curve.Standard);
+  });
+
+  it('finds a --ease-standard that is no longer ease', () => {
+    expect(
+      curveProblems(
+        css.replace('--ease-standard: ease;', '--ease-standard: ease-out;'),
+      ),
+    ).toEqual(['--ease-standard']);
   });
 
   it('finds a token that is gone', () => {

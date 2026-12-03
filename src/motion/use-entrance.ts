@@ -44,7 +44,11 @@ const playEntrance = (
       .set(group, { y: AT_REST })
       .to(
         [...words, ...group],
-        { opacity: SHOWN, duration: REDUCED_SECONDS },
+        {
+          opacity: SHOWN,
+          duration: REDUCED_SECONDS,
+          ease: motion.ease.standard,
+        },
         TIMELINE_START,
       );
     return;

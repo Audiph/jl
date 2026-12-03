@@ -172,6 +172,7 @@ export const useMotionFoundation = (): MotionModules | null => {
       const ease = {
         out: core.CustomEase.create(CurveName.Out, Curve.Out),
         outExpo: core.CustomEase.create(CurveName.OutExpo, Curve.OutExpo),
+        standard: core.CustomEase.create(CurveName.Standard, Curve.Standard),
       };
       const ScrollSmoother =
         smootherImport === null
