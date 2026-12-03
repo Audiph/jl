@@ -304,6 +304,13 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
   it('has the job checks, which the branch rule on main names', () => {
     expect(keysOfBlock(ci, 'jobs')).toEqual(['checks:']);
   });
+
+  it('measures the script budget after the build (motion-foundation R-01, R-02)', () => {
+    const build = ci.indexOf('run: npm run build');
+    const budget = ci.indexOf('run: node scripts/check-script-budget.ts');
+    expect(build).toBeGreaterThan(NOT_FOUND);
+    expect(budget).toBeGreaterThan(build);
+  });
 });
 
 describe('the headers of vercel.json (R-01, R-02)', () => {

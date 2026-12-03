@@ -73,3 +73,5 @@ jobs:
             echo "::error title=R-02::out/index.html preloads $count font files, not 2"
             exit 1
           fi
+      - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02 of motion-foundation)
+        run: node scripts/check-script-budget.ts
