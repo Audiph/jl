@@ -87,6 +87,12 @@ const settle = async (): Promise<void> => {
   });
 };
 
+const nextFrame = async (): Promise<void> => {
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+};
+
 const lastModules = (): MotionModules | null | undefined =>
   onModules.mock.lastCall?.[0];
 
@@ -355,6 +361,7 @@ describe('useMotionFoundation (motion-foundation)', () => {
       expect(lastModules()).toMatchObject({ smoothing: false });
       expect(takenBySmoother(linkTo('/#work'))).toBe(false);
       window.dispatchEvent(new PopStateEvent('popstate'));
+      await nextFrame();
       expect(state.smoothers.smoother.scrollTop).not.toHaveBeenCalled();
       expect(state.smoothers.smoother.scrollTo).not.toHaveBeenCalled();
     });
@@ -571,15 +578,18 @@ describe('useMotionFoundation (motion-foundation)', () => {
       await settle();
       window.history.replaceState(null, '', '/resume#work');
       window.dispatchEvent(new PopStateEvent('popstate'));
+      await nextFrame();
       expect(state.smoothers.smoother.scrollTop).not.toHaveBeenCalled();
       expect(state.smoothers.smoother.scrollTo).not.toHaveBeenCalled();
     });
 
-    it('Back and Forward run it: a hash shows its target, no hash shows the top (R-16)', async () => {
+    it('Back and Forward run it one frame later, after the browser restores its own scroll: a hash shows its target, no hash shows the top (R-16)', async () => {
       render(<Site />);
       await settle();
       window.history.replaceState(null, '', '/#work');
       window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(state.smoothers.smoother.scrollTo).not.toHaveBeenCalled();
+      await nextFrame();
       expect(state.smoothers.smoother.scrollTo).toHaveBeenCalledWith(
         workSection(),
         false,
@@ -587,7 +597,34 @@ describe('useMotionFoundation (motion-foundation)', () => {
       );
       window.history.replaceState(null, '', '/');
       window.dispatchEvent(new PopStateEvent('popstate'));
+      await nextFrame();
       expect(state.smoothers.smoother.scrollTop).toHaveBeenCalledWith(0);
+    });
+
+    it('a smoother killed before that frame runs no step (I-06)', async () => {
+      render(<Site />);
+      await settle();
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      act(() => state.queries.change(MediaQuery.ReducedMotion, true));
+      await nextFrame();
+      expect(state.smoothers.smoother.scrollTop).not.toHaveBeenCalled();
+    });
+
+    it('measures the new page before it scrolls, so that a target past the old page height is reached (R-09)', () => {
+      document.body.innerHTML = `<div id="${SmootherElementId.Content}"><section id="work"></section></div>`;
+      window.history.replaceState(null, '', '/#work');
+      const smoothers = fakeSmootherClass();
+      smoothers.smoother.wrapper.mockReturnValue({
+        scrollTop: 0,
+      } as unknown as HTMLElement);
+      goToPageStart(asSmoother(smoothers.smoother));
+      expect(smoothers.smoother.refresh).toHaveBeenCalledTimes(1);
+      expect(
+        smoothers.smoother.refresh.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        smoothers.smoother.scrollTo.mock.invocationCallOrder[0] ?? 0,
+      );
+      document.body.replaceChildren();
     });
 
     it('with no smoother, a pathname change and a hash link do nothing (I-06)', async () => {
@@ -603,8 +640,14 @@ describe('useMotionFoundation (motion-foundation)', () => {
   });
 
   describe('focus with the smoother on (R-10)', () => {
+    afterEach(() => {
+      document.body.replaceChildren();
+    });
+
     const focusOn = (top: number, bottom: number) => {
       const element = document.createElement('a');
+      document.body.innerHTML = `<div id="${SmootherElementId.Content}"></div>`;
+      document.getElementById(SmootherElementId.Content)?.append(element);
       vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
         top,
         bottom,
@@ -632,6 +675,20 @@ describe('useMotionFoundation (motion-foundation)', () => {
           position,
         );
       }
+    });
+
+    it('an element outside the content, such as a link of the fixed header, does not move the page', () => {
+      document.body.innerHTML = `<header><a href="/">Home</a></header><div id="${SmootherElementId.Content}"></div>`;
+      const link = document.querySelector('header a') as HTMLElement;
+      vi.spyOn(link, 'getBoundingClientRect').mockReturnValue({
+        top: 6,
+        bottom: 50,
+      } as DOMRect);
+      const event = new FocusEvent('focusin');
+      Object.defineProperty(event, 'target', { value: link });
+      const smoothers = fakeSmootherClass();
+      expect(bringIntoView(asSmoother(smoothers.smoother), event)).toBe(false);
+      expect(smoothers.smoother.scrollTo).not.toHaveBeenCalled();
     });
 
     it('a focus that is not on an element is left to ScrollSmoother', () => {

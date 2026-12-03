@@ -39,6 +39,7 @@ const smootherWanted = (): boolean =>
 
 export const goToPageStart = (smoother: Smoother): void => {
   smoother.wrapper().scrollTop = PAGE_TOP;
+  smoother.refresh();
   const target = targetOf(window.location.hash, smoother.content());
   if (target === null) {
     smoother.scrollTop(PAGE_TOP);
@@ -60,6 +61,7 @@ export const followHashLink = (smoother: Smoother, event: MouseEvent): void => {
 
 export const bringIntoView = (smoother: Smoother, event: Event): boolean => {
   if (!(event.target instanceof HTMLElement)) return true;
+  if (!smoother.content().contains(event.target)) return false;
   const padding = scrollPadding();
   const move = focusMoveOf(
     event.target.getBoundingClientRect(),
@@ -141,9 +143,12 @@ const startSmoother = async ({
   );
   window.addEventListener(
     'popstate',
-    () => {
-      if (isRenderedPage()) goToPageStart(smoother);
-    },
+    () =>
+      requestAnimationFrame(() => {
+        if (!behaviours.signal.aborted && isRenderedPage()) {
+          goToPageStart(smoother);
+        }
+      }),
     { signal: behaviours.signal },
   );
   return ScrollSmoother;
