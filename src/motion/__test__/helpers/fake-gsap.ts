@@ -17,6 +17,7 @@ export interface FakeSmoother {
   readonly content: Mock<() => HTMLElement>;
   readonly scrollTo: Mock;
   readonly scrollTop: Mock;
+  readonly refresh: Mock;
   readonly kill: Mock;
 }
 
@@ -104,6 +105,7 @@ export const fakeSmootherClass = (): FakeSmootherClass => {
     content: vi.fn(() => elementOf(SmootherElementId.Content)),
     scrollTo: vi.fn(),
     scrollTop: vi.fn(),
+    refresh: vi.fn(),
     kill: vi.fn(() => get.mockReturnValue(undefined)),
   };
   return {
