@@ -30,7 +30,7 @@ describe('SectionHeading (motion-foundation R-12)', () => {
     expect(words?.textContent).toBe(LONG_HEADING);
   });
 
-  it('puts each word in a mask that clips it, with the word as the part that moves', () => {
+  it('puts each word in a mask that clips it, aligned to the top of the line so that the leading stays 1.05, with the word as the part that moves', () => {
     const { container } = render(
       <SectionHeading>{LONG_HEADING}</SectionHeading>,
     );
@@ -41,6 +41,7 @@ describe('SectionHeading (motion-foundation R-12)', () => {
       expect(classesOf(word.parentElement)).toEqual([
         'inline-block',
         'overflow-hidden',
+        'align-top',
       ]);
     });
   });
