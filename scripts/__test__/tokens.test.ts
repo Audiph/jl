@@ -588,12 +588,19 @@ describe('the step range has a position for each word of the headline (hero I-04
 
 const HOVER_LINE_RULE = /(?:^|\n)\s*\.hover-line\s*\{([^}]*)\}/;
 const HOVER_LINE_TRANSITION =
-  /transition:\s*clip-path\s+(\d+ms)\s+var\(--([\w-]+)\);/;
+  /transition:\s*clip-path\s+var\((--[\w-]+)\)\s+var\(--([\w-]+)\);/;
 const VALUE_SEPARATOR = ' · ';
+
+const customPropertyOf = (text: string, name: string): string | undefined =>
+  new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]?.trim();
 
 const hoverLineValueOf = (text: string): string | undefined => {
   const rule = HOVER_LINE_RULE.exec(text)?.[1] ?? '';
-  const [, duration, curve] = HOVER_LINE_TRANSITION.exec(rule) ?? [];
+  const [, durationProperty, curve] = HOVER_LINE_TRANSITION.exec(rule) ?? [];
+  const duration =
+    durationProperty === undefined
+      ? undefined
+      : customPropertyOf(text, durationProperty);
   return duration === undefined || curve === undefined
     ? undefined
     : `${duration}${VALUE_SEPARATOR}${curve}`;
@@ -605,8 +612,16 @@ describe('the value of the hover line is its own transition (hero I-03)', () => 
   });
 
   it.each([
-    ['a changed time', '200ms var(--ease-out)', '250ms var(--ease-out)'],
-    ['a changed curve', '200ms var(--ease-out)', '200ms var(--ease-out-expo)'],
+    [
+      'a changed time',
+      '--hover-line-duration: 200ms;',
+      '--hover-line-duration: 250ms;',
+    ],
+    [
+      'a changed curve',
+      'var(--hover-line-duration) var(--ease-out)',
+      'var(--hover-line-duration) var(--ease-out-expo)',
+    ],
   ])('a copy with %s fails the check', (_name, from, to) => {
     const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
@@ -897,6 +912,35 @@ describe('the headline font stack starts with the family next/font gives Archivo
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(headlineFontProblems(changed, fonts)).toHaveLength(1);
+  });
+});
+
+const LINE_KEYFRAMES =
+  /@keyframes intro-line\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
+const KEYFRAME_STEP = /(from|to)\s*\{\s*clip-path:\s*([^;]+);\s*\}/g;
+
+const lineKeyframesOf = (text: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    Array.from(
+      (LINE_KEYFRAMES.exec(text)?.[1] ?? '').matchAll(KEYFRAME_STEP),
+    ).map(([, step = '', value = '']) => [step, value.trim()]),
+  );
+
+describe('the dimension line extends from its left end, a clip-path from inset to inset (hero R-01)', () => {
+  it('the keyframes of intro-line go from inset(0 100% 0 0) to inset(0), so Chrome interpolates them', () => {
+    expect(lineKeyframesOf(css)).toEqual({
+      from: 'inset(0 100% 0 0)',
+      to: 'inset(0)',
+    });
+  });
+
+  it('a copy with no end keyframe fails the check, because inset() to none switches at half time', () => {
+    const changed = css.replace(
+      /(@keyframes intro-line\s*\{\s*from\s*\{[^}]*\})\s*to\s*\{[^}]*\}/,
+      '$1',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(lineKeyframesOf(changed)).not.toHaveProperty('to');
   });
 });
 

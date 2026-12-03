@@ -5,10 +5,13 @@ import { wordsByStep } from '../../__test__/helpers/words';
 import { HeroText, splitWords } from '../../copy';
 import {
   HoverLineClass,
+  INTRO_STEP_PREFIX,
   IntroClass,
   introStepClass,
 } from '../../motion/settings';
 import { HeroHeadline } from '../hero-headline';
+
+const STEP_CLASS = new RegExp(`^${INTRO_STEP_PREFIX}\\d+$`);
 
 const NO_PHRASE = 'I build web products from the database schema to the end.';
 const PHRASE_FIRST = 'hover state, then the rest';
@@ -71,7 +74,7 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
       expect(classesOf(word)).toEqual([
         'inline-block',
         IntroClass.Word,
-        expect.stringMatching(/^intro-step-\d+$/),
+        expect.stringMatching(STEP_CLASS),
       ]);
       expect(classesOf(word.parentElement)).toEqual(['word-mask']);
     });

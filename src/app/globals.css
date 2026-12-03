@@ -123,6 +123,8 @@
     --intro-line-delay: 950ms;
     --intro-line-duration: 500ms;
     --intro-reduced-duration: 300ms;
+    --hover-line-duration: 200ms;
+    --hover-line-delay: 100ms;
   }
 
   :focus-visible {
@@ -175,12 +177,12 @@
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .hover-line {
       clip-path: inset(0 100% 0 0);
-      transition: clip-path 200ms var(--ease-out);
+      transition: clip-path var(--hover-line-duration) var(--ease-out);
     }
 
     .hover-phrase:hover .hover-line {
       clip-path: inset(0);
-      transition-delay: 100ms;
+      transition-delay: var(--hover-line-delay);
     }
 
     .intro-play .hover-line {
@@ -205,6 +207,9 @@
 @keyframes intro-line {
   from {
     clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 

@@ -1,12 +1,10 @@
-import { IntroClass } from '../../motion/settings';
-
-const STEP_PREFIX = `${IntroClass.Step}-`;
+import { INTRO_STEP_PREFIX, IntroClass } from '../../motion/settings';
 
 const stepOf = (element: Element): number =>
   Number(
     Array.from(element.classList)
-      .find((name) => name.startsWith(STEP_PREFIX))
-      ?.slice(STEP_PREFIX.length),
+      .find((name) => name.startsWith(INTRO_STEP_PREFIX))
+      ?.slice(INTRO_STEP_PREFIX.length),
   );
 
 export const wordsByStep = (
