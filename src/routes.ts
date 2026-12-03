@@ -4,3 +4,7 @@ export enum Route {
   Resume = '/resume',
   Contact = '/#contact',
 }
+
+export enum SectionId {
+  Work = 'work',
+}

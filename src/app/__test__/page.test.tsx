@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
-import { HeroText, LinkLabel } from '../../copy';
-import { Route } from '../../routes';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HeroText, LinkLabel, WorkText } from '../../copy';
+import { MotionClass } from '../../motion/settings';
+import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS } from '../../site';
 import HomePage, { metadata } from '../page';
 
@@ -69,5 +71,48 @@ describe('the count follows the headline (R-06)', () => {
       SHORT_HEADLINE,
     );
     expect(screen.getByText('3 words')).toBeTruthy();
+  });
+});
+
+describe('the Work section (motion-foundation R-15)', () => {
+  it('follows the hero, with id="work", the heading Work and the body of the Copy table', () => {
+    const { container } = render(<HomePage />);
+    const work = document.getElementById(SectionId.Work);
+    expect(work?.tagName).toBe('SECTION');
+    expect(
+      container.firstElementChild?.nextElementSibling?.firstElementChild,
+    ).toBe(work);
+    expect(
+      screen.getByRole('heading', { level: 2, name: WorkText.Heading }),
+    ).toBeTruthy();
+    expect(work?.querySelector('p')?.textContent).toBe(WorkText.Body);
+  });
+
+  it('is where the header link Work goes', () => {
+    expect(Route.Work).toBe(`/#${SectionId.Work}`);
+  });
+
+  it('has the section gap before it, 64px on a phone and 96px from md, and the same before the footer', () => {
+    render(<HomePage />);
+    const work = document.getElementById(SectionId.Work);
+    expect(classesOf(work)).toEqual(['pt-16', 'md:pt-24']);
+    expect(classesOf(work?.parentElement)).toEqual(['pb-16', 'md:pb-24']);
+  });
+
+  it('puts the body in the group that moves after the heading', () => {
+    render(<HomePage />);
+    const body = screen.getByText(WorkText.Body);
+    expect(classesOf(body.parentElement)).toContain(MotionClass.Group);
+  });
+});
+
+describe('the home page with no script (motion-foundation R-11)', () => {
+  it('holds the Work heading and its body in the HTML, with no style that hides them', () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    expect(html).toContain(WorkText.Body);
+    expect(html).toContain(`id="${SectionId.Work}"`);
+    expect(html.match(/<h2[^>]*>.*?<\/h2>/)?.[0]).toContain(WorkText.Heading);
+    expect(html).not.toContain('style=');
+    expect(html).not.toMatch(/\shidden[\s=>]/);
   });
 });

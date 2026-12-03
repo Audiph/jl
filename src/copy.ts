@@ -14,6 +14,11 @@ export enum HeroText {
   Body = 'I’m Jeff Lagarde, a full stack engineer. Five years of production TypeScript for remote teams in the UK, the US, Australia and Europe. I work from the Philippines, UTC+8.',
 }
 
+export enum WorkText {
+  Heading = 'Work',
+  Body = 'Three projects I can talk about in public. Most client work stays under contract, and the rest is in the résumé.',
+}
+
 export enum NotFoundText {
   Title = 'Page not found',
   Body = 'This address has no page.',
@@ -25,11 +30,13 @@ export enum FooterText {
 
 const WORD_BREAK = /\s+/;
 
-export const countWords = (text: string): number =>
+export const splitWords = (text: string): ReadonlyArray<string> =>
   text
     .trim()
     .split(WORD_BREAK)
-    .filter((word) => word !== '').length;
+    .filter((word) => word !== '');
+
+export const countWords = (text: string): number => splitWords(text).length;
 
 export const wordCountLabel = (count: number): string => `${count} words`;
 
