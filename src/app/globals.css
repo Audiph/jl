@@ -1,5 +1,7 @@
 @import 'tailwindcss' source('..');
 
+@source inline("intro-step-{0..23}");
+
 @theme {
   --color-*: initial;
   --color-background: oklch(0.985 0.003 250);
@@ -72,6 +74,18 @@
   text-underline-offset: 0.2em;
 }
 
+@utility word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: var(--word-mask-descent);
+  margin-bottom: calc(var(--word-mask-descent) * -1);
+}
+
+@utility intro-step-* {
+  --intro-step: --value(integer);
+}
+
 @layer base {
   html {
     background-color: var(--color-background);
@@ -79,6 +93,11 @@
     color-scheme: light;
     font-synthesis: none;
     scroll-padding-top: calc(var(--spacing-header) + --spacing(2));
+  }
+
+  :root {
+    --word-mask-descent: 0.04em;
+    --intro-word-start: 105%;
   }
 
   :focus-visible {

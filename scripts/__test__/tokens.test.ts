@@ -1,6 +1,7 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { countWords, HeroText } from '../../src/copy.ts';
 import { Curve, THEME_COLOR } from '../../src/theme.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
 import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
@@ -509,5 +510,50 @@ describe('Curve agrees with the curves of @theme (motion-foundation I-04)', () =
     expect(curveProblems(css.replace(/\s*--ease-out:[^;]+;/, ''))).toEqual([
       '--ease-out',
     ]);
+  });
+});
+
+const STEP_SAFELIST = /@source inline\("intro-step-\{0\.\.(\d+)\}"\);/;
+const HEADLINE_STEP_POSITIONS = 24;
+const TOO_LONG_HEADLINE = Array.from(
+  { length: HEADLINE_STEP_POSITIONS + 1 },
+  (_word, index) => `word${index}`,
+).join(' ');
+
+const stepPositionsOf = (text: string): number => {
+  const last = STEP_SAFELIST.exec(text)?.[1];
+  return last === undefined ? 0 : Number(last) + 1;
+};
+
+const stepRangeProblems = (
+  text: string,
+  headline: string,
+): ReadonlyArray<string> => {
+  const words = countWords(headline);
+  const positions = stepPositionsOf(text);
+  return words <= positions
+    ? []
+    : [`the headline has ${words} words, and intro-step- has ${positions}`];
+};
+
+describe('the step range has a position for each word of the headline (hero I-04)', () => {
+  it('the safelist of globals.css makes intro-step-0 to intro-step-23, 24 positions', () => {
+    expect(stepPositionsOf(css)).toBe(HEADLINE_STEP_POSITIONS);
+  });
+
+  it('the headline of the copy fits the range', () => {
+    expect(stepRangeProblems(css, HeroText.Headline)).toEqual([]);
+  });
+
+  it('a headline of 25 words fails the check', () => {
+    expect(stepRangeProblems(css, TOO_LONG_HEADLINE)).toEqual([
+      'the headline has 25 words, and intro-step- has 24',
+    ]);
+  });
+
+  it('a stylesheet with no safelist fails the check', () => {
+    const changed = css.replace(STEP_SAFELIST, '');
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(stepRangeProblems(changed, HeroText.Headline)).toHaveLength(1);
   });
 });
