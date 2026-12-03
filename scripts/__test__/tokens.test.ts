@@ -1,7 +1,7 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { THEME_COLOR } from '../../src/theme.ts';
+import { Curve, THEME_COLOR } from '../../src/theme.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
 import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
 import { contrastRatio, parseOklch, toHex } from './helpers/oklch.ts';
@@ -73,6 +73,7 @@ const PROSE_CLEAR = '--max-width-prose: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
 const CONTAINER_TOKEN = /--container-([\w-]+):\s*([^;]+);/gm;
 const BREAKPOINT_TOKEN = /--breakpoint-([\w-]+):\s*([^;]+);/gm;
+const EASE_TOKEN = /--ease-([\w-]+):\s*cubic-bezier\(([^)]+)\);/gm;
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
@@ -81,6 +82,7 @@ const SCROLL_PADDING = 'calc(var(--spacing-header) + --spacing(2))';
 const DEFAULT_CURVE = 'var(--ease-standard)';
 const REM_VALUE = /^\d+(\.\d+)?rem$/;
 const XS_BREAKPOINT = '23rem';
+const CUBIC_BEZIER_NUMBERS = 4;
 
 const PAIRS: ReadonlyArray<ColourPair> = [
   ...[Role.Foreground, Role.MutedForeground, Role.Primary].map(
@@ -455,5 +457,57 @@ describe('the site has one theme (I-04)', () => {
 describe('THEME_COLOR is the paper colour (I-05)', () => {
   it('is the sRGB hex of --color-background', () => {
     expect(THEME_COLOR).toBe(toHex(colourOf(css, Role.Background)));
+  });
+});
+
+const CURVE_TOKENS: Readonly<Record<keyof typeof Curve, string>> = {
+  Out: 'out',
+  OutExpo: 'out-expo',
+};
+
+const numbersOf = (curve: string): ReadonlyArray<number> =>
+  curve.split(',').map((number) => Number(number.trim()));
+
+const curveProblems = (text: string): ReadonlyArray<string> => {
+  const eases = tokensOf(text, EASE_TOKEN);
+  return Object.entries(CURVE_TOKENS)
+    .filter(([member, token]) => {
+      const css = eases[token];
+      const code = Curve[member as keyof typeof Curve];
+      return (
+        css === undefined ||
+        numbersOf(css).join() !== numbersOf(code).join() ||
+        numbersOf(code).length !== CUBIC_BEZIER_NUMBERS
+      );
+    })
+    .map(([, token]) => `--ease-${token}`);
+};
+
+describe('Curve agrees with the curves of @theme (motion-foundation I-04)', () => {
+  it('each member has the four numbers of its --ease-* token', () => {
+    expect(curveProblems(css)).toEqual([]);
+  });
+
+  it('names each member of Curve', () => {
+    expect(Object.keys(CURVE_TOKENS).toSorted()).toEqual(
+      Object.keys(Curve).toSorted(),
+    );
+  });
+
+  it('finds a copy with one changed number', () => {
+    expect(
+      curveProblems(
+        css.replace(
+          'cubic-bezier(0.19, 1, 0.22, 1)',
+          'cubic-bezier(0.19, 1, 0.23, 1)',
+        ),
+      ),
+    ).toEqual(['--ease-out-expo']);
+  });
+
+  it('finds a token that is gone', () => {
+    expect(curveProblems(css.replace(/\s*--ease-out:[^;]+;/, ''))).toEqual([
+      '--ease-out',
+    ]);
   });
 });
