@@ -1,4 +1,5 @@
-import { countText, type EntryValue, formatCount } from '../copy';
+import { countText, type EntryValue } from '../copy';
+import { formatCount } from '../format';
 import { MotionClass } from '../motion/settings';
 
 export enum LineElement {

@@ -1,10 +1,25 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { HERO_BODY } from '../../__test__/helpers/hero';
+import {
+  ExportImages,
+  NEXT_IMAGE_STYLE,
+  styleAttributesOf,
+} from '../../__test__/helpers/images';
 import { wordsByStep } from '../../__test__/helpers/words';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HeroText, LinkLabel, splitWords, WorkText } from '../../copy';
+import { CONTINUE_BRAND_COUNT } from '../../content/measures';
+import { STUDIES } from '../../content/studies';
+import {
+  HeroText,
+  LinkLabel,
+  splitWords,
+  valueText,
+  WORK_ENTRY_VALUES,
+  WorkText,
+  workMetaLine,
+} from '../../copy';
 import { IntroClass, MotionClass } from '../../motion/settings';
 import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS } from '../../site';
@@ -13,6 +28,8 @@ import HomePage, { metadata } from '../page';
 const SHORT_HEADLINE = 'Three plain words';
 const heroOf = (container: HTMLElement): Element | null =>
   container.firstElementChild;
+
+const HERO_HTML = /^<section[^>]*intro-play[\s\S]*?<\/section>/;
 
 describe('the hero of the home page (R-06)', () => {
   it('has one H1, named by the headline (hero R-07)', () => {
@@ -28,10 +45,10 @@ describe('the hero of the home page (R-06)', () => {
   });
 
   it('has the body, then the button to the contact address and the link to the résumé', () => {
-    render(<HomePage />);
+    const { container } = render(<HomePage />);
     expect(screen.getByText(HERO_BODY)).toBeTruthy();
     expect(
-      screen
+      within(heroOf(container) as HTMLElement)
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
@@ -140,7 +157,9 @@ describe('the home page with no script (motion-foundation R-11)', () => {
     expect(html).toContain(WorkText.Body);
     expect(html).toContain(`id="${SectionId.Work}"`);
     expect(html.match(/<h2[^>]*>.*?<\/h2>/)?.[0]).toContain(WorkText.Heading);
-    expect(html).not.toContain('style=');
+    expect(styleAttributesOf(html)).toEqual(
+      STUDIES.map(() => NEXT_IMAGE_STYLE),
+    );
     expect(html).not.toMatch(/\shidden[\s=>]/);
   });
 });
@@ -190,7 +209,7 @@ describe('the hero intro (hero R-01, R-02)', () => {
   it('holds intro-play in the static HTML, with no style attribute (R-02)', () => {
     const html = renderToStaticMarkup(<HomePage />);
     expect(html.match(/<section[^>]*>/)?.[0]).toContain(IntroClass.Play);
-    expect(html).not.toContain('style=');
+    expect(html.match(HERO_HTML)?.[0]).not.toContain('style=');
   });
 });
 
@@ -220,5 +239,44 @@ describe('CSS and GSAP never control the same element (hero I-01)', () => {
         ),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('the entries of the Work section (work R-01, R-02, R-11)', () => {
+  it('are three items of an ol after the body, in the sequence of STUDIES, each with an image, an h3, its meta line and its value', () => {
+    render(<HomePage />, { wrapper: ExportImages });
+    const work = document.getElementById(SectionId.Work);
+    const list = work?.querySelector('ol');
+    expect(list?.previousElementSibling?.textContent).toBe(WorkText.Body);
+    const items = Array.from(list?.children ?? []);
+    expect(items.map((item) => item.tagName)).toEqual(['LI', 'LI', 'LI']);
+    expect(
+      items.map((item) => [
+        item.querySelectorAll('img').length,
+        item.querySelector('h3 .sr-only')?.textContent,
+        item.querySelector('h3 + p')?.textContent,
+      ]),
+    ).toEqual(STUDIES.map((study) => [1, study.title, workMetaLine(study)]));
+    expect(
+      STUDIES.map((study) =>
+        within(work as HTMLElement)
+          .getByRole('link', { name: study.title })
+          .getAttribute('href'),
+      ),
+    ).toEqual(['/work/continue', '/work/marys-land-farm', '/work/ravel']);
+  });
+
+  it('holds each value at its end in the HTML, before any script (R-11)', () => {
+    const html = renderToStaticMarkup(
+      <ExportImages>
+        <HomePage />
+      </ExportImages>,
+    );
+    Object.values(WORK_ENTRY_VALUES).forEach((value) =>
+      expect(html).toContain(valueText(value)),
+    );
+    expect(html).toContain(
+      `data-count="${CONTINUE_BRAND_COUNT}">${CONTINUE_BRAND_COUNT}<`,
+    );
   });
 });

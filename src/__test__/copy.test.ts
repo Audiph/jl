@@ -10,12 +10,12 @@ import {
   TEMPO_ROLE,
 } from '../content/roles';
 import { type Study, STUDIES, StudyKind, StudySlug } from '../content/studies';
+import { formatCount } from '../format';
 import { studyRoute } from '../routes';
 import {
   countText,
   countWords,
   FooterText,
-  formatCount,
   heroBody,
   HeroText,
   LinkLabel,

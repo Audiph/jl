@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { formatCount } from '../copy';
+import { formatCount } from '../format';
 import { type MotionModules, useMotion } from './motion-context';
 import { isBelowScreen } from './scroll-targets';
 import {
