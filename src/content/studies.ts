@@ -1,5 +1,6 @@
 import { CONTINUE_BRAND_LABEL } from './measures';
-import { CONTINUE_ROLE, type Month, type Role, TEMPO_ROLE } from './roles';
+import type { Month } from './build-month';
+import { CONTINUE_ROLE, type Role, TEMPO_ROLE } from './roles';
 
 export enum StudySlug {
   Continue = 'continue',

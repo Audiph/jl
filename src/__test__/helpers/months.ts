@@ -1,4 +1,4 @@
-import type { Month } from '../../content/roles';
+import type { Month } from '../../content/build-month';
 
 const MONTH_DIGITS = 2;
 
