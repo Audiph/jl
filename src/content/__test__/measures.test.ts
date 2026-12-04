@@ -13,7 +13,7 @@ describe('the brand count of Continue (R-07)', () => {
 });
 
 describe("ravel's numbers (R-07)", () => {
-  it('are 3,410 tests, 99.14% of lines and 18 implemented specs, counted on 2026-12-03', () => {
+  it('are 3,410 tests, 99.14% of lines and 18 implemented specs, counted on 3 December 2026', () => {
     expect(RAVEL_MEASURES).toEqual({
       tests: 3410,
       lineCoveragePercent: 99.14,
