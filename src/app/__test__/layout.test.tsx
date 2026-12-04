@@ -4,6 +4,7 @@ import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { SmootherElementId } from '../../motion/settings';
+import { PROFILE } from '../../content/profile';
 import { FooterText, LinkLabel } from '../../copy';
 import { Route } from '../../routes';
 import { SITE_URL } from '../../site';
@@ -88,6 +89,17 @@ describe('the root layout', () => {
 
   it('gives the document the title Jeff Lagarde', () => {
     expect(metadata.title).toBe('Jeff Lagarde');
+  });
+
+  it('shows the name of the profile in the title, the home link and the footer (R-04)', () => {
+    const document = renderedDocument();
+    expect(metadata.title).toBe(PROFILE.name);
+    expect(
+      navigationOf(document).getByRole('link', { name: PROFILE.name }),
+    ).toBeTruthy();
+    expect(
+      within(document.body).getByRole('contentinfo').textContent,
+    ).toContain(PROFILE.name);
   });
 });
 

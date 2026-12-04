@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Container } from '../components/container';
 import { NavLink } from '../components/nav-link';
+import { PROFILE } from '../content/profile';
 import { FooterText, LinkLabel } from '../copy';
 import { MotionProvider } from '../motion/motion-provider';
 import { SmootherElementId } from '../motion/settings';
@@ -32,7 +33,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'Jeff Lagarde',
+  title: PROFILE.name,
 };
 
 export const viewport: Viewport = {
