@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
 import {
+  Company,
   Country,
   Region,
   REGION_OF_COUNTRY,
+  regionsAbroad,
   type Month,
   type Role,
+  RoleLine,
+  RoleTitle,
+  RoleType,
   ROLES,
+  tooFewYears,
+  yearsOfSoftware,
 } from '../roles';
 
 const MONTHS_IN_A_YEAR = 12;
@@ -206,5 +213,85 @@ describe('the region of each country (I-07)', () => {
       [Country.Australia]: Region.Australia,
       [Country.Philippines]: Region.Philippines,
     });
+  });
+});
+
+describe('the full years of software work (R-02)', () => {
+  it.each([
+    [2026, 12, 5],
+    [2027, 7, 5],
+    [2027, 8, 6],
+    [2032, 8, 11],
+  ])('a build in %i-%i gives %i', (year, month, years) => {
+    expect(yearsOfSoftware(ROLES, { year, month })).toBe(years);
+  });
+
+  it('a build in 2022-07, a count of 0, stops the build with an error that names BUILD_MONTH', () => {
+    expect(() => yearsOfSoftware(ROLES, { year: 2022, month: 7 })).toThrow(
+      tooFewYears(0),
+    );
+    expect(tooFewYears(0)).toContain('BUILD_MONTH');
+  });
+
+  it('counts from the earliest software role, not the desktop role before it', () => {
+    const withoutDesktop = ROLES.filter(
+      (role) => role.type === RoleType.Software,
+    );
+    expect(yearsOfSoftware(withoutDesktop, { year: 2026, month: 12 })).toBe(
+      yearsOfSoftware(ROLES, { year: 2026, month: 12 }),
+    );
+    const desktopAsSoftware = ROLES.map((role) =>
+      role.type === RoleType.Desktop
+        ? { ...role, type: RoleType.Software }
+        : role,
+    );
+    expect(yearsOfSoftware(desktopAsSoftware, { year: 2026, month: 12 })).toBe(
+      7,
+    );
+  });
+});
+
+const roleIn = (country: Country): Role => ({
+  company: Company.Amaze,
+  title: RoleTitle.FullStackSoftwareEngineer,
+  country,
+  type: RoleType.Software,
+  start: { year: 2026, month: 7 },
+  end: { year: 2026, month: 8 },
+  line: RoleLine.Amaze,
+});
+
+describe('the regions of the roles abroad (R-03)', () => {
+  it('are the UK, the US, Australia and Europe, each one time, without the Philippines', () => {
+    expect(regionsAbroad(ROLES, Country.Philippines)).toEqual([
+      Region.UnitedKingdom,
+      Region.UnitedStates,
+      Region.Australia,
+      Region.Europe,
+    ]);
+  });
+
+  it.each([
+    ['a second role in Australia', Country.Australia],
+    ['a role in the Philippines', Country.Philippines],
+  ])('do not change with %s', (_name, country) => {
+    expect(
+      regionsAbroad([roleIn(country), ...ROLES], Country.Philippines),
+    ).toEqual(regionsAbroad(ROLES, Country.Philippines));
+  });
+
+  it('follow the sequence of the Region declaration, not the sequence of the roles', () => {
+    expect(regionsAbroad(ROLES.toReversed(), Country.Philippines)).toEqual(
+      regionsAbroad(ROLES, Country.Philippines),
+    );
+  });
+
+  it('leave out the region of the home country, whichever it is', () => {
+    expect(regionsAbroad(ROLES, Country.UnitedStates)).toEqual([
+      Region.UnitedKingdom,
+      Region.Australia,
+      Region.Europe,
+      Region.Philippines,
+    ]);
   });
 });

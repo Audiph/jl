@@ -1,4 +1,7 @@
+import { stopBuild } from './build-month';
 import { CONTINUE_BRAND_LABEL } from './measures';
+
+const MONTHS_IN_A_YEAR = 12;
 
 export enum Company {
   Continue = 'Continue Technologies',
@@ -159,3 +162,34 @@ export const ROLES: ReadonlyArray<Role> = [
     line: RoleLine.Teleperformance,
   },
 ];
+
+export const tooFewYears = (years: number): string =>
+  `The build month gives ${years} full years of software work, and the hero needs at least one: check BUILD_MONTH.`;
+
+const monthIndex = (month: Month): number =>
+  month.year * MONTHS_IN_A_YEAR + month.month;
+
+export const yearsOfSoftware = (
+  roles: ReadonlyArray<Role>,
+  buildMonth: Month,
+): number => {
+  const firstMonth = Math.min(
+    ...roles
+      .filter((role) => role.type === RoleType.Software)
+      .map((role) => monthIndex(role.start)),
+  );
+  const years = Math.floor(
+    (monthIndex(buildMonth) - firstMonth) / MONTHS_IN_A_YEAR,
+  );
+  return years < 1 ? stopBuild(tooFewYears(years)) : years;
+};
+
+export const regionsAbroad = (
+  roles: ReadonlyArray<Role>,
+  home: Country,
+): ReadonlyArray<Region> => {
+  const visited = roles
+    .filter((role) => role.country !== home)
+    .map((role) => REGION_OF_COUNTRY[role.country]);
+  return Object.values(Region).filter((region) => visited.includes(region));
+};
