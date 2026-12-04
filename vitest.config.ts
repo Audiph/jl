@@ -5,12 +5,14 @@ import { COVERAGE_EXEMPTIONS } from './scripts/coverage-exemptions.ts';
 
 const TEST_TIMEOUT_MS = 20_000;
 const COVERAGE_THRESHOLD_PERCENT = 90;
+const TEST_BUILD_MONTH = '2026-12';
 
 export default defineConfig({
   plugins: [react()],
   test: {
     testTimeout: TEST_TIMEOUT_MS,
     restoreMocks: true,
+    env: { BUILD_MONTH: TEST_BUILD_MONTH },
     coverage: {
       provider: 'v8',
       include: [`${SOURCE_FOLDER}/**`],

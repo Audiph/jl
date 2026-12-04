@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
+import { parseBuildMonth } from '../../src/content/build-month.ts';
 import { SITE_URL } from '../../src/site.ts';
 import { filesIn, NOT_FOUND, shaOf, temporaryFolder } from './helpers/files.ts';
 import {
@@ -191,6 +192,14 @@ describe('the compiler (R-08)', () => {
 describe('the site needs no server (I-03)', () => {
   it('next build writes a static export', () => {
     expect(nextConfig.output).toBe('export');
+  });
+});
+
+describe('the build month of next build (R-09)', () => {
+  it('gives BUILD_MONTH in the form YYYY-MM, which the reader of src/content accepts', () => {
+    const value = nextConfig.env?.BUILD_MONTH;
+    expect(value).toMatch(/^\d{4}-\d{2}$/);
+    expect(() => parseBuildMonth(value)).not.toThrow();
   });
 });
 
