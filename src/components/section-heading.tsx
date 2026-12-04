@@ -2,13 +2,31 @@ import { Fragment } from 'react';
 import { splitWords } from '../copy';
 import { MotionClass } from '../motion/settings';
 
-interface SectionHeadingProps {
-  readonly children: string;
+export enum HeadingLevel {
+  Section = 'h2',
+  Entry = 'h3',
 }
 
-export const SectionHeading = ({ children }: SectionHeadingProps) => (
-  <h2 className="text-title text-balance">
-    <span className="sr-only select-none">{children}</span>
+const SIZE_OF_LEVEL: Readonly<Record<HeadingLevel, string>> = {
+  [HeadingLevel.Section]: 'text-title',
+  [HeadingLevel.Entry]: 'text-heading',
+};
+
+interface SectionHeadingProps {
+  readonly children: string;
+  readonly level?: HeadingLevel;
+  readonly id?: string;
+}
+
+export const SectionHeading = ({
+  children,
+  level: Heading = HeadingLevel.Section,
+  id,
+}: SectionHeadingProps) => (
+  <Heading className={`${SIZE_OF_LEVEL[Heading]} text-balance`}>
+    <span id={id} className="sr-only select-none">
+      {children}
+    </span>
     <span aria-hidden="true">
       {splitWords(children).map((word, index) => (
         <Fragment key={`${index}-${word}`}>
@@ -19,5 +37,5 @@ export const SectionHeading = ({ children }: SectionHeadingProps) => (
         </Fragment>
       ))}
     </span>
-  </h2>
+  </Heading>
 );

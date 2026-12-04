@@ -19,6 +19,27 @@ export const GROUP_RISE_PX = 8;
 
 export const REDUCED_SECONDS = 0.3;
 
+export const CAPTURE_SECONDS = 0.8;
+export const ENTRY_WORD_START_SECONDS = 0.15;
+export const META_START_SECONDS = 0.3;
+export const META_SECONDS = 0.5;
+export const META_RISE_PX = 6;
+export const LINE_START_SECONDS = 0.64;
+export const LINE_SECONDS = 0.5;
+
+export enum ClipPath {
+  HiddenFromBottom = 'inset(0 0 100% 0)',
+  HiddenFromEnd = 'inset(0 100% 0 0)',
+  Shown = 'inset(0)',
+}
+
+export enum EntranceForm {
+  Section = 'section',
+  WorkEntry = 'work-entry',
+}
+
+export const ENTRANCE_ATTRIBUTE = 'data-entrance';
+
 export enum CurveName {
   Out = 'ease-out',
   OutExpo = 'ease-out-expo',
@@ -33,6 +54,10 @@ export enum SmootherElementId {
 export enum MotionClass {
   Word = 'motion-word',
   Group = 'motion-group',
+  Frame = 'motion-frame',
+  Meta = 'motion-meta',
+  Line = 'motion-line',
+  Count = 'motion-count',
 }
 
 export enum IntroClass {

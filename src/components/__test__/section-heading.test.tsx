@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { MotionClass } from '../../motion/settings';
-import { SectionHeading } from '../section-heading';
+import { HeadingLevel, SectionHeading } from '../section-heading';
 
 const LONG_HEADING = 'How I work';
 
@@ -60,5 +60,47 @@ describe('SectionHeading (motion-foundation R-12)', () => {
         element.hasAttribute('style'),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('SectionHeading as the title of a work entry (work R-01, R-02)', () => {
+  it('is an h2 in the title step by default, as each section heading of today', () => {
+    const { container } = render(<SectionHeading>Work</SectionHeading>);
+    expect(classesOf(container.querySelector('h2'))).toContain('text-title');
+    expect(
+      Array.from(container.querySelectorAll('*')).filter(
+        (element) => element.id !== '',
+      ),
+    ).toEqual([]);
+  });
+
+  it('is an h3 in the heading step at the entry level, with the same words', () => {
+    const { container } = render(
+      <SectionHeading level={HeadingLevel.Entry}>
+        {LONG_HEADING}
+      </SectionHeading>,
+    );
+    const heading = screen.getByRole('heading', {
+      level: 3,
+      name: LONG_HEADING,
+    });
+    expect(classesOf(heading)).toEqual(['text-heading', 'text-balance']);
+    expect(container.querySelector('h2')).toBeNull();
+    expect(wordsOf(container).map((word) => word.textContent)).toEqual([
+      'How',
+      'I',
+      'work',
+    ]);
+  });
+
+  it('puts the id on the full text for a screen reader, for the name of a link', () => {
+    render(
+      <SectionHeading level={HeadingLevel.Entry} id="work-ravel-title">
+        {LONG_HEADING}
+      </SectionHeading>,
+    );
+    const full = document.getElementById('work-ravel-title');
+    expect(full?.textContent).toBe(LONG_HEADING);
+    expect(classesOf(full)).toContain('sr-only');
   });
 });
