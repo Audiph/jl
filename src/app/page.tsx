@@ -66,7 +66,7 @@ const HomePage = () => (
           <div className={`mt-6 ${MotionClass.Group}`}>
             <p className="max-w-prose text-body text-pretty">{WorkText.Body}</p>
           </div>
-          <ol className="mt-12 flex flex-col gap-16">
+          <ol role="list" className="mt-12 flex flex-col gap-16">
             {STUDIES.map((study) => (
               <WorkEntry key={study.slug} study={study} />
             ))}

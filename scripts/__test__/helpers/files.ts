@@ -25,12 +25,12 @@ export const temporaryFolder = (prefix: string): string => {
 
 export const folderWith = (
   prefix: string,
-  files: Readonly<Record<string, string>>,
+  files: Readonly<Record<string, string | Uint8Array>>,
 ): string => {
   const folder = temporaryFolder(prefix);
-  Object.entries(files).forEach(([path, text]) => {
+  Object.entries(files).forEach(([path, content]) => {
     mkdirSync(join(folder, path, '..'), { recursive: true });
-    writeFileSync(join(folder, path), text);
+    writeFileSync(join(folder, path), content);
   });
   return folder;
 };

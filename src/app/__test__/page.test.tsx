@@ -248,6 +248,7 @@ describe('the entries of the Work section (work R-01, R-02, R-11)', () => {
     const work = document.getElementById(SectionId.Work);
     const list = work?.querySelector('ol');
     expect(list?.previousElementSibling?.textContent).toBe(WorkText.Body);
+    expect(list?.getAttribute('role')).toBe('list');
     const items = Array.from(list?.children ?? []);
     expect(items.map((item) => item.tagName)).toEqual(['LI', 'LI', 'LI']);
     expect(

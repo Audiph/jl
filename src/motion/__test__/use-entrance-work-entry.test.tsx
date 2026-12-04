@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DimensionLine } from '../../components/dimension-line';
 import { Entrance, EntranceElement } from '../../components/entrance';
 import { HeadingLevel, SectionHeading } from '../../components/section-heading';
-import type { LineCount } from '../../copy';
+import type { EntryValue, LineCount } from '../../copy';
 import { formatCount } from '../../format';
 import { SectionId } from '../../routes';
 import { type MotionModules, MotionContext } from '../motion-context';
@@ -31,24 +31,19 @@ import {
   contextsOf,
   EASE_OUT_EXPO,
   EASE_STANDARD,
+  type EntranceTestState,
   type FakeCore,
   fakeCore,
   timelinesOf,
+  triggerOf,
+  VIEWPORT_HEIGHT,
 } from './helpers/fake-gsap';
-import { fakeMediaQueries, type MediaQueries } from './helpers/media-queries';
+import { fakeMediaQueries } from './helpers/media-queries';
 
-const VIEWPORT_HEIGHT = 900;
 const NUMBER_WIDTH = 37;
 const COUNT: LineCount = { count: 2_048, after: ' tests' };
 const PART_WAY = 1_234.6;
 const ENTRY_TITLE = 'A bot that stays up';
-
-interface TriggerVars {
-  readonly trigger: HTMLElement;
-  readonly start: string;
-  readonly once: boolean;
-  readonly onEnter: () => void;
-}
 
 interface CountVars {
   readonly value: number;
@@ -61,16 +56,11 @@ interface CountProgress {
 }
 
 interface EntryPartsProps {
-  readonly value?: LineCount | string;
+  readonly value?: EntryValue;
 }
 
 interface EntryProps extends EntryPartsProps {
   readonly motion: MotionModules | null;
-}
-
-interface TestState {
-  readonly core: FakeCore;
-  readonly queries: MediaQueries;
 }
 
 const EntryParts = ({ value = COUNT }: EntryPartsProps) => (
@@ -139,16 +129,13 @@ const numberTextWhenMeasured = () => {
   return seen;
 };
 
-const triggerOf = (core: FakeCore, index = 0): TriggerVars =>
-  core.ScrollTrigger.create.mock.calls[index]?.[0] as TriggerVars;
-
 const countCallOf = (core: FakeCore) =>
   timelinesOf(core)[0]?.to.mock.calls.find(
     ([target]) => !Array.isArray(target),
   );
 
 describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => {
-  const state: TestState = {
+  const state: EntranceTestState = {
     core: fakeCore(),
     queries: fakeMediaQueries({
       [MediaQuery.Smoother]: false,
@@ -217,6 +204,14 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
       expect(state.core.gsap.set).toHaveBeenCalledWith(numberOf(), {
         minWidth: NUMBER_WIDTH,
       });
+    });
+
+    it('reads every width before it writes any start state, so the start state forces no layout between writes', () => {
+      const measure = placeAt(VIEWPORT_HEIGHT);
+      render(<Entry motion={asModules(state.core)} />);
+      expect(Math.max(...measure.mock.invocationCallOrder)).toBeLessThan(
+        Math.min(...state.core.gsap.set.mock.invocationCallOrder),
+      );
     });
 
     it('gets one trigger at 85% of the screen, that plays once', () => {
@@ -360,6 +355,24 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
       unmount();
       expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
       expect(number?.textContent).toBe(formatCount(COUNT.count));
+    });
+
+    it('a cleanup during the count puts the number at its end, not where the count stopped', () => {
+      placeAt(VIEWPORT_HEIGHT);
+      const modules = asModules(state.core, true);
+      const { rerender } = render(<Entry motion={modules} />);
+      triggerOf(state.core).onEnter();
+      const [progress, vars] = countCallOf(state.core) as [
+        CountProgress,
+        CountVars,
+      ];
+      Object.assign(progress, { value: PART_WAY });
+      vars.onUpdate();
+      expect(numberOf()?.textContent).toBe('1,235');
+      rerender(<Entry motion={{ ...modules, smoothing: false }} />);
+      expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
+      expect(state.core.ScrollTrigger.create).toHaveBeenCalledTimes(1);
+      expect(numberOf()?.textContent).toBe(formatCount(COUNT.count));
     });
 
     it('a new context value before the play measures the end value again, not the 0', () => {

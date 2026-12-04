@@ -22,6 +22,7 @@ import {
   listWithAnd,
   MonthName,
   monthName,
+  noMonthName,
   roleMonths,
   roleYears,
   splitWords,
@@ -215,6 +216,13 @@ describe('the years and the months of a role (work R-03, R-04)', () => {
         monthName({ year: 2026, month: index + 1 }),
       ).join(' '),
     ).toBe('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec');
+  });
+
+  it.each([0, 13])('stops the build on the month %i', (month) => {
+    expect(() => monthName({ year: 2026, month })).toThrow(noMonthName(month));
+    expect(noMonthName(month)).toBe(
+      `A role has the month ${month}, and a month is 1 to 12: check src/content/roles.ts.`,
+    );
   });
 });
 

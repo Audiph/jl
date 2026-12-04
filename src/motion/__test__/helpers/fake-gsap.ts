@@ -2,6 +2,7 @@ import { type Mock, vi } from 'vitest';
 import type { CoreModules, ScrollSmootherClass, Smoother } from '../../load';
 import type { MotionModules } from '../../motion-context';
 import { SmootherElementId } from '../../settings';
+import type { MediaQueries } from './media-queries';
 
 export interface FakeTimeline {
   readonly to: Mock;
@@ -124,3 +125,20 @@ export const asSmootherClass = (fake: FakeSmootherClass): ScrollSmootherClass =>
 
 export const asSmoother = (fake: FakeSmoother): Smoother =>
   fake as unknown as Smoother;
+
+export const VIEWPORT_HEIGHT = 900;
+
+export interface TriggerVars {
+  readonly trigger: HTMLElement;
+  readonly start: string;
+  readonly once: boolean;
+  readonly onEnter: () => void;
+}
+
+export interface EntranceTestState {
+  readonly core: FakeCore;
+  readonly queries: MediaQueries;
+}
+
+export const triggerOf = (core: FakeCore, index = 0): TriggerVars =>
+  core.ScrollTrigger.create.mock.calls[index]?.[0] as TriggerVars;

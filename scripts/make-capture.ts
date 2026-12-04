@@ -8,11 +8,12 @@ import {
   captureFileName,
   CaptureSlug,
 } from './capture-limits.ts';
+import { formatCount } from '../src/format.ts';
 import { ExitCode } from './exit-code.ts';
 
 const WHOLE_NUMBER = /^\d+$/;
 const TEMPORARY_SUFFIX = '.part';
-const GROUP_SEPARATOR_LOCALE = 'en-GB';
+const FIRST_SCRIPT_ARGUMENT = 2;
 
 const Argument = {
   Source: 0,
@@ -42,6 +43,9 @@ export const squareTooSmall = (size: number): string =>
 export const outputTooLarge = (bytes: number): string =>
   `the output is ${bytes} bytes, more than ${CAPTURE_MAX_BYTES}`;
 
+export const captureWritten = (path: string, bytes: number): string =>
+  `Wrote ${path}: ${CAPTURE_SIDE_PX} by ${CAPTURE_SIDE_PX}px, ${formatCount(bytes)} bytes`;
+
 export interface CaptureRequest {
   readonly source: string;
   readonly slug: CaptureSlug;
@@ -52,6 +56,11 @@ export interface CaptureRequest {
 
 export interface CaptureProblem {
   readonly problem: string;
+}
+
+export interface SourceSize {
+  readonly width?: number;
+  readonly height?: number;
 }
 
 export interface WrittenCapture {
@@ -83,24 +92,26 @@ export const readRequest = (
   return { source, slug, left, top, size };
 };
 
-export const makeCapture = async (
+export const squareProblem = (
   request: CaptureRequest,
-  folder: string,
-): Promise<WrittenCapture | CaptureProblem> => {
-  if (request.size < CAPTURE_SIDE_PX)
-    return { problem: squareTooSmall(request.size) };
-  const { width, height } = await sharp(request.source).metadata();
+  { width, height }: SourceSize,
+): string | null => {
+  if (request.size < CAPTURE_SIDE_PX) return squareTooSmall(request.size);
   if (width === undefined || height === undefined)
-    return { problem: CaptureError.NoDimensions };
+    return CaptureError.NoDimensions;
   if (
     request.left + request.size > width ||
     request.top + request.size > height
   )
-    return { problem: CaptureError.OutsideSource };
-  mkdirSync(folder, { recursive: true });
-  const path = join(folder, captureFileName(request.slug));
-  const temporary = `${path}${TEMPORARY_SUFFIX}`;
-  const { size: bytes } = await sharp(request.source)
+    return CaptureError.OutsideSource;
+  return null;
+};
+
+const writeSquare = async (
+  request: CaptureRequest,
+  path: string,
+): Promise<number> => {
+  const { size } = await sharp(request.source)
     .extract({
       left: request.left,
       top: request.top,
@@ -109,7 +120,28 @@ export const makeCapture = async (
     })
     .resize(CAPTURE_SIDE_PX, CAPTURE_SIDE_PX)
     .webp()
-    .toFile(temporary);
+    .toFile(path);
+  return size;
+};
+
+export const makeCapture = async (
+  request: CaptureRequest,
+  folder: string,
+): Promise<WrittenCapture | CaptureProblem> => {
+  const problem = squareProblem(
+    request,
+    await sharp(request.source).metadata(),
+  );
+  if (problem !== null) return { problem };
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, captureFileName(request.slug));
+  const temporary = `${path}${TEMPORARY_SUFFIX}`;
+  const bytes = await writeSquare(request, temporary).catch(
+    (error: unknown) => {
+      rmSync(temporary, { force: true });
+      throw error;
+    },
+  );
   if (bytes > CAPTURE_MAX_BYTES) {
     rmSync(temporary);
     return { problem: outputTooLarge(bytes) };
@@ -122,7 +154,7 @@ const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 const main = async (): Promise<ExitCode> => {
-  const request = readRequest(process.argv.slice(2));
+  const request = readRequest(process.argv.slice(FIRST_SCRIPT_ARGUMENT));
   if ('problem' in request) {
     console.error(request.problem);
     return ExitCode.Failure;
@@ -133,9 +165,7 @@ const main = async (): Promise<ExitCode> => {
       console.error(outcome.problem);
       return ExitCode.Failure;
     }
-    console.log(
-      `Wrote ${outcome.path}: ${CAPTURE_SIDE_PX} by ${CAPTURE_SIDE_PX}px, ${outcome.bytes.toLocaleString(GROUP_SEPARATOR_LOCALE)} bytes`,
-    );
+    console.log(captureWritten(outcome.path, outcome.bytes));
     return ExitCode.Success;
   } catch (error) {
     console.error(messageOf(error));

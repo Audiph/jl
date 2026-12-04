@@ -5,6 +5,7 @@ import { isBelowScreen } from './scroll-targets';
 import {
   CAPTURE_SECONDS,
   ClipPath,
+  COUNT_ATTRIBUTE,
   ENTRANCE_ATTRIBUTE,
   ENTRANCE_START,
   EntranceForm,
@@ -30,7 +31,6 @@ const SHOWN = 1;
 const AT_REST = 0;
 const TIMELINE_START = 0;
 const COUNT_START = 0;
-const COUNT_DATA = 'count';
 
 interface FormMotion {
   readonly hide: () => void;
@@ -48,7 +48,7 @@ const ownerOf = (element: Element | null): Element | null =>
     ? element
     : ownerOf(element.parentElement);
 
-export const partsOf = (
+const partsOf = (
   container: HTMLElement,
   part: MotionClass,
 ): ReadonlyArray<HTMLElement> =>
@@ -57,7 +57,7 @@ export const partsOf = (
   );
 
 const endCountOf = (element: HTMLElement): number =>
-  Number(element.dataset[COUNT_DATA]);
+  Number(element.getAttribute(COUNT_ATTRIBUTE));
 
 const showEndCounts = (counts: ReadonlyArray<HTMLElement>): void =>
   counts.forEach((count) => {
@@ -125,14 +125,13 @@ const workEntryForm = (
   const counts = partsOf(container, MotionClass.Count);
   return {
     hide: () => {
+      const widths = counts.map((count) => count.getBoundingClientRect().width);
       motion.gsap.set(frame, { clipPath: ClipPath.HiddenFromBottom });
       motion.gsap.set(words, { yPercent: WORD_START_PERCENT });
       motion.gsap.set(meta, { opacity: HIDDEN, y: META_RISE_PX });
       motion.gsap.set(line, { clipPath: ClipPath.HiddenFromEnd });
-      counts.forEach((count) => {
-        motion.gsap.set(count, {
-          minWidth: count.getBoundingClientRect().width,
-        });
+      counts.forEach((count, index) => {
+        motion.gsap.set(count, { minWidth: widths[index] });
         count.textContent = formatCount(COUNT_START);
       });
     },
@@ -234,7 +233,7 @@ export const useEntrance = (
     }, container);
     return () => {
       context.revert();
-      if (!played.current) entrance.restore();
+      entrance.restore();
     };
   }, [motion, ref, form]);
 };
