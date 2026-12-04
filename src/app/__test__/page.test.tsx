@@ -10,6 +10,11 @@ import { CONTACT_ADDRESS } from '../../site';
 import HomePage, { metadata } from '../page';
 
 const SHORT_HEADLINE = 'Three plain words';
+const heroOf = (container: HTMLElement): Element | null =>
+  container.firstElementChild;
+
+const HERO_BODY =
+  'I’m Jeff Lagarde, a full stack engineer. Five years of production TypeScript for remote teams in the UK, the US, Australia and Europe. I work from the Philippines, UTC+8.';
 
 describe('the hero of the home page (R-06)', () => {
   it('has one H1, named by the headline (hero R-07)', () => {
@@ -26,7 +31,7 @@ describe('the hero of the home page (R-06)', () => {
 
   it('has the body, then the button to the contact address and the link to the résumé', () => {
     render(<HomePage />);
-    expect(screen.getByText(HeroText.Body)).toBeTruthy();
+    expect(screen.getByText(HERO_BODY)).toBeTruthy();
     expect(
       screen
         .getAllByRole('link')
@@ -46,6 +51,32 @@ describe('the hero of the home page (R-06)', () => {
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {
     expect(metadata.alternates?.canonical).toBe('/');
+  });
+});
+
+describe('the hero body, built from the content (R-01)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('has the words of main with the build month 2026-12', () => {
+    const { container } = render(<HomePage />);
+    const body = screen.getByText(HERO_BODY);
+    expect(body.tagName).toBe('P');
+    expect(heroOf(container)?.contains(body)).toBe(true);
+  });
+
+  it('counts the years to the build month: six in August 2027 (R-02)', () => {
+    vi.stubEnv('BUILD_MONTH', '2027-08');
+    render(<HomePage />);
+    expect(
+      screen.getByText(HERO_BODY.replace('Five years', 'Six years')),
+    ).toBeTruthy();
+  });
+
+  it('stops when the build month is missing, and shows no count (R-09)', () => {
+    vi.stubEnv('BUILD_MONTH', undefined);
+    expect(() => render(<HomePage />)).toThrow('BUILD_MONTH');
   });
 });
 
@@ -116,9 +147,6 @@ describe('the home page with no script (motion-foundation R-11)', () => {
   });
 });
 
-const heroOf = (container: HTMLElement): Element | null =>
-  container.firstElementChild;
-
 describe('the hero intro (hero R-01, R-02)', () => {
   it('the hero section has intro-play on a full load, and each word its step', () => {
     const { container } = render(<HomePage />);
@@ -145,7 +173,7 @@ describe('the hero intro (hero R-01, R-02)', () => {
   it('leaves the body out of the intro: neither it nor a wrapper inside the hero has an intro class', () => {
     const { container } = render(<HomePage />);
     const hero = heroOf(container);
-    const body = screen.getByText(HeroText.Body);
+    const body = screen.getByText(HERO_BODY);
     const wrappers = (element: Element | null): ReadonlyArray<Element> =>
       element === null || element === hero
         ? []

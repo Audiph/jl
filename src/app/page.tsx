@@ -7,8 +7,12 @@ import { HeroHeadline } from '../components/hero-headline';
 import { HeroIntro } from '../components/hero-intro';
 import { SectionHeading } from '../components/section-heading';
 import { TextLink } from '../components/text-link';
+import { buildMonth } from '../content/build-month';
+import { PROFILE } from '../content/profile';
+import { regionsAbroad, ROLES, yearsOfSoftware } from '../content/roles';
 import {
   countWords,
+  heroBody,
   HeroText,
   LinkLabel,
   WorkText,
@@ -34,7 +38,11 @@ const HomePage = () => (
             />
           </div>
           <p className="mt-8 max-w-prose text-body-lg text-pretty">
-            {HeroText.Body}
+            {heroBody(
+              PROFILE,
+              yearsOfSoftware(ROLES, buildMonth()),
+              regionsAbroad(ROLES, PROFILE.country),
+            )}
           </p>
           <div
             className={`mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 ${IntroClass.Actions}`}
