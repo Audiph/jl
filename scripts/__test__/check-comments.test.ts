@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ErrorMessage,
@@ -12,7 +11,7 @@ import {
   regularFiles,
 } from '../check-comments.ts';
 import { ExitCode } from '../exit-code.ts';
-import { shaOf, temporaryFolder } from './helpers/files.ts';
+import { folderWith, shaOf } from './helpers/files.ts';
 
 const SHA = shaOf('a');
 const SCRIPT = resolve('scripts/check-comments.ts');
@@ -21,12 +20,8 @@ const runIn = (dir: string) =>
   spawnSync(process.execPath, [SCRIPT], { cwd: dir, encoding: 'utf8' });
 
 const repositoryWith = (files: Readonly<Record<string, string>>): string => {
-  const dir = temporaryFolder('jl-comments-');
+  const dir = folderWith('jl-comments-', files);
   spawnSync('git', ['init', '-q'], { cwd: dir });
-  Object.entries(files).forEach(([path, text]) => {
-    mkdirSync(join(dir, path, '..'), { recursive: true });
-    writeFileSync(join(dir, path), text);
-  });
   return dir;
 };
 const SECOND_LINE = 2;

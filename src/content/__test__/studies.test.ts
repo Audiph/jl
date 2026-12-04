@@ -4,6 +4,8 @@ import { insecureOrMalformed } from '../../__test__/helpers/urls';
 import { Company } from '../roles';
 import { type Study, STUDIES, StudySlug, StudyUrl } from '../studies';
 
+const MARYS_LAND_FARM_INDEX = 1;
+const RAVEL_INDEX = 2;
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SLUG_SEQUENCE = ['continue', 'marys-land-farm', 'ravel'];
 
@@ -113,14 +115,16 @@ describe('the slugs of the studies (I-04)', () => {
   });
 
   it('a copy with a slug in capitals fails', () => {
-    expect(slugProblems(slugs.with(1, 'Marys-Land-Farm'))).toEqual([
+    expect(
+      slugProblems(slugs.with(MARYS_LAND_FARM_INDEX, 'Marys-Land-Farm')),
+    ).toEqual([
       `Marys-Land-Farm ${SlugProblem.NotKebabCase}`,
       SlugProblem.OutOfSequence,
     ]);
   });
 
   it('a copy with two equal slugs fails', () => {
-    expect(slugProblems(slugs.with(2, StudySlug.Continue))).toEqual([
+    expect(slugProblems(slugs.with(RAVEL_INDEX, StudySlug.Continue))).toEqual([
       `${StudySlug.Continue} ${SlugProblem.Repeated}`,
       SlugProblem.OutOfSequence,
     ]);

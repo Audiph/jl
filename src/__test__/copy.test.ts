@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
-import { Region } from '../content/roles';
+import { HERO_BODY } from './helpers/hero';
+import { Country, Region } from '../content/roles';
 import {
   countWords,
   FooterText,
@@ -16,6 +17,8 @@ import {
 const HEADLINE_WORDS = 13;
 const THREE = 3;
 const COUNTS_SHOWN_AS_WORDS = 10;
+const FIVE_YEARS = 5;
+const TWELVE_YEARS = 12;
 
 describe('the word count of a dimension line', () => {
   it('counts the 13 words of the headline', () => {
@@ -43,14 +46,23 @@ describe('the word count of a dimension line', () => {
 describe('the hero body (R-01, R-02, R-03)', () => {
   it('is the sentence of main for five years and the four regions', () => {
     expect(
-      heroBody(PROFILE, 5, [
+      heroBody(PROFILE, FIVE_YEARS, [
         Region.UnitedKingdom,
         Region.UnitedStates,
         Region.Australia,
         Region.Europe,
       ]),
+    ).toBe(HERO_BODY);
+  });
+
+  it('takes the years, the regions and the country from its arguments', () => {
+    expect(
+      heroBody({ ...PROFILE, country: Country.Australia }, TWELVE_YEARS, [
+        Region.Europe,
+        Region.Philippines,
+      ]),
     ).toBe(
-      'I’m Jeff Lagarde, a full stack engineer. Five years of production TypeScript for remote teams in the UK, the US, Australia and Europe. I work from the Philippines, UTC+8.',
+      'I’m Jeff Lagarde, a full stack engineer. 12 years of production TypeScript for remote teams in Europe and the Philippines. I work from Australia, UTC+8.',
     );
   });
 

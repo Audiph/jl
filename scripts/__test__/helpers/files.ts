@@ -1,4 +1,11 @@
-import { mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
@@ -14,6 +21,18 @@ export const temporaryFolder = (prefix: string): string => {
   const made = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   onTestFinished(() => rmSync(made, { recursive: true, force: true }));
   return made;
+};
+
+export const folderWith = (
+  prefix: string,
+  files: Readonly<Record<string, string>>,
+): string => {
+  const folder = temporaryFolder(prefix);
+  Object.entries(files).forEach(([path, text]) => {
+    mkdirSync(join(folder, path, '..'), { recursive: true });
+    writeFileSync(join(folder, path), text);
+  });
+  return folder;
 };
 
 export const filesIn = (folder: string): ReadonlyArray<string> =>

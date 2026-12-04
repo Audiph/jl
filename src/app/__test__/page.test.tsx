@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
+import { HERO_BODY } from '../../__test__/helpers/hero';
 import { wordsByStep } from '../../__test__/helpers/words';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HeroText, LinkLabel, splitWords, WorkText } from '../../copy';
@@ -12,9 +13,6 @@ import HomePage, { metadata } from '../page';
 const SHORT_HEADLINE = 'Three plain words';
 const heroOf = (container: HTMLElement): Element | null =>
   container.firstElementChild;
-
-const HERO_BODY =
-  'I’m Jeff Lagarde, a full stack engineer. Five years of production TypeScript for remote teams in the UK, the US, Australia and Europe. I work from the Philippines, UTC+8.';
 
 describe('the hero of the home page (R-06)', () => {
   it('has one H1, named by the headline (hero R-07)', () => {

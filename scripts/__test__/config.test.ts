@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
@@ -11,7 +11,13 @@ import {
 import { ProfileUrl } from '../../src/content/profile.ts';
 import { StudyUrl } from '../../src/content/studies.ts';
 import { SITE_URL } from '../../src/site.ts';
-import { filesIn, NOT_FOUND, shaOf, temporaryFolder } from './helpers/files.ts';
+import {
+  filesIn,
+  folderWith,
+  NOT_FOUND,
+  shaOf,
+  temporaryFolder,
+} from './helpers/files.ts';
 import {
   Directive,
   directiveMismatch,
@@ -157,18 +163,6 @@ const filesWithAPhoneNumber = (folder: string): ReadonlyArray<string> =>
     .filter((path) =>
       PHONE_NUMBER.test(readFileSync(path, 'utf8').replaceAll(URL_TEXT, '')),
     );
-
-const folderWith = (
-  prefix: string,
-  files: Readonly<Record<string, string>>,
-) => {
-  const folder = temporaryFolder(prefix);
-  Object.entries(files).forEach(([path, text]) => {
-    mkdirSync(join(folder, path, '..'), { recursive: true });
-    writeFileSync(join(folder, path), text);
-  });
-  return folder;
-};
 
 const keysOfBlock = (yaml: string, key: string): ReadonlyArray<string> => {
   const lines = yaml.split('\n');
@@ -560,10 +554,11 @@ describe('one home for the numbers and the URLs of the content (content I-02)', 
       const folder = folderWith('jl-one-home-', {
         [join('components', '__test__', 'link.test.tsx')]:
           `const v = '${value}';`,
-        [join(`${CONTENT_FOLDER}-old`, 'profile.ts')]: '',
+        [join(`${CONTENT_FOLDER}-old`, 'profile.ts')]: value,
       });
       expect(copiesOutsideContent(folder, ONE_HOME_VALUES)).toEqual([
         join(folder, 'components', '__test__', 'link.test.tsx'),
+        join(folder, `${CONTENT_FOLDER}-old`, 'profile.ts'),
       ]);
     },
   );
