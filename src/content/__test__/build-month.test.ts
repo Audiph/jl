@@ -27,7 +27,8 @@ describe('the build month (R-09)', () => {
     ['2026-00'],
     ['2026-1'],
     ['26-12'],
-    ['2026-12-03'],
+    ['2026/12'],
+    ['2026-12 '],
     [''],
   ])('stops with an error that names BUILD_MONTH for %j', (value) => {
     expect(() => parseBuildMonth(value)).toThrow(malformedBuildMonth(value));

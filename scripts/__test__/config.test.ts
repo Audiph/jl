@@ -1,9 +1,15 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
 import { parseBuildMonth } from '../../src/content/build-month.ts';
+import {
+  CONTINUE_BRAND_LABEL,
+  RAVEL_MEASURES,
+} from '../../src/content/measures.ts';
+import { ProfileUrl } from '../../src/content/profile.ts';
+import { StudyUrl } from '../../src/content/studies.ts';
 import { SITE_URL } from '../../src/site.ts';
 import { filesIn, NOT_FOUND, shaOf, temporaryFolder } from './helpers/files.ts';
 import {
@@ -87,6 +93,20 @@ const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as VercelConfig;
 const VERCEL_SCHEMA = 'https://openapi.vercel.sh/vercel.json';
 const CANONICAL_HOST = new URL(SITE_URL).hostname.replace(/^www\./, '');
 const SITE_MODULE = join('src', 'site.ts');
+const CONTENT_FOLDER = 'content';
+const US_ENGLISH = 'en-US';
+const CODE_FILE = /\.tsx?$/;
+const URL_TEXT = /https?:\/\/\S+/g;
+const PHONE_NUMBER = /\+?\d(?:[ ()-]*\d){6,}/;
+
+const ONE_HOME_VALUES: ReadonlyArray<string> = [
+  CONTINUE_BRAND_LABEL,
+  String(RAVEL_MEASURES.tests),
+  RAVEL_MEASURES.tests.toLocaleString(US_ENGLISH),
+  String(RAVEL_MEASURES.lineCoveragePercent),
+  ...Object.values(ProfileUrl),
+  ...Object.values(StudyUrl),
+];
 
 const headersOf = (
   config: VercelConfig,
@@ -117,6 +137,38 @@ const filesHolding = (folder: string, text: string): ReadonlyArray<string> =>
   filesIn(folder)
     .filter((path) => readFileSync(path, 'utf8').includes(text))
     .toSorted();
+
+const copiesOutsideContent = (
+  folder: string,
+  values: ReadonlyArray<string>,
+): ReadonlyArray<string> => {
+  const home = `${join(folder, CONTENT_FOLDER)}${sep}`;
+  return filesIn(folder)
+    .filter((path) => !path.startsWith(home))
+    .filter((path) => {
+      const text = readFileSync(path, 'utf8');
+      return values.some((value) => text.includes(value));
+    });
+};
+
+const filesWithAPhoneNumber = (folder: string): ReadonlyArray<string> =>
+  filesIn(folder)
+    .filter((path) => CODE_FILE.test(path))
+    .filter((path) =>
+      PHONE_NUMBER.test(readFileSync(path, 'utf8').replaceAll(URL_TEXT, '')),
+    );
+
+const folderWith = (
+  prefix: string,
+  files: Readonly<Record<string, string>>,
+) => {
+  const folder = temporaryFolder(prefix);
+  Object.entries(files).forEach(([path, text]) => {
+    mkdirSync(join(folder, path, '..'), { recursive: true });
+    writeFileSync(join(folder, path), text);
+  });
+  return folder;
+};
 
 const keysOfBlock = (yaml: string, key: string): ReadonlyArray<string> => {
   const lines = yaml.split('\n');
@@ -470,5 +522,86 @@ describe('one canonical address (I-02)', () => {
       join(folder, 'page.tsx'),
       join(folder, 'site.ts'),
     ]);
+  });
+});
+
+describe('one home for the numbers and the URLs of the content (content I-02)', () => {
+  it('names the seven values of the spec', () => {
+    expect(ONE_HOME_VALUES).toEqual([
+      '40+',
+      '3410',
+      '3,410',
+      '99.14',
+      'https://github.com/Audiph',
+      'https://www.linkedin.com/in/marc-joseph-lagarde-198652172/',
+      'https://it.maryslandfarm.com/',
+    ]);
+  });
+
+  it('only src/content holds them in src/', () => {
+    expect(copiesOutsideContent('src', ONE_HOME_VALUES)).toEqual([]);
+  });
+
+  it('finds 40+ in a page.tsx, and lets the same values through in src/content', () => {
+    const folder = folderWith('jl-one-home-', {
+      [join('app', 'page.tsx')]: `<p>${CONTINUE_BRAND_LABEL} brands</p>`,
+      [join(CONTENT_FOLDER, 'measures.ts')]: ONE_HOME_VALUES.join('\n'),
+      [join(CONTENT_FOLDER, '__test__', 'measures.test.ts')]:
+        ONE_HOME_VALUES.join('\n'),
+    });
+    expect(copiesOutsideContent(folder, ONE_HOME_VALUES)).toEqual([
+      join(folder, 'app', 'page.tsx'),
+    ]);
+  });
+
+  it.each(ONE_HOME_VALUES.slice(1))(
+    'finds %s in a test file outside src/content',
+    (value) => {
+      const folder = folderWith('jl-one-home-', {
+        [join('components', '__test__', 'link.test.tsx')]:
+          `const v = '${value}';`,
+        [join(`${CONTENT_FOLDER}-old`, 'profile.ts')]: '',
+      });
+      expect(copiesOutsideContent(folder, ONE_HOME_VALUES)).toEqual([
+        join(folder, 'components', '__test__', 'link.test.tsx'),
+      ]);
+    },
+  );
+});
+
+describe('no phone number in the code of src/ (content I-03)', () => {
+  it('the .ts and .tsx files of src/ hold none', () => {
+    expect(filesWithAPhoneNumber('src')).toEqual([]);
+  });
+
+  it.each([['+63 912 345 6789'], ['(02) 8123-4567'], ['09123456789']])(
+    'finds %s in a .ts file',
+    (number) => {
+      const folder = folderWith('jl-phone-', {
+        ['contact.ts']: `export const phone = '${number}';`,
+      });
+      expect(filesWithAPhoneNumber(folder)).toEqual([
+        join(folder, 'contact.ts'),
+      ]);
+    },
+  );
+
+  it.each([
+    [ProfileUrl.LinkedIn],
+    ['3,410'],
+    ['oklch(0.985 0.003 250)'],
+    ['2026-12'],
+  ])('lets %s through', (text) => {
+    const folder = folderWith('jl-phone-', {
+      ['values.ts']: `export const value = '${text}';`,
+    });
+    expect(filesWithAPhoneNumber(folder)).toEqual([]);
+  });
+
+  it('reads only .ts and .tsx files', () => {
+    const folder = folderWith('jl-phone-', {
+      ['globals.css']: '+63 912 345 6789',
+    });
+    expect(filesWithAPhoneNumber(folder)).toEqual([]);
   });
 });
