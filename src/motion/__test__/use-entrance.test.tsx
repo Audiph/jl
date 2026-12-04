@@ -1,11 +1,12 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Entrance } from '../../components/entrance';
+import { Entrance, EntranceElement } from '../../components/entrance';
 import { SectionHeading } from '../../components/section-heading';
 import { SectionId } from '../../routes';
 import { type MotionModules, MotionContext } from '../motion-context';
 import {
   ENTRANCE_START,
+  EntranceForm,
   GROUP_RISE_PX,
   GROUP_SECONDS,
   GROUP_START_SECONDS,
@@ -47,7 +48,11 @@ interface SectionProps {
 
 const Section = ({ motion }: SectionProps) => (
   <MotionContext value={motion}>
-    <Entrance id={SectionId.Work}>
+    <Entrance
+      form={EntranceForm.Section}
+      element={EntranceElement.Section}
+      id={SectionId.Work}
+    >
       <SectionHeading>How I work</SectionHeading>
       <div className={MotionClass.Group}>
         <p>Body</p>
