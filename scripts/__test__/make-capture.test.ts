@@ -1,9 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CAPTURE_FOLDER,
   CAPTURE_MAX_BYTES,
@@ -14,47 +13,37 @@ import { ExitCode } from '../exit-code.ts';
 import {
   CaptureError,
   type CaptureRequest,
+  captureWritten,
   makeCapture,
   outputTooLarge,
   readRequest,
+  squareProblem,
   squareTooSmall,
   unknownSlug,
 } from '../make-capture.ts';
 import { filesIn, temporaryFolder } from './helpers/files.ts';
+import { noiseImage, plainImage } from './helpers/images.ts';
 
 const SCRIPT = resolve('scripts/make-capture.ts');
 const FOLDER_PREFIX = 'jl-capture-';
 const SOURCE_WIDTH = 1_400;
 const SOURCE_HEIGHT = 1_100;
-const CHANNELS = 3;
-const PAPER = { r: 249, g: 250, b: 252 };
 const EARLIER_BYTES = 'the earlier capture';
+const HALF_WRITTEN = 'half of a capture';
+const DISK_FULL = 'ENOSPC: no space left on device';
 const SQUARE_LEFT = 100;
 const SQUARE_TOP = 50;
 const SQUARE_SIZE = 1_000;
 
 const plainSource = async (folder: string): Promise<string> => {
   const path = join(folder, 'source.png');
-  await sharp({
-    create: {
-      width: SOURCE_WIDTH,
-      height: SOURCE_HEIGHT,
-      channels: CHANNELS,
-      background: PAPER,
-    },
-  })
-    .png()
-    .toFile(path);
+  await plainImage(SOURCE_WIDTH, SOURCE_HEIGHT).png().toFile(path);
   return path;
 };
 
 const noiseSource = async (folder: string): Promise<string> => {
   const path = join(folder, 'noise.png');
-  await sharp(randomBytes(SOURCE_WIDTH * SOURCE_HEIGHT * CHANNELS), {
-    raw: { width: SOURCE_WIDTH, height: SOURCE_HEIGHT, channels: CHANNELS },
-  })
-    .png()
-    .toFile(path);
+  await noiseImage(SOURCE_WIDTH, SOURCE_HEIGHT).png().toFile(path);
   return path;
 };
 
@@ -103,14 +92,7 @@ describe('make-capture: a good input (work R-13)', () => {
   it('writes no metadata of the source into the capture', async () => {
     const folder = temporaryFolder(FOLDER_PREFIX);
     const source = join(folder, 'with-exif.png');
-    await sharp({
-      create: {
-        width: SOURCE_WIDTH,
-        height: SOURCE_HEIGHT,
-        channels: CHANNELS,
-        background: PAPER,
-      },
-    })
+    await plainImage(SOURCE_WIDTH, SOURCE_HEIGHT)
       .withExif({ IFD0: { Copyright: 'Jeff', Software: 'a camera' } })
       .png()
       .toFile(source);
@@ -191,6 +173,40 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
       folder,
     );
     expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
+  });
+
+  it('a write that stops partway removes its temporary file, and leaves the earlier capture as it was', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await plainSource(folder);
+    const earlier = join(folder, 'ravel.webp');
+    writeFileSync(earlier, EARLIER_BYTES);
+    vi.spyOn(sharp.prototype, 'toFile').mockImplementation((path: unknown) => {
+      writeFileSync(String(path), HALF_WRITTEN);
+      return Promise.reject(new Error(DISK_FULL));
+    });
+    await expect(makeCapture(requestOf(source), folder)).rejects.toThrow(
+      DISK_FULL,
+    );
+    expect(filesIn(folder)).toEqual([source, earlier].toSorted());
+    expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
+  });
+
+  it('a source with no width or height in its metadata stops before any write', () => {
+    expect(squareProblem(requestOf('shot.png'), {})).toBe(
+      CaptureError.NoDimensions,
+    );
+    expect(
+      squareProblem(requestOf('shot.png'), {
+        width: CAPTURE_SIDE_PX,
+        height: CAPTURE_SIDE_PX,
+      }),
+    ).toBeNull();
+  });
+
+  it('the message of a written capture names the file, its side and its bytes', () => {
+    expect(captureWritten('src/content/captures/ravel.webp', 34_560)).toBe(
+      'Wrote src/content/captures/ravel.webp: 960 by 960px, 34,560 bytes',
+    );
   });
 
   it('the message of an output over the limit names the bytes and the limit', () => {

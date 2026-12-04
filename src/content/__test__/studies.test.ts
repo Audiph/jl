@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
 import { insecureOrMalformed } from '../../__test__/helpers/urls';
-import { Company } from '../roles';
+import { Company, CONTINUE_ROLE, TEMPO_ROLE } from '../roles';
 import {
   type Study,
   STUDIES,
@@ -125,13 +125,11 @@ describe('the relation of each study (work I-05)', () => {
   });
 
   it('gives a role to each study of the employer, and none to Jeff’s own product', () => {
-    expect(
-      STUDIES.map((study) =>
-        study.kind === StudyKind.OwnProduct
-          ? study.role === undefined
-          : study.role.company !== undefined,
-      ),
-    ).toEqual([true, true, true]);
+    expect(STUDIES.map((study) => study.role)).toEqual([
+      CONTINUE_ROLE,
+      TEMPO_ROLE,
+      undefined,
+    ]);
   });
 });
 

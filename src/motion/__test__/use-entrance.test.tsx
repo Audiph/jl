@@ -22,25 +22,13 @@ import {
   contextsOf,
   EASE_OUT_EXPO,
   EASE_STANDARD,
-  type FakeCore,
+  type EntranceTestState,
   fakeCore,
   timelinesOf,
+  triggerOf,
+  VIEWPORT_HEIGHT,
 } from './helpers/fake-gsap';
-import { fakeMediaQueries, type MediaQueries } from './helpers/media-queries';
-
-const VIEWPORT_HEIGHT = 900;
-
-interface TriggerVars {
-  readonly trigger: HTMLElement;
-  readonly start: string;
-  readonly once: boolean;
-  readonly onEnter: () => void;
-}
-
-interface EntranceTestState {
-  readonly core: FakeCore;
-  readonly queries: MediaQueries;
-}
+import { fakeMediaQueries } from './helpers/media-queries';
 
 interface SectionProps {
   readonly motion: MotionModules | null;
@@ -68,9 +56,6 @@ const sectionAt = (top: number) =>
 
 const partsOf = (part: MotionClass): ReadonlyArray<Element> =>
   Array.from(document.getElementsByClassName(part));
-
-const triggerOf = (core: FakeCore, index = 0): TriggerVars =>
-  core.ScrollTrigger.create.mock.calls[index]?.[0] as TriggerVars;
 
 const noMovement = (vars: Readonly<Record<string, unknown>>): boolean =>
   !('y' in vars) && !('yPercent' in vars && vars.yPercent !== 0);

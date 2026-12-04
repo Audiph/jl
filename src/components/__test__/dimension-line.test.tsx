@@ -99,7 +99,9 @@ describe('DimensionLine with a count (work R-04, R-09)', () => {
     const number = container.getElementsByClassName(MotionClass.Count)[0];
     expect(number?.textContent).toBe('2,048');
     expect(number?.getAttribute('data-count')).toBe('2048');
-    expect(classesOf(number)).toContain('inline-block');
+    expect(classesOf(number)).toEqual(
+      expect.arrayContaining(['inline-block', 'text-right']),
+    );
   });
 
   it('a text value has no number to count', () => {

@@ -39,6 +39,7 @@ export enum EntranceForm {
 }
 
 export const ENTRANCE_ATTRIBUTE = 'data-entrance';
+export const COUNT_ATTRIBUTE = 'data-count';
 
 export enum CurveName {
   Out = 'ease-out',

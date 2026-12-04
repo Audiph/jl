@@ -1,6 +1,6 @@
 import { countText, type EntryValue } from '../copy';
 import { formatCount } from '../format';
-import { MotionClass } from '../motion/settings';
+import { COUNT_ATTRIBUTE, MotionClass } from '../motion/settings';
 
 export enum LineElement {
   Paragraph = 'p',
@@ -18,22 +18,20 @@ interface ValueProps {
   readonly id?: string;
 }
 
-const LABEL = 'font-mono text-label uppercase tabular-nums';
-
 const Value = ({ value, id }: ValueProps) =>
   typeof value === 'string' ? (
-    <span id={id} className={LABEL}>
+    <span id={id} className="font-mono text-label uppercase tabular-nums">
       {value}
     </span>
   ) : (
-    <span className={LABEL}>
+    <span className="font-mono text-label uppercase tabular-nums">
       <span id={id} className="sr-only select-none">
         {countText(value)}
       </span>
       <span aria-hidden="true">
         <span
-          className={`inline-block ${MotionClass.Count}`}
-          data-count={value.count}
+          className={`inline-block text-right ${MotionClass.Count}`}
+          {...{ [COUNT_ATTRIBUTE]: value.count }}
         >
           {formatCount(value.count)}
         </span>

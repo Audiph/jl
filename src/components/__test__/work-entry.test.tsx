@@ -8,7 +8,13 @@ import {
   styleAttributesOf,
 } from '../../__test__/helpers/images';
 import { STUDIES, StudySlug } from '../../content/studies';
-import { Glyph, valueText, WORK_ENTRY_VALUES, workMetaLine } from '../../copy';
+import {
+  countWords,
+  Glyph,
+  valueText,
+  WORK_ENTRY_VALUES,
+  workMetaLine,
+} from '../../copy';
 import { MotionClass } from '../../motion/settings';
 import { EntryPart, entryId, WorkEntry } from '../work-entry';
 
@@ -87,21 +93,28 @@ describe('the capture of an entry (work R-05)', () => {
     );
   });
 
-  it('sits in a square frame with no radius, which clips it, and has the inset edge of black at 10%', () => {
+  it('sits in a square frame with no radius, which clips it, and has the inset edge of black at 10% on a layer above the image, so the hover scale does not cover it', () => {
     const { container } = renderEntry();
     const frame = container.querySelector('img')?.parentElement;
     expect(classesOf(frame)).toEqual(
       expect.arrayContaining([
+        'relative',
         'aspect-square',
         'overflow-hidden',
-        'outline-1',
-        '-outline-offset-1',
-        'outline-image-edge',
+        'after:pointer-events-none',
+        'after:absolute',
+        'after:inset-0',
+        'after:outline-1',
+        'after:-outline-offset-1',
+        'after:outline-image-edge',
         MotionClass.Frame,
       ]),
     );
     expect(
       classesOf(frame).filter((name) => name.startsWith('rounded')),
+    ).toEqual([]);
+    expect(
+      classesOf(frame).filter((name) => name.startsWith('outline')),
     ).toEqual([]);
   });
 });
@@ -167,7 +180,7 @@ describe('no element has a CSS transition of transform and a part that GSAP move
       Object.values(MotionClass).map(
         (part) => container.getElementsByClassName(part).length,
       ),
-    ).toEqual([ravel.title.split(' ').length, 0, 1, 1, 1, 1]);
+    ).toEqual([countWords(ravel.title), 0, 1, 1, 1, 1]);
   });
 });
 

@@ -1,11 +1,11 @@
-import type { Month } from './content/build-month';
+import { type Month, stopBuild } from './content/build-month';
 import {
   CONTINUE_BRAND_COUNT,
   CONTINUE_BRAND_SUFFIX,
   RAVEL_MEASURES,
 } from './content/measures';
 import type { Profile } from './content/profile';
-import { formatCount } from './format';
+import { BRITISH_ENGLISH, formatCount } from './format';
 import { type Region, type Role, TEMPO_ROLE } from './content/roles';
 import { type Study, StudyKind, StudySlug } from './content/studies';
 
@@ -40,8 +40,6 @@ export enum NumberWord {
 }
 
 const NUMBER_WORDS: ReadonlyArray<NumberWord> = Object.values(NumberWord);
-
-const BRITISH_ENGLISH = 'en-GB';
 
 const LIST_WITH_AND = new Intl.ListFormat(BRITISH_ENGLISH, {
   type: 'conjunction',
@@ -119,8 +117,13 @@ export enum WorkEntryText {
 
 const LIST_SEPARATOR = ', ';
 
-export const monthName = (month: Month): string =>
-  MONTH_NAMES[month.month - 1] ?? String(month.month);
+const FIRST_MONTH = 1;
+
+export const noMonthName = (month: number): string =>
+  `A role has the month ${month}, and a month is ${FIRST_MONTH} to ${MONTH_NAMES.length}: check src/content/roles.ts.`;
+
+export const monthName = (month: Month): MonthName =>
+  MONTH_NAMES[month.month - FIRST_MONTH] ?? stopBuild(noMonthName(month.month));
 
 const range = (start: string, end: string): string =>
   `${start} ${WorkEntryText.To} ${end}`;
