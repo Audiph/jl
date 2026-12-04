@@ -25,6 +25,7 @@ enum Role {
   Ring = 'ring',
   Border = 'border',
   Accent = 'accent',
+  ImageEdge = 'image-edge',
 }
 
 enum Namespace {
@@ -271,7 +272,7 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
     expect(tokenProblems(css)).toEqual([]);
   });
 
-  it('has the 11 colour roles of the spec, and no other', () => {
+  it('has the 11 colour roles of the spec, the image edge of the Surfaces table (work), and no other', () => {
     expect(Object.keys(coloursOf(css)).toSorted()).toEqual(
       Object.values(Role).toSorted(),
     );
