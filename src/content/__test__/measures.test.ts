@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CONTINUE_BRAND_COUNT,
+  CONTINUE_BRAND_LABEL,
+  RAVEL_MEASURES,
+} from '../measures';
+
+describe('the brand count of Continue (R-07)', () => {
+  it('is at least 40, labelled 40+', () => {
+    expect(CONTINUE_BRAND_COUNT).toBe(40);
+    expect(CONTINUE_BRAND_LABEL).toBe('40+');
+  });
+});
+
+describe("ravel's numbers (R-07)", () => {
+  it('are 3,410 tests, 99.14% of lines and 18 implemented specs, counted on 2026-12-03', () => {
+    expect(RAVEL_MEASURES).toEqual({
+      tests: 3410,
+      lineCoveragePercent: 99.14,
+      implementedSpecs: 18,
+      countedOn: { year: 2026, month: 12, day: 3 },
+    });
+  });
+});
