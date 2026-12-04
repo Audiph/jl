@@ -1,7 +1,12 @@
-import { stopBuild } from './build-month';
+import {
+  BuildError,
+  fullYearsBetween,
+  type Month,
+  monthIndex,
+  stopBuild,
+  tooFewYears,
+} from './build-month';
 import { CONTINUE_BRAND_LABEL } from './measures';
-
-const MONTHS_IN_A_YEAR = 12;
 
 export enum Company {
   Continue = 'Continue Technologies',
@@ -55,11 +60,6 @@ export enum RoleLine {
   Koitecc = 'RiskGuardIQ, a CMMC risk-management tool.',
   Manulife = 'The quote calculation and reporting back end of CoverMe travel insurance.',
   Teleperformance = 'PowerShell and Bash automation.',
-}
-
-export interface Month {
-  readonly year: number;
-  readonly month: number;
 }
 
 export interface Role {
@@ -163,24 +163,24 @@ export const ROLES: ReadonlyArray<Role> = [
   },
 ];
 
-export const tooFewYears = (years: number): string =>
-  `The build month gives ${years} full years of software work, and the hero needs at least one: check BUILD_MONTH.`;
-
-const monthIndex = (month: Month): number =>
-  month.year * MONTHS_IN_A_YEAR + month.month;
+const earliestStart = (roles: ReadonlyArray<Role>): Month | undefined =>
+  roles.reduce<Month | undefined>(
+    (earliest, role) =>
+      earliest === undefined || monthIndex(role.start) < monthIndex(earliest)
+        ? role.start
+        : earliest,
+    undefined,
+  );
 
 export const yearsOfSoftware = (
   roles: ReadonlyArray<Role>,
   buildMonth: Month,
 ): number => {
-  const firstMonth = Math.min(
-    ...roles
-      .filter((role) => role.type === RoleType.Software)
-      .map((role) => monthIndex(role.start)),
+  const first = earliestStart(
+    roles.filter((role) => role.type === RoleType.Software),
   );
-  const years = Math.floor(
-    (monthIndex(buildMonth) - firstMonth) / MONTHS_IN_A_YEAR,
-  );
+  if (first === undefined) return stopBuild(BuildError.NoSoftwareRole);
+  const years = fullYearsBetween(first, buildMonth);
   return years < 1 ? stopBuild(tooFewYears(years)) : years;
 };
 

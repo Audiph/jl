@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
 import {
+  BuildError,
+  type Month,
+  monthIndex,
+  tooFewYears,
+} from '../build-month';
+import {
   Company,
   Country,
   Region,
   REGION_OF_COUNTRY,
   regionsAbroad,
-  type Month,
   type Role,
   RoleLine,
   RoleTitle,
   RoleType,
   ROLES,
-  tooFewYears,
   yearsOfSoftware,
 } from '../roles';
 
-const MONTHS_IN_A_YEAR = 12;
+const DECEMBER_2026: Month = { year: 2026, month: 12 };
+const YEARS_IF_DESKTOP_COUNTED = 7;
 
 enum RoleProblem {
   EndsBeforeItStarts = 'ends before it starts',
@@ -121,17 +126,14 @@ const rowOf = (role: Role): RoleRow => ({
   line: role.line,
 });
 
-const indexOf = (month: Month): number =>
-  month.year * MONTHS_IN_A_YEAR + month.month;
-
 const lastIndexOf = (role: Role): number =>
-  role.end === undefined ? Number.POSITIVE_INFINITY : indexOf(role.end);
+  role.end === undefined ? Number.POSITIVE_INFINITY : monthIndex(role.end);
 
 const roleProblems = (roles: ReadonlyArray<Role>): ReadonlyArray<string> => {
   const endsBeforeItStarts = roles
     .filter(
       (role) =>
-        role.end !== undefined && lastIndexOf(role) < indexOf(role.start),
+        role.end !== undefined && lastIndexOf(role) < monthIndex(role.start),
     )
     .map((role) => `${role.company} ${RoleProblem.EndsBeforeItStarts}`);
   const current = roles.filter((role) => role.end === undefined);
@@ -233,20 +235,33 @@ describe('the full years of software work (R-02)', () => {
     expect(tooFewYears(0)).toContain('BUILD_MONTH');
   });
 
+  it('stops the build with an error that names the roles when no role is of the type software', () => {
+    const desktopOnly = ROLES.map((role) => ({
+      ...role,
+      type: RoleType.Desktop,
+    }));
+    expect(() => yearsOfSoftware(desktopOnly, DECEMBER_2026)).toThrow(
+      BuildError.NoSoftwareRole,
+    );
+    expect(() => yearsOfSoftware([], DECEMBER_2026)).toThrow(
+      BuildError.NoSoftwareRole,
+    );
+  });
+
   it('counts from the earliest software role, not the desktop role before it', () => {
     const withoutDesktop = ROLES.filter(
       (role) => role.type === RoleType.Software,
     );
-    expect(yearsOfSoftware(withoutDesktop, { year: 2026, month: 12 })).toBe(
-      yearsOfSoftware(ROLES, { year: 2026, month: 12 }),
+    expect(yearsOfSoftware(withoutDesktop, DECEMBER_2026)).toBe(
+      yearsOfSoftware(ROLES, DECEMBER_2026),
     );
     const desktopAsSoftware = ROLES.map((role) =>
       role.type === RoleType.Desktop
         ? { ...role, type: RoleType.Software }
         : role,
     );
-    expect(yearsOfSoftware(desktopAsSoftware, { year: 2026, month: 12 })).toBe(
-      7,
+    expect(yearsOfSoftware(desktopAsSoftware, DECEMBER_2026)).toBe(
+      YEARS_IF_DESKTOP_COUNTED,
     );
   });
 });
