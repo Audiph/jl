@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTINUE_BRAND_COUNT,
   CONTINUE_BRAND_LABEL,
+  CONTINUE_BRAND_SUFFIX,
   RAVEL_MEASURES,
 } from '../measures';
 
@@ -9,6 +10,13 @@ describe('the brand count of Continue (R-07)', () => {
   it('is at least 40, labelled 40+', () => {
     expect(CONTINUE_BRAND_COUNT).toBe(40);
     expect(CONTINUE_BRAND_LABEL).toBe('40+');
+  });
+
+  it('makes the label from the count and its suffix, the + that the work entry also writes (work R-04)', () => {
+    expect(CONTINUE_BRAND_SUFFIX).toBe('+');
+    expect(CONTINUE_BRAND_LABEL).toBe(
+      `${CONTINUE_BRAND_COUNT}${CONTINUE_BRAND_SUFFIX}`,
+    );
   });
 });
 
