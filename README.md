@@ -68,6 +68,17 @@ One HTTP(s) monitor on `https://www.j-l.dev/`, each 5 minutes, in the account th
 
 The first two change in a pull request, the other two by hand.
 
+## Captures
+
+The three images of the Work section are in `src/content/captures/`: WebP files of 960 by 960px, 150,000 bytes at most, which a test checks. Each one is made one time, by hand, with `node scripts/make-capture.ts <source> <slug> <left> <top> <size>`. It cuts the square of `<size>` pixels at `<left>` and `<top>` from the source and resizes it to 960px. The source file is not in git.
+
+The source of a public page is a screenshot in headless Chrome at a device scale of 2, with nobody logged in, and no cookie notice open. Nothing finds a change to the page after that day: a new capture is a new pull request, with its line here.
+
+| Study             | Source                             | Viewport, in CSS pixels | Square of the source, in pixels | Date       |
+| ----------------- | ---------------------------------- | ----------------------- | ------------------------------- | ---------- |
+| `continue`        | `https://resurgence.thrudark.com/` | 1440 by 900, scale 2    | left 0, top 0, size 1800        | 2026-12-04 |
+| `marys-land-farm` | `https://it.maryslandfarm.com/`    | 1440 by 1440, scale 2   | left 0, top 0, size 2880        | 2026-12-04 |
+
 ## Licence
 
 The code is here to be read. It has no open licence, so nobody may reuse it. The content and the images are Jeff Lagarde's.

@@ -241,6 +241,16 @@ describe('the site needs no server (I-03)', () => {
   });
 });
 
+describe('the images of a static export (work R-05)', () => {
+  it('are not optimised by a server: next build of an export refuses the image optimiser', () => {
+    expect(nextConfig.images?.unoptimized).toBe(true);
+  });
+
+  it('sharp, which only the capture script and its tests use, is a devDependency at an exact version', () => {
+    expect(manifest.devDependencies.sharp).toBe('0.35.6');
+  });
+});
+
 describe('the build month of next build (R-09)', () => {
   it('gives BUILD_MONTH in the form YYYY-MM, which the reader of src/content accepts', () => {
     const value = nextConfig.env?.BUILD_MONTH;
