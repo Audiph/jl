@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MotionClass } from '../../motion/settings';
 import { DimensionLine, LineElement } from '../dimension-line';
 
-const TESTS = { count: 3410, after: ' tests' };
+const TESTS = { count: 2048, after: ' tests' };
 
 describe('DimensionLine (R-09)', () => {
   it('gives a screen reader its value and nothing else', () => {
@@ -80,7 +80,7 @@ describe('DimensionLine with a count (work R-04, R-09)', () => {
     const { container } = render(<DimensionLine value={TESTS} />);
     const shown = container.getElementsByClassName(MotionClass.Count)[0]
       ?.parentElement;
-    expect(shown?.textContent).toBe('3,410 tests');
+    expect(shown?.textContent).toBe('2,048 tests');
     expect(classesOf(shown?.parentElement)).toEqual(
       expect.arrayContaining(['font-mono', 'text-label', 'uppercase']),
     );
@@ -89,7 +89,7 @@ describe('DimensionLine with a count (work R-04, R-09)', () => {
   it('gives a screen reader only the full value, once, from a text that is not selected', () => {
     render(<DimensionLine value={TESTS} id="work-ravel-value" />);
     const full = document.getElementById('work-ravel-value');
-    expect(full?.textContent).toBe('3,410 tests');
+    expect(full?.textContent).toBe('2,048 tests');
     expect(classesOf(full)).toEqual(['sr-only', 'select-none']);
     expect(full?.nextElementSibling?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -97,8 +97,8 @@ describe('DimensionLine with a count (work R-04, R-09)', () => {
   it('holds the number in its own span, which the count moves, with its end value and the value to count to', () => {
     const { container } = render(<DimensionLine value={TESTS} />);
     const number = container.getElementsByClassName(MotionClass.Count)[0];
-    expect(number?.textContent).toBe('3,410');
-    expect(number?.getAttribute('data-count')).toBe('3410');
+    expect(number?.textContent).toBe('2,048');
+    expect(number?.getAttribute('data-count')).toBe('2048');
     expect(classesOf(number)).toContain('inline-block');
   });
 

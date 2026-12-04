@@ -2,8 +2,9 @@ import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MotionContext } from '../../motion/motion-context';
 import { asModules, fakeCore } from '../../motion/__test__/helpers/fake-gsap';
+import { EntranceForm } from '../../motion/settings';
 import { SectionId } from '../../routes';
-import { Entrance } from '../entrance';
+import { Entrance, EntranceElement } from '../entrance';
 
 const VIEWPORT_HEIGHT = 900;
 
@@ -14,7 +15,11 @@ describe('Entrance (motion-foundation R-03, R-15)', () => {
 
   it('renders a section with the id it is given, around its children', () => {
     const { container } = render(
-      <Entrance id={SectionId.Work}>
+      <Entrance
+        form={EntranceForm.Section}
+        element={EntranceElement.Section}
+        id={SectionId.Work}
+      >
         <p>Body</p>
       </Entrance>,
     );
@@ -32,7 +37,11 @@ describe('Entrance (motion-foundation R-03, R-15)', () => {
     const core = fakeCore();
     render(
       <MotionContext value={asModules(core)}>
-        <Entrance id={SectionId.Work}>
+        <Entrance
+          form={EntranceForm.Section}
+          element={EntranceElement.Section}
+          id={SectionId.Work}
+        >
           <p>Body</p>
         </Entrance>
       </MotionContext>,

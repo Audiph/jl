@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Button } from '../components/button';
 import { Container } from '../components/container';
 import { DimensionLine } from '../components/dimension-line';
-import { Entrance } from '../components/entrance';
+import { Entrance, EntranceElement } from '../components/entrance';
 import { HeroHeadline } from '../components/hero-headline';
 import { HeroIntro } from '../components/hero-intro';
 import { SectionHeading } from '../components/section-heading';
@@ -18,7 +18,7 @@ import {
   WorkText,
   wordCountLabel,
 } from '../copy';
-import { IntroClass, MotionClass } from '../motion/settings';
+import { EntranceForm, IntroClass, MotionClass } from '../motion/settings';
 import { Route, SectionId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
 
@@ -54,7 +54,11 @@ const HomePage = () => (
       </Container>
     </HeroIntro>
     <div className="py-16 md:py-24">
-      <Entrance id={SectionId.Work}>
+      <Entrance
+        form={EntranceForm.Section}
+        element={EntranceElement.Section}
+        id={SectionId.Work}
+      >
         <Container>
           <SectionHeading>{WorkText.Heading}</SectionHeading>
           <div className={`mt-6 ${MotionClass.Group}`}>

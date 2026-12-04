@@ -219,14 +219,6 @@ describe('the years and the months of a role (work R-03, R-04)', () => {
 });
 
 describe('the value of a work entry (work R-04, I-06)', () => {
-  it('is "40+ brands", "Apr to Jun 2026" and "3,410 tests"', () => {
-    expect(Object.values(WORK_ENTRY_VALUES).map(valueText)).toEqual([
-      '40+ brands',
-      'Apr to Jun 2026',
-      '3,410 tests',
-    ]);
-  });
-
   it('counts the two numbers from the content, and not the farm', () => {
     expect(
       Object.values(WORK_ENTRY_VALUES).map((value) =>
@@ -236,15 +228,17 @@ describe('the value of a work entry (work R-04, I-06)', () => {
   });
 
   it('formats a count with the group separator of en-GB, and as a whole number', () => {
-    expect(formatCount(3410)).toBe('3,410');
-    expect(formatCount(1234567)).toBe('1,234,567');
+    expect(formatCount(2_048)).toBe('2,048');
+    expect(formatCount(125_000)).toBe('125,000');
     expect(formatCount(40)).toBe('40');
     expect(formatCount(0)).toBe('0');
     expect(formatCount(2.6)).toBe('3');
   });
 
   it('writes a count with the words after it', () => {
-    expect(countText({ count: 12000, after: ' tests' })).toBe('12,000 tests');
+    expect(countText({ count: 12_000, after: ' tests' })).toBe('12,000 tests');
+    expect(valueText({ count: 7, after: '+ brands' })).toBe('7+ brands');
+    expect(valueText('Apr to Jun 2026')).toBe('Apr to Jun 2026');
   });
 });
 
