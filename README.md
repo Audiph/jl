@@ -74,10 +74,11 @@ The three images of the Work section are in `src/content/captures/`: WebP files 
 
 The source of a public page is a screenshot in headless Chrome at a device scale of 2, with nobody logged in, and no cookie notice open. Nothing finds a change to the page after that day: a new capture is a new pull request, with its line here.
 
-| Study             | Source                             | Viewport, in CSS pixels | Square of the source, in pixels | Date       |
-| ----------------- | ---------------------------------- | ----------------------- | ------------------------------- | ---------- |
-| `continue`        | `https://resurgence.thrudark.com/` | 1440 by 900, scale 2    | left 0, top 0, size 1800        | 2026-12-04 |
-| `marys-land-farm` | `https://it.maryslandfarm.com/`    | 1440 by 1440, scale 2   | left 0, top 0, size 2880        | 2026-12-04 |
+| Study             | Source                                                                   | Viewport                                             | Square of the source, in pixels | Date       |
+| ----------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------- | ---------- |
+| `continue`        | `https://resurgence.thrudark.com/`                                       | 1440 by 900 CSS px, scale 2                          | left 0, top 0, size 1800        | 2026-12-04 |
+| `marys-land-farm` | `https://it.maryslandfarm.com/`                                          | 1440 by 1440 CSS px, scale 2                         | left 0, top 0, size 2880        | 2026-12-04 |
+| `ravel`           | Jeff's screenshot of ravel's player in his own Discord server, in Chrome | the full screen of 2560 by 1600px, at a zoom of 300% | left 818, top 345, size 1040    | 2026-12-04 |
 
 ## Licence
 
