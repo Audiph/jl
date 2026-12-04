@@ -1,14 +1,31 @@
+import { basename } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import sharp from 'sharp';
+import { defineConfig, type Plugin } from 'vitest/config';
 import { SOURCE_FOLDER, TEST_FOLDER } from './scripts/check-coverage.ts';
 import { COVERAGE_EXEMPTIONS } from './scripts/coverage-exemptions.ts';
 
 const TEST_TIMEOUT_MS = 20_000;
 const COVERAGE_THRESHOLD_PERCENT = 90;
 const TEST_BUILD_MONTH = '2026-12';
+const STATIC_IMAGE = /\.webp(\?.*)?$/;
+const QUERY = /\?.*$/;
+const STATIC_MEDIA_PATH = '/_next/static/media/';
+
+const staticImageData: Plugin = {
+  name: 'static-image-data',
+  enforce: 'pre',
+  load: async (id) => {
+    if (!STATIC_IMAGE.test(id)) return null;
+    const file = id.replace(QUERY, '');
+    const { width, height } = await sharp(file).metadata();
+    const src = `${STATIC_MEDIA_PATH}${basename(file)}`;
+    return `export default ${JSON.stringify({ src, width, height })};`;
+  },
+};
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), staticImageData],
   test: {
     testTimeout: TEST_TIMEOUT_MS,
     restoreMocks: true,
