@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
+import { ProfileUrl } from '../../content/profile';
 import { Glyph } from '../../copy';
 import { Route } from '../../routes';
 import { TextLink } from '../text-link';
 
-const EXTERNAL = 'https://github.com/Audiph';
 const PLAIN_HTTP = 'http://example.com/';
 
 describe('TextLink (R-08)', () => {
@@ -17,7 +17,7 @@ describe('TextLink (R-08)', () => {
     expect(link.textContent).not.toContain(Glyph.ExternalLink);
   });
 
-  it.each([EXTERNAL, PLAIN_HTTP])(
+  it.each([ProfileUrl.GitHub, PLAIN_HTTP])(
     'shows the arrow after an external link to %s, hidden from a screen reader, in the same tab',
     (href) => {
       render(<TextLink href={href}>GitHub</TextLink>);
