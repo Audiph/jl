@@ -1,5 +1,12 @@
+import type { Month } from './content/build-month';
+import {
+  CONTINUE_BRAND_COUNT,
+  CONTINUE_BRAND_SUFFIX,
+  RAVEL_MEASURES,
+} from './content/measures';
 import type { Profile } from './content/profile';
-import type { Region } from './content/roles';
+import { type Region, type Role, TEMPO_ROLE } from './content/roles';
+import { type Study, StudyKind, StudySlug } from './content/studies';
 
 export enum LinkLabel {
   Home = 'Jeff Lagarde',
@@ -37,6 +44,10 @@ const BRITISH_ENGLISH = 'en-GB';
 
 const LIST_WITH_AND = new Intl.ListFormat(BRITISH_ENGLISH, {
   type: 'conjunction',
+});
+
+const WHOLE_NUMBER = new Intl.NumberFormat(BRITISH_ENGLISH, {
+  maximumFractionDigits: 0,
 });
 
 export const yearsLabel = (years: number): string =>
@@ -80,4 +91,103 @@ export const wordCountLabel = (count: number): string => `${count} words`;
 
 export enum Glyph {
   ExternalLink = '↗',
+  Arrow = '→',
 }
+
+export const formatCount = (count: number): string =>
+  WHOLE_NUMBER.format(count);
+
+export enum MonthName {
+  January = 'Jan',
+  February = 'Feb',
+  March = 'Mar',
+  April = 'Apr',
+  May = 'May',
+  June = 'Jun',
+  July = 'Jul',
+  August = 'Aug',
+  September = 'Sep',
+  October = 'Oct',
+  November = 'Nov',
+  December = 'Dec',
+}
+
+const MONTH_NAMES: ReadonlyArray<MonthName> = Object.values(MonthName);
+
+export enum WorkEntryText {
+  BuiltAt = 'built at',
+  OwnProduct = 'my own product',
+  To = 'to',
+  Now = 'now',
+  Brands = 'brands',
+  Tests = 'tests',
+}
+
+const LIST_SEPARATOR = ', ';
+
+export const monthName = (month: Month): string =>
+  MONTH_NAMES[month.month - 1] ?? String(month.month);
+
+const range = (start: string, end: string): string =>
+  `${start} ${WorkEntryText.To} ${end}`;
+
+export const roleYears = (role: Role): string => {
+  if (role.end === undefined)
+    return range(String(role.start.year), WorkEntryText.Now);
+  return role.start.year === role.end.year
+    ? String(role.start.year)
+    : range(String(role.start.year), String(role.end.year));
+};
+
+export const roleMonths = (role: Role): string => {
+  if (role.end === undefined)
+    return range(
+      `${monthName(role.start)} ${role.start.year}`,
+      WorkEntryText.Now,
+    );
+  return role.start.year === role.end.year
+    ? `${range(monthName(role.start), monthName(role.end))} ${role.end.year}`
+    : range(
+        `${monthName(role.start)} ${role.start.year}`,
+        `${monthName(role.end)} ${role.end.year}`,
+      );
+};
+
+const metaParts = (study: Study): ReadonlyArray<string> => {
+  if (study.kind === StudyKind.OwnProduct)
+    return [WorkEntryText.OwnProduct, String(study.start.year)];
+  if (study.kind === StudyKind.EmployerClient)
+    return [
+      `${WorkEntryText.BuiltAt} ${study.role.company}`,
+      roleYears(study.role),
+    ];
+  return [roleYears(study.role)];
+};
+
+export const workMetaLine = (study: Study): string =>
+  [study.client, ...metaParts(study)].join(LIST_SEPARATOR);
+
+export interface LineCount {
+  readonly count: number;
+  readonly after: string;
+}
+
+export type EntryValue = LineCount | string;
+
+export const countText = ({ count, after }: LineCount): string =>
+  `${formatCount(count)}${after}`;
+
+export const valueText = (value: EntryValue): string =>
+  typeof value === 'string' ? value : countText(value);
+
+export const WORK_ENTRY_VALUES: Readonly<Record<StudySlug, EntryValue>> = {
+  [StudySlug.Continue]: {
+    count: CONTINUE_BRAND_COUNT,
+    after: `${CONTINUE_BRAND_SUFFIX} ${WorkEntryText.Brands}`,
+  },
+  [StudySlug.MarysLandFarm]: roleMonths(TEMPO_ROLE),
+  [StudySlug.Ravel]: {
+    count: RAVEL_MEASURES.tests,
+    after: ` ${WorkEntryText.Tests}`,
+  },
+};

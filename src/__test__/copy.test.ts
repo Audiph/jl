@@ -1,16 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
 import { HERO_BODY } from './helpers/hero';
-import { Country, Region } from '../content/roles';
+import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
 import {
+  CONTINUE_ROLE,
+  Country,
+  Region,
+  type Role,
+  TEMPO_ROLE,
+} from '../content/roles';
+import { type Study, STUDIES, StudyKind, StudySlug } from '../content/studies';
+import { studyRoute } from '../routes';
+import {
+  countText,
   countWords,
   FooterText,
+  formatCount,
   heroBody,
   HeroText,
   LinkLabel,
   listWithAnd,
+  MonthName,
+  monthName,
+  roleMonths,
+  roleYears,
   splitWords,
+  valueText,
   wordCountLabel,
+  WORK_ENTRY_VALUES,
+  workMetaLine,
   yearsLabel,
 } from '../copy';
 
@@ -124,6 +142,118 @@ describe('the name in copy.ts (I-05)', () => {
     expect(membersWithoutTheName('Marc Lagarde')).toEqual([
       'LinkLabel.Home',
       'FooterText.Line',
+    ]);
+  });
+});
+
+const TWO_YEAR_ROLE: Role = {
+  ...TEMPO_ROLE,
+  start: { year: 2024, month: 3 },
+  end: { year: 2025, month: 7 },
+};
+
+const studyOf = (slug: StudySlug): Study => {
+  const study = STUDIES.find((item) => item.slug === slug);
+  if (study === undefined) throw new Error(`no study ${slug}`);
+  return study;
+};
+
+describe('the meta line of a work entry (work R-03)', () => {
+  it('is the client and the years, with "built at" the company for a client of the employer and "my own product" for ravel', () => {
+    expect(STUDIES.map(workMetaLine)).toEqual([
+      'Continue, 2024 to now',
+      'Mary’s Land Farm, built at Tempo, 2026',
+      'ravel, my own product, 2026',
+    ]);
+  });
+
+  it('gives "Y1 to Y2" for a role over two years', () => {
+    const farm = studyOf(StudySlug.MarysLandFarm);
+    expect(
+      workMetaLine({
+        ...farm,
+        kind: StudyKind.EmployerClient,
+        role: TWO_YEAR_ROLE,
+      }),
+    ).toBe('Mary’s Land Farm, built at Tempo, 2024 to 2025');
+  });
+
+  it('gives the years of the role of the employer for its product, with no "built at"', () => {
+    expect(
+      workMetaLine({
+        ...studyOf(StudySlug.Continue),
+        kind: StudyKind.EmployerProduct,
+        role: TWO_YEAR_ROLE,
+      }),
+    ).toBe('Continue, 2024 to 2025');
+  });
+
+  it('gives the start year of Jeff’s own product', () => {
+    expect(
+      workMetaLine({
+        ...studyOf(StudySlug.Ravel),
+        kind: StudyKind.OwnProduct,
+        role: undefined,
+        start: { year: 2027, month: 1 },
+      }),
+    ).toBe('ravel, my own product, 2027');
+  });
+});
+
+describe('the years and the months of a role (work R-03, R-04)', () => {
+  it.each([
+    [CONTINUE_ROLE, '2024 to now', 'Oct 2024 to now'],
+    [TEMPO_ROLE, '2026', 'Apr to Jun 2026'],
+    [TWO_YEAR_ROLE, '2024 to 2025', 'Mar 2024 to Jul 2025'],
+  ])('a role gives its years and its months', (role, years, months) => {
+    expect([roleYears(role), roleMonths(role)]).toEqual([years, months]);
+  });
+
+  it('names each month by its short English name', () => {
+    expect(
+      Array.from({ length: Object.values(MonthName).length }, (_, index) =>
+        monthName({ year: 2026, month: index + 1 }),
+      ).join(' '),
+    ).toBe('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec');
+  });
+});
+
+describe('the value of a work entry (work R-04, I-06)', () => {
+  it('is "40+ brands", "Apr to Jun 2026" and "3,410 tests"', () => {
+    expect(Object.values(WORK_ENTRY_VALUES).map(valueText)).toEqual([
+      '40+ brands',
+      'Apr to Jun 2026',
+      '3,410 tests',
+    ]);
+  });
+
+  it('counts the two numbers from the content, and not the farm', () => {
+    expect(
+      Object.values(WORK_ENTRY_VALUES).map((value) =>
+        typeof value === 'string' ? null : value.count,
+      ),
+    ).toEqual([CONTINUE_BRAND_COUNT, null, RAVEL_MEASURES.tests]);
+  });
+
+  it('formats a count with the group separator of en-GB, and as a whole number', () => {
+    expect(formatCount(3410)).toBe('3,410');
+    expect(formatCount(1234567)).toBe('1,234,567');
+    expect(formatCount(40)).toBe('40');
+    expect(formatCount(0)).toBe('0');
+    expect(formatCount(2.6)).toBe('3');
+  });
+
+  it('writes a count with the words after it', () => {
+    expect(countText({ count: 12000, after: ' tests' })).toBe('12,000 tests');
+  });
+});
+
+describe('the route of a study (work R-02)', () => {
+  it('is /work/ and the slug', () => {
+    expect(Object.values(StudySlug).map(studyRoute)).toEqual([
+      '/work/continue',
+      '/work/marys-land-farm',
+      '/work/ravel',
     ]);
   });
 });
