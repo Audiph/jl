@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { monthText } from '../../__test__/helpers/months';
 import {
   Country,
   Region,
@@ -101,11 +102,6 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     line: 'PowerShell and Bash automation.',
   },
 ];
-
-const MONTH_DIGITS = 2;
-
-const monthText = (month: Month): string =>
-  `${month.year}-${String(month.month).padStart(MONTH_DIGITS, '0')}`;
 
 const rowOf = (role: Role): RoleRow => ({
   company: role.company,
