@@ -1,3 +1,5 @@
+import type { StudySlug } from './content/studies';
+
 export enum Route {
   Home = '/',
   Work = '/#work',
@@ -8,3 +10,10 @@ export enum Route {
 export enum SectionId {
   Work = 'work',
 }
+
+export enum RoutePrefix {
+  Study = '/work/',
+}
+
+export const studyRoute = (slug: StudySlug): string =>
+  `${RoutePrefix.Study}${slug}`;
