@@ -5,6 +5,7 @@ import {
   RAVEL_MEASURES,
 } from './content/measures';
 import type { Profile } from './content/profile';
+import { formatCount } from './format';
 import { type Region, type Role, TEMPO_ROLE } from './content/roles';
 import { type Study, StudyKind, StudySlug } from './content/studies';
 
@@ -44,10 +45,6 @@ const BRITISH_ENGLISH = 'en-GB';
 
 const LIST_WITH_AND = new Intl.ListFormat(BRITISH_ENGLISH, {
   type: 'conjunction',
-});
-
-const WHOLE_NUMBER = new Intl.NumberFormat(BRITISH_ENGLISH, {
-  maximumFractionDigits: 0,
 });
 
 export const yearsLabel = (years: number): string =>
@@ -93,9 +90,6 @@ export enum Glyph {
   ExternalLink = '↗',
   Arrow = '→',
 }
-
-export const formatCount = (count: number): string =>
-  WHOLE_NUMBER.format(count);
 
 export enum MonthName {
   January = 'Jan',

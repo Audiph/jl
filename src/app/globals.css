@@ -24,6 +24,7 @@
   --color-primary-foreground: oklch(0.985 0.003 250);
   --color-ring: oklch(0.21 0.011 250);
   --color-accent: oklch(0.935 0.019 250);
+  --color-image-edge: oklch(0 0 0 / 0.1);
 
   --text-*: initial;
   --text-display: clamp(2.75rem, 1.357rem + 5.714vw, 6.5rem);

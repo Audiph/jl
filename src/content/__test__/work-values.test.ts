@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatCount, valueText, WORK_ENTRY_VALUES } from '../../copy';
+import { valueText, WORK_ENTRY_VALUES } from '../../copy';
+import { formatCount } from '../../format';
 import { RAVEL_MEASURES } from '../measures';
 import { StudySlug } from '../studies';
 

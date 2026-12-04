@@ -7,9 +7,11 @@ import { HeroHeadline } from '../components/hero-headline';
 import { HeroIntro } from '../components/hero-intro';
 import { SectionHeading } from '../components/section-heading';
 import { TextLink } from '../components/text-link';
+import { WorkEntry } from '../components/work-entry';
 import { buildMonth } from '../content/build-month';
 import { PROFILE } from '../content/profile';
 import { regionsAbroad, ROLES, yearsOfSoftware } from '../content/roles';
+import { STUDIES } from '../content/studies';
 import {
   countWords,
   heroBody,
@@ -64,6 +66,11 @@ const HomePage = () => (
           <div className={`mt-6 ${MotionClass.Group}`}>
             <p className="max-w-prose text-body text-pretty">{WorkText.Body}</p>
           </div>
+          <ol className="mt-12 flex flex-col gap-16">
+            {STUDIES.map((study) => (
+              <WorkEntry key={study.slug} study={study} />
+            ))}
+          </ol>
         </Container>
       </Entrance>
     </div>

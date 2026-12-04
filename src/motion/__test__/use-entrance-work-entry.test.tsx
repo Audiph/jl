@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DimensionLine } from '../../components/dimension-line';
 import { Entrance, EntranceElement } from '../../components/entrance';
 import { HeadingLevel, SectionHeading } from '../../components/section-heading';
-import { formatCount, type LineCount } from '../../copy';
+import type { LineCount } from '../../copy';
+import { formatCount } from '../../format';
 import { SectionId } from '../../routes';
 import { type MotionModules, MotionContext } from '../motion-context';
 import {
