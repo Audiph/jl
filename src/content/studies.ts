@@ -47,15 +47,38 @@ export enum StudyUrl {
   MarysLandFarm = 'https://it.maryslandfarm.com/',
 }
 
-export interface Study {
+export enum StudyKind {
+  EmployerProduct = 'employer-product',
+  EmployerClient = 'employer-client',
+  OwnProduct = 'own-product',
+}
+
+interface StudyFacts {
   readonly slug: StudySlug;
   readonly title: string;
   readonly client: Client;
-  readonly role?: Role;
   readonly start: Month;
   readonly stack: ReadonlyArray<Technology>;
   readonly url?: StudyUrl;
 }
+
+export interface EmployerProductStudy extends StudyFacts {
+  readonly kind: StudyKind.EmployerProduct;
+  readonly role: Role;
+}
+
+export interface EmployerClientStudy extends StudyFacts {
+  readonly kind: StudyKind.EmployerClient;
+  readonly role: Role;
+}
+
+export interface OwnProductStudy extends StudyFacts {
+  readonly kind: StudyKind.OwnProduct;
+  readonly role?: undefined;
+}
+
+export type Study =
+  EmployerProductStudy | EmployerClientStudy | OwnProductStudy;
 
 export const continueStudyTitle = (brandLabel: string): string =>
   `One storefront codebase, ${brandLabel} fashion brands`;
@@ -63,6 +86,7 @@ export const continueStudyTitle = (brandLabel: string): string =>
 export const STUDIES: ReadonlyArray<Study> = [
   {
     slug: StudySlug.Continue,
+    kind: StudyKind.EmployerProduct,
     title: continueStudyTitle(CONTINUE_BRAND_LABEL),
     client: Client.Continue,
     role: CONTINUE_ROLE,
@@ -83,6 +107,7 @@ export const STUDIES: ReadonlyArray<Study> = [
   },
   {
     slug: StudySlug.MarysLandFarm,
+    kind: StudyKind.EmployerClient,
     title: StudyTitle.MarysLandFarm,
     client: Client.MarysLandFarm,
     role: TEMPO_ROLE,
@@ -98,6 +123,7 @@ export const STUDIES: ReadonlyArray<Study> = [
   },
   {
     slug: StudySlug.Ravel,
+    kind: StudyKind.OwnProduct,
     title: StudyTitle.Ravel,
     client: Client.Ravel,
     start: { year: 2026, month: 11 },

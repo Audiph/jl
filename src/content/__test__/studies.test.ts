@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
 import { insecureOrMalformed } from '../../__test__/helpers/urls';
 import { Company } from '../roles';
-import { type Study, STUDIES, StudySlug, StudyUrl } from '../studies';
+import {
+  type Study,
+  STUDIES,
+  StudyKind,
+  StudySlug,
+  StudyUrl,
+} from '../studies';
 
 const MARYS_LAND_FARM_INDEX = 1;
 const RAVEL_INDEX = 2;
@@ -106,6 +112,26 @@ describe('the three studies (R-06)', () => {
         (study) => study.slug,
       ),
     ).toEqual([StudySlug.Continue, StudySlug.Ravel]);
+  });
+});
+
+describe('the relation of each study (work I-05)', () => {
+  it('is the product of the employer for Continue, a client of the employer for Mary’s Land Farm, and Jeff’s own product for ravel', () => {
+    expect(STUDIES.map((study) => [study.slug, study.kind])).toEqual([
+      [StudySlug.Continue, StudyKind.EmployerProduct],
+      [StudySlug.MarysLandFarm, StudyKind.EmployerClient],
+      [StudySlug.Ravel, StudyKind.OwnProduct],
+    ]);
+  });
+
+  it('gives a role to each study of the employer, and none to Jeff’s own product', () => {
+    expect(
+      STUDIES.map((study) =>
+        study.kind === StudyKind.OwnProduct
+          ? study.role === undefined
+          : study.role.company !== undefined,
+      ),
+    ).toEqual([true, true, true]);
   });
 });
 

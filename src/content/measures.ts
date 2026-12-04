@@ -13,7 +13,9 @@ export interface RavelMeasures {
 
 export const CONTINUE_BRAND_COUNT = 40;
 
-export const CONTINUE_BRAND_LABEL = `${CONTINUE_BRAND_COUNT}+`;
+export const CONTINUE_BRAND_SUFFIX = '+';
+
+export const CONTINUE_BRAND_LABEL = `${CONTINUE_BRAND_COUNT}${CONTINUE_BRAND_SUFFIX}`;
 
 export const RAVEL_MEASURES: RavelMeasures = {
   tests: 3_410,
