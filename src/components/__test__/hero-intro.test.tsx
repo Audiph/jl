@@ -5,7 +5,7 @@ import { classesOf } from '../../__test__/helpers/classes';
 import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
 import { IntroClass } from '../../motion/settings';
-import { Route } from '../../routes';
+import { type IntroRoute, Route } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 
 vi.mock('../../motion/use-motion-foundation', () => ({
@@ -88,7 +88,7 @@ describe('HeroIntro (hero R-01, R-02, R-03)', () => {
   it('marks / played after it mounts with the intro, and not when it shows complete', () => {
     const markPlayed = vi.fn();
     const { unmount } = render(
-      <IntroContext value={{ played: new Set<string>(), markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
@@ -96,7 +96,7 @@ describe('HeroIntro (hero R-01, R-02, R-03)', () => {
     unmount();
     render(
       <IntroContext
-        value={{ played: new Set<string>([Route.Home]), markPlayed }}
+        value={{ played: new Set<IntroRoute>([Route.Home]), markPlayed }}
       >
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
@@ -109,13 +109,13 @@ describe('the decision to play stays while the hero is mounted (hero I-05)', () 
   it('a set that gains / after the mount does not remove intro-play', () => {
     const markPlayed = vi.fn();
     const { container, rerender } = render(
-      <IntroContext value={{ played: new Set<string>(), markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
     rerender(
       <IntroContext
-        value={{ played: new Set<string>([Route.Home]), markPlayed }}
+        value={{ played: new Set<IntroRoute>([Route.Home]), markPlayed }}
       >
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
@@ -127,13 +127,13 @@ describe('the decision to play stays while the hero is mounted (hero I-05)', () 
     const markPlayed = vi.fn();
     const { container, rerender } = render(
       <IntroContext
-        value={{ played: new Set<string>([Route.Home]), markPlayed }}
+        value={{ played: new Set<IntroRoute>([Route.Home]), markPlayed }}
       >
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
     rerender(
-      <IntroContext value={{ played: new Set<string>(), markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );

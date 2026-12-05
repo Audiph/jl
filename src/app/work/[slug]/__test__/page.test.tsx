@@ -4,14 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../../../__test__/helpers/classes';
 import { ExportImages } from '../../../../__test__/helpers/images';
+import { studyOf } from '../../../../__test__/helpers/studies';
 import { wordsByStep } from '../../../../__test__/helpers/words';
 import { ProfileUrl } from '../../../../content/profile';
-import {
-  type Study,
-  STUDIES,
-  StudySlug,
-  StudyUrl,
-} from '../../../../content/studies';
+import { StudySlug, StudyUrl } from '../../../../content/studies';
 import { STUDY_BODIES } from '../../../../content/study-bodies';
 import {
   CAPTURE_ALT,
@@ -74,9 +70,6 @@ const sectionsOf = (container: HTMLElement): ReadonlyArray<HTMLElement> =>
 
 const sectionOf = (container: HTMLElement, section: PageSection): HTMLElement =>
   sectionsOf(container)[section] as HTMLElement;
-
-const studyOf = (slug: StudySlug): Study =>
-  STUDIES.find((study) => study.slug === slug) as Study;
 
 const FACTS: Readonly<Record<StudySlug, ReadonlyArray<ReadonlyArray<string>>>> =
   {

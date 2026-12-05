@@ -6,7 +6,7 @@ import { StudySlug } from '../../content/studies';
 import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
 import { IntroClass } from '../../motion/settings';
-import { Route, studyRoute } from '../../routes';
+import { type IntroRoute, Route, studyRoute } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 import { StudyIntro } from '../study-intro';
 
@@ -19,7 +19,7 @@ const OTHER_ROUTE = studyRoute(StudySlug.Continue);
 const WORDS = 11;
 
 interface PageProps {
-  readonly route?: string;
+  readonly route?: IntroRoute;
   readonly hero?: boolean;
 }
 
@@ -95,7 +95,7 @@ describe('StudyIntro (studies R-07)', () => {
   it('marks its own route played, and not the route of the hero', () => {
     const markPlayed = vi.fn();
     render(
-      <IntroContext value={{ played: new Set<string>(), markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <StudyIntro route={ROUTE} wordCount={WORDS}>
           Title
         </StudyIntro>
