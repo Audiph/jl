@@ -1,16 +1,23 @@
 import { Fragment } from 'react';
 import { splitWords } from '../copy';
-import { MotionClass } from '../motion/settings';
+import { IntroClass, introStepClass, MotionClass } from '../motion/settings';
 
 export enum HeadingLevel {
+  Page = 'h1',
   Section = 'h2',
   Entry = 'h3',
 }
 
 const SIZE_OF_LEVEL: Readonly<Record<HeadingLevel, string>> = {
+  [HeadingLevel.Page]: 'text-title',
   [HeadingLevel.Section]: 'text-title',
   [HeadingLevel.Entry]: 'text-heading',
 };
+
+const wordClass = (level: HeadingLevel, position: number): string =>
+  level === HeadingLevel.Page
+    ? `${IntroClass.Word} ${introStepClass(position)}`
+    : MotionClass.Word;
 
 interface SectionHeadingProps {
   readonly children: string;
@@ -32,7 +39,9 @@ export const SectionHeading = ({
         <Fragment key={`${index}-${word}`}>
           {index === 0 ? null : ' '}
           <span className="word-mask">
-            <span className={`inline-block ${MotionClass.Word}`}>{word}</span>
+            <span className={`inline-block ${wordClass(Heading, index)}`}>
+              {word}
+            </span>
           </span>
         </Fragment>
       ))}

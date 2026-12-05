@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { Button } from '../components/button';
 import { CAPTURE_FRAME } from '../components/capture-frame';
 import { Container } from '../components/container';
-import { CopyAddress } from '../components/copy-address';
+import { ContactBlock } from '../components/contact-block';
 import { DimensionLine } from '../components/dimension-line';
 import { Entrance } from '../components/entrance';
 import { HeroHeadline } from '../components/hero-headline';
@@ -14,7 +14,7 @@ import { WorkEntry } from '../components/work-entry';
 import { buildMonth } from '../content/build-month';
 import { RAVEL_MEASURES } from '../content/measures';
 import portrait from '../content/portrait.webp';
-import { PROFILE, ProfileUrl } from '../content/profile';
+import { PROFILE } from '../content/profile';
 import { regionsAbroad, ROLES, yearsOfSoftware } from '../content/roles';
 import { STUDIES } from '../content/studies';
 import {
@@ -39,7 +39,7 @@ import {
   MotionClass,
 } from '../motion/settings';
 import { Route, SectionId } from '../routes';
-import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../site';
+import { CONTACT_MAILTO } from '../site';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -158,32 +158,7 @@ const HomePage = () => (
       <Container>
         <SectionHeading>{ContactText.Heading}</SectionHeading>
         <div className={`mt-6 ${MotionClass.Group}`}>
-          <p className="max-w-prose text-body text-pretty">
-            {ContactText.Body}
-          </p>
-          <div className="mt-10 flex flex-wrap items-baseline gap-x-6 gap-y-4">
-            <p className="text-heading wrap-anywhere">
-              <TextLink href={CONTACT_MAILTO}>{CONTACT_ADDRESS}</TextLink>
-            </p>
-            <CopyAddress
-              copyLabel={ContactText.CopyAddress}
-              copiedLabel={ContactText.Copied}
-              refusedLine={ContactText.CopyRefused}
-            />
-          </div>
-          <ul role="list" className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
-            <li>
-              <TextLink href={ProfileUrl.GitHub}>{LinkLabel.GitHub}</TextLink>
-            </li>
-            <li>
-              <TextLink href={ProfileUrl.LinkedIn}>
-                {LinkLabel.LinkedIn}
-              </TextLink>
-            </li>
-            <li>
-              <TextLink href={Route.Resume}>{LinkLabel.Resume}</TextLink>
-            </li>
-          </ul>
+          <ContactBlock />
         </div>
       </Container>
     </Entrance>

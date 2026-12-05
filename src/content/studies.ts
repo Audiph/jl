@@ -137,3 +137,6 @@ export const STUDIES: ReadonlyArray<Study> = [
     ],
   },
 ];
+
+export const nextStudy = (studies: ReadonlyArray<Study>, study: Study): Study =>
+  studies[(studies.indexOf(study) + 1) % studies.length] ?? study;

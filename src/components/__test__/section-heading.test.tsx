@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
-import { MotionClass } from '../../motion/settings';
+import { wordsByStep } from '../../__test__/helpers/words';
+import { IntroClass, MotionClass } from '../../motion/settings';
 import { HeadingLevel, SectionHeading } from '../section-heading';
 
 const LONG_HEADING = 'How I work';
@@ -102,5 +103,49 @@ describe('SectionHeading as the title of a work entry (work R-01, R-02)', () => 
     const full = document.getElementById('work-ravel-title');
     expect(full?.textContent).toBe(LONG_HEADING);
     expect(classesOf(full)).toContain('sr-only');
+  });
+});
+
+describe('SectionHeading as the title of a study (studies R-03, R-07)', () => {
+  it('is the one h1 in the title step, named by the full text', () => {
+    render(
+      <SectionHeading level={HeadingLevel.Page}>{LONG_HEADING}</SectionHeading>,
+    );
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: LONG_HEADING,
+    });
+    expect(classesOf(heading)).toEqual(['text-title', 'text-balance']);
+    expect(heading.querySelector('.sr-only')?.textContent).toBe(LONG_HEADING);
+  });
+
+  it('gives each word the intro classes and its step, and no class of GSAP', () => {
+    const { container } = render(
+      <SectionHeading level={HeadingLevel.Page}>{LONG_HEADING}</SectionHeading>,
+    );
+    expect(wordsByStep(container)).toEqual(['How', 'I', 'work']);
+    expect(
+      Array.from(container.getElementsByClassName(IntroClass.Word)).map(
+        (word) => classesOf(word),
+      ),
+    ).toEqual([
+      ['inline-block', 'intro-word', 'intro-step-0'],
+      ['inline-block', 'intro-word', 'intro-step-1'],
+      ['inline-block', 'intro-word', 'intro-step-2'],
+    ]);
+    expect(wordsOf(container)).toEqual([]);
+  });
+
+  it('the h2 and the h3 keep the class of GSAP and no intro class', () => {
+    const { container } = render(
+      <>
+        <SectionHeading>{LONG_HEADING}</SectionHeading>
+        <SectionHeading level={HeadingLevel.Entry}>
+          {LONG_HEADING}
+        </SectionHeading>
+      </>,
+    );
+    expect(wordsOf(container)).toHaveLength(6);
+    expect(container.getElementsByClassName(IntroClass.Word)).toHaveLength(0);
   });
 });
