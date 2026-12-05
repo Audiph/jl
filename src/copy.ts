@@ -18,7 +18,13 @@ import {
   SHORT_NAME_OF_COUNTRY,
   TEMPO_ROLE,
 } from './content/roles';
-import { type Study, StudyKind, StudySlug } from './content/studies';
+import {
+  type Study,
+  StudyKind,
+  StudySlug,
+  studyHost,
+  type StudyUrl,
+} from './content/studies';
 import type { Paragraphs, StudyBody } from './content/study-bodies';
 
 export enum LinkLabel {
@@ -284,3 +290,43 @@ export const WORK_ENTRY_VALUES: Readonly<Record<StudySlug, EntryValue>> = {
     after: ` ${WorkEntryText.Tests}`,
   },
 };
+
+const monthAndYear = (month: Month): string =>
+  `${monthName(month)} ${month.year}`;
+
+export const studyDates = (study: Study): string =>
+  study.kind === StudyKind.OwnProduct
+    ? range(monthAndYear(study.start), WorkEntryText.Now)
+    : roleMonths(study.role);
+
+const studyRole = (study: Study): string =>
+  study.kind === StudyKind.OwnProduct
+    ? StudyText.OwnProduct
+    : [study.role.title, study.role.company].join(LIST_SEPARATOR);
+
+const siteText = (study: Study, url: StudyUrl): string =>
+  study.kind === StudyKind.EmployerProduct
+    ? StudyText.LiveStore
+    : studyHost(url);
+
+export interface StudyFact {
+  readonly label: StudyText;
+  readonly value: string;
+  readonly href?: StudyUrl;
+}
+
+export const studyFacts = (study: Study): ReadonlyArray<StudyFact> => [
+  { label: StudyText.Role, value: studyRole(study) },
+  { label: StudyText.Client, value: study.client },
+  { label: StudyText.Dates, value: studyDates(study) },
+  { label: StudyText.Stack, value: study.stack.join(LIST_SEPARATOR) },
+  ...(study.url === undefined
+    ? []
+    : [
+        {
+          label: StudyText.Site,
+          value: siteText(study, study.url),
+          href: study.url,
+        },
+      ]),
+];

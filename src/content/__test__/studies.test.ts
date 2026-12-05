@@ -3,10 +3,12 @@ import { monthText } from '../../__test__/helpers/months';
 import { insecureOrMalformed } from '../../__test__/helpers/urls';
 import { Company, CONTINUE_ROLE, TEMPO_ROLE } from '../roles';
 import {
+  nextStudy,
   type Study,
   STUDIES,
   StudyKind,
   StudySlug,
+  studyHost,
   StudyUrl,
   Technology,
 } from '../studies';
@@ -184,4 +186,37 @@ describe('the URLs of the studies (I-06)', () => {
       ]);
     },
   );
+});
+
+describe('the next study (studies R-06, D2)', () => {
+  it('follows the sequence of STUDIES, and goes from the last to the first', () => {
+    expect(
+      STUDIES.map((study) => [study.slug, nextStudy(STUDIES, study).slug]),
+    ).toEqual([
+      [StudySlug.Continue, StudySlug.MarysLandFarm],
+      [StudySlug.MarysLandFarm, StudySlug.Ravel],
+      [StudySlug.Ravel, StudySlug.Continue],
+    ]);
+  });
+
+  it('follows another sequence, so it reads the list it is given', () => {
+    const reversed = STUDIES.toReversed();
+    expect(reversed.map((study) => nextStudy(reversed, study).slug)).toEqual([
+      StudySlug.MarysLandFarm,
+      StudySlug.Continue,
+      StudySlug.Ravel,
+    ]);
+  });
+
+  it('gives the study itself when it is the only one', () => {
+    const [first] = STUDIES;
+    expect(first && nextStudy([first], first)).toBe(first);
+  });
+});
+
+describe('the host of a study URL', () => {
+  it('is the host name without the scheme and the path', () => {
+    expect(studyHost(StudyUrl.MarysLandFarm)).toBe('it.maryslandfarm.com');
+    expect(studyHost(StudyUrl.Continue)).toBe('resurgence.thrudark.com');
+  });
 });
