@@ -520,25 +520,26 @@ describe('Experience (home-sections R-04, R-05, R-06)', () => {
     expect(counted?.textContent).toBe('8 roles');
   });
 
-  it('lists the eight roles in an ol, in the sequence of ROLES, each with its title, company, location, months and line', () => {
+  it('lists the eight roles in an ol, in the sequence of ROLES, each with its title, company, location, months and line, in that reading order', () => {
     const list = renderSection(HomeSection.Experience).querySelector('ol');
     expect(list?.getAttribute('role')).toBe('list');
     const items = Array.from(list?.children ?? []);
     expect(items).toHaveLength(ROLE_COUNT);
     expect(
-      items.map((item) => [
-        item.querySelector('h3')?.textContent,
-        item.querySelector('h3 + p')?.textContent,
-        item.querySelector('p')?.textContent,
-      ]),
-    ).toEqual(
-      ROLE_ROWS.map(([title, where, months]) => [title, where, months]),
-    );
-    expect(
-      items.map(
-        (item) => item.querySelector('div > p:last-child')?.textContent,
+      items.map((item) =>
+        Array.from(item.children).map((part) => [
+          part.tagName,
+          part.textContent,
+        ]),
       ),
-    ).toEqual(ROLES.map((role) => role.line));
+    ).toEqual(
+      ROLE_ROWS.map(([title, where, months], index) => [
+        ['H3', title],
+        ['P', where],
+        ['P', months],
+        ['P', ROLES[index]?.line],
+      ]),
+    );
   });
 });
 

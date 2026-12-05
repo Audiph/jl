@@ -1,7 +1,7 @@
 import { type Mock, vi } from 'vitest';
 import type { CoreModules, ScrollSmootherClass, Smoother } from '../../load';
 import type { MotionModules } from '../../motion-context';
-import { SmootherElementId } from '../../settings';
+import { type MotionClass, SmootherElementId } from '../../settings';
 import type { MediaQueries } from './media-queries';
 
 export interface FakeTimeline {
@@ -142,3 +142,34 @@ export interface EntranceTestState {
 
 export const triggerOf = (core: FakeCore, index = 0): TriggerVars =>
   core.ScrollTrigger.create.mock.calls[index]?.[0] as TriggerVars;
+
+export interface CountVars {
+  readonly value: number;
+  readonly duration: number;
+  readonly onUpdate: () => void;
+}
+
+export interface CountProgress {
+  readonly value: number;
+}
+
+export type CountCall = readonly [CountProgress, CountVars];
+
+export const countCallOf = (core: FakeCore): CountCall =>
+  timelinesOf(core)[0]?.to.mock.calls.find(
+    ([target]) => !Array.isArray(target),
+  ) as unknown as CountCall;
+
+export const placeAt = (top: number, width = 0) =>
+  vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ top, width } as DOMRect);
+
+export const partsIn = (
+  root: Element | null,
+  part: MotionClass,
+): ReadonlyArray<Element> =>
+  Array.from(root?.getElementsByClassName(part) ?? []);
+
+export const documentParts = (part: MotionClass): ReadonlyArray<Element> =>
+  partsIn(document.documentElement, part);

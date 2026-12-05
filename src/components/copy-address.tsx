@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ContactText } from '../copy';
+import { PRESS, PRESS_FACE } from './button';
 import { CONTACT_ADDRESS } from '../site';
 import {
   copyText,
@@ -57,9 +58,11 @@ export const CopyAddress = ({
       <button
         type="button"
         onClick={copy}
-        className={`group inline-flex duration-150 ease-out motion-safe:transition-transform motion-safe:active:scale-97 ${hydrated ? 'visible' : 'invisible'}`}
+        className={`${PRESS} ${hydrated ? 'visible' : 'invisible'}`}
       >
-        <span className="grid min-h-11 items-center border border-input px-4 text-body text-primary transition-colors duration-150 ease-standard group-hover:border-primary-hover group-hover:text-primary-hover motion-reduce:group-active:border-primary-hover motion-reduce:group-active:text-primary-hover">
+        <span
+          className={`grid border border-input px-4 text-primary group-hover:border-primary-hover group-hover:text-primary-hover motion-reduce:group-active:border-primary-hover motion-reduce:group-active:text-primary-hover ${PRESS_FACE}`}
+        >
           <span
             className={`col-start-1 row-start-1${view.copied ? ' invisible' : ''}`}
           >
@@ -74,9 +77,13 @@ export const CopyAddress = ({
       </button>
       <p role="status" className="text-body text-muted-foreground">
         {view.status === CopyStatus.Copied ? (
-          <span className="sr-only">{copiedLabel}</span>
+          <span key={view.attempt} className="sr-only">
+            {copiedLabel}
+          </span>
         ) : null}
-        {view.status === CopyStatus.Refused ? refusedLine : null}
+        {view.status === CopyStatus.Refused ? (
+          <span key={view.attempt}>{refusedLine}</span>
+        ) : null}
       </p>
     </div>
   );

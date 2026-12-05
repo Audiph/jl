@@ -1,10 +1,8 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import {
   CAPTURE_FOLDER,
-  CAPTURE_FORMAT,
   CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
   captureFileName,
@@ -12,20 +10,18 @@ import {
 } from '../../../scripts/capture-limits.ts';
 import { folderWith } from '../../../scripts/__test__/helpers/files.ts';
 import {
+  LimitProblem,
+  limitProblems,
+  LOSSLESS,
   noiseImage,
-  plainImage,
+  squareImage,
 } from '../../../scripts/__test__/helpers/images.ts';
 import { CAPTURES } from '../captures';
 import { StudySlug } from '../studies';
 
 const FOLDER_PREFIX = 'jl-captures-';
-const LOSSLESS = { lossless: true };
-
 enum CaptureProblem {
   NotASlug = 'is not named for a study slug',
-  NotWebp = 'is not a WebP file',
-  NotSquare = 'is not 960 by 960px',
-  TooLarge = 'is more than 150,000 bytes',
   Missing = 'has no capture',
 }
 
@@ -39,17 +35,8 @@ const captureProblems = async (
     names.map(async (name) => {
       if (!slugNames.includes(name))
         return [`${name} ${CaptureProblem.NotASlug}`];
-      const path = join(folder, name);
-      const { format, width, height } = await sharp(path).metadata();
-      return [
-        format === CAPTURE_FORMAT ? [] : [`${name} ${CaptureProblem.NotWebp}`],
-        width === CAPTURE_SIDE_PX && height === CAPTURE_SIDE_PX
-          ? []
-          : [`${name} ${CaptureProblem.NotSquare}`],
-        statSync(path).size <= CAPTURE_MAX_BYTES
-          ? []
-          : [`${name} ${CaptureProblem.TooLarge}`],
-      ].flat();
+      const problems = await limitProblems(join(folder, name));
+      return problems.map((problem) => `${name} ${problem}`);
     }),
   );
   return fileProblems.flat().concat(
@@ -58,8 +45,6 @@ const captureProblems = async (
       .map((slug) => `${slug} ${CaptureProblem.Missing}`),
   );
 };
-
-const squareImage = (side: number) => plainImage(side, side);
 
 const goodCapture = (): Promise<Buffer> =>
   squareImage(CAPTURE_SIDE_PX).webp().toBuffer();
@@ -88,7 +73,7 @@ describe('the files of the captures (work I-02)', () => {
       'ravel.webp': await squareImage(CAPTURE_SIDE_PX).png().toBuffer(),
     });
     expect(await captureProblems(folder)).toEqual([
-      `ravel.webp ${CaptureProblem.NotWebp}`,
+      `ravel.webp ${LimitProblem.NotWebp}`,
     ]);
   });
 
@@ -100,7 +85,7 @@ describe('the files of the captures (work I-02)', () => {
         .toBuffer(),
     });
     expect(await captureProblems(folder)).toEqual([
-      `continue.webp ${CaptureProblem.NotSquare}`,
+      `continue.webp ${LimitProblem.NotSquare}`,
     ]);
   });
 
@@ -114,7 +99,7 @@ describe('the files of the captures (work I-02)', () => {
       'marys-land-farm.webp': noise,
     });
     expect(await captureProblems(folder)).toEqual([
-      `marys-land-farm.webp ${CaptureProblem.TooLarge}`,
+      `marys-land-farm.webp ${LimitProblem.TooLarge}`,
     ]);
   });
 

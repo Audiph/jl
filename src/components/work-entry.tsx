@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { CAPTURES } from '../content/captures';
+import { CAPTURE_FRAME } from './capture-frame';
 import type { Study, StudySlug } from '../content/studies';
 import { Glyph, WORK_ENTRY_VALUES, workMetaLine } from '../copy';
 import { EntranceElement, EntranceForm, MotionClass } from '../motion/settings';
@@ -32,9 +33,7 @@ export const WorkEntry = ({ study }: WorkEntryProps) => {
         aria-describedby={`${entryId(study.slug, EntryPart.Meta)} ${entryId(study.slug, EntryPart.Value)}`}
         className="group grid gap-6 md:grid-cols-2 md:items-center md:gap-12"
       >
-        <div
-          className={`relative aspect-square w-full max-w-120 overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:outline-1 after:-outline-offset-1 after:outline-image-edge ${MotionClass.Frame}`}
-        >
+        <div className={`${CAPTURE_FRAME} ${MotionClass.Frame}`}>
           <Image
             src={src}
             width={width}

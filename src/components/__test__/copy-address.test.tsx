@@ -172,7 +172,7 @@ describe('CopyAddress, a refusal (home-sections R-09)', () => {
       renderButton();
       await click();
       expect(statusOf().textContent).toBe(ContactText.CopyRefused);
-      expect(statusOf().children).toHaveLength(0);
+      expect(classesOf(statusOf().firstElementChild)).toEqual([]);
       expect(shownLabels()).toEqual([ContactText.CopyAddress]);
     },
   );
@@ -189,14 +189,27 @@ describe('CopyAddress, a refusal (home-sections R-09)', () => {
     expect(shownLabels()).toEqual([ContactText.Copied]);
   });
 
-  it('a second refusal empties the status and writes the line again', async () => {
+  it('a second refusal empties the status and writes the line again, in a new node', async () => {
     clipboardThat(refusing);
     renderButton();
     await click();
+    const first = statusOf().firstElementChild;
     fireEvent.click(buttonOf());
     expect(statusOf().textContent).toBe('');
     await settle();
     expect(statusOf().textContent).toBe(ContactText.CopyRefused);
+    expect(statusOf().firstElementChild).not.toBe(first);
+    expect(first?.isConnected).toBe(false);
+  });
+
+  it('a second copy writes Copied in a new node', async () => {
+    clipboardThat(resolving);
+    renderButton();
+    await click();
+    const first = statusOf().firstElementChild;
+    await click();
+    expect(statusOf().textContent).toBe(ContactText.Copied);
+    expect(first?.isConnected).toBe(false);
   });
 
   it('a refused click at 1 second after a copy shows Copy address and the line, and nothing changes at 2 seconds', async () => {
