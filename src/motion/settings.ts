@@ -17,6 +17,8 @@ export const GROUP_START_SECONDS = 0.15;
 export const GROUP_SECONDS = 0.6;
 export const GROUP_RISE_PX = 8;
 
+export const SECTION_LINE_START_FRACTION = 0.8;
+
 export const REDUCED_SECONDS = 0.3;
 
 export const CAPTURE_SECONDS = 0.8;

@@ -153,6 +153,22 @@ describe('useEntrance (motion-foundation)', () => {
       ]);
     });
 
+    it('a section with no line gets no line tween, no count tween and no start state for either (home-sections R-06)', () => {
+      sectionAt(VIEWPORT_HEIGHT);
+      render(<Section motion={asModules(state.core)} />);
+      triggerOf(state.core).onEnter();
+      const targets = [
+        ...state.core.gsap.set.mock.calls,
+        ...(timelinesOf(state.core)[0]?.to.mock.calls ?? []),
+      ].map(([target]) => target);
+      expect(targets).toEqual([
+        partsOf(MotionClass.Word),
+        partsOf(MotionClass.Group),
+        partsOf(MotionClass.Word),
+        partsOf(MotionClass.Group),
+      ]);
+    });
+
     it('the times are those of the Motion table: 600ms words 45ms apart, the group at 150ms for 600ms, a rise of 8px', () => {
       expect([
         WORD_SECONDS,
