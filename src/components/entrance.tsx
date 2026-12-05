@@ -1,14 +1,13 @@
 'use client';
 
 import { type ReactNode, useRef } from 'react';
-import { ENTRANCE_ATTRIBUTE, EntranceForm } from '../motion/settings';
+import {
+  ENTRANCE_ATTRIBUTE,
+  EntranceElement,
+  EntranceForm,
+} from '../motion/settings';
 import { useEntrance } from '../motion/use-entrance';
 import type { SectionId } from '../routes';
-
-export enum EntranceElement {
-  Section = 'section',
-  ListItem = 'li',
-}
 
 interface EntranceProps {
   readonly form: EntranceForm;

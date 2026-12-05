@@ -4,7 +4,7 @@ import { Button } from '../components/button';
 import { Container } from '../components/container';
 import { CopyAddress } from '../components/copy-address';
 import { DimensionLine } from '../components/dimension-line';
-import { Entrance, EntranceElement } from '../components/entrance';
+import { Entrance } from '../components/entrance';
 import { HeroHeadline } from '../components/hero-headline';
 import { HeroIntro } from '../components/hero-intro';
 import { SectionHeading } from '../components/section-heading';
@@ -31,7 +31,12 @@ import {
   WorkText,
   wordCountLabel,
 } from '../copy';
-import { EntranceForm, IntroClass, MotionClass } from '../motion/settings';
+import {
+  EntranceElement,
+  EntranceForm,
+  IntroClass,
+  MotionClass,
+} from '../motion/settings';
 import { Route, SectionId } from '../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../site';
 

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { MotionContext } from '../../motion/motion-context';
 import { asModules, fakeCore } from '../../motion/__test__/helpers/fake-gsap';
-import { EntranceForm } from '../../motion/settings';
+import { EntranceElement, EntranceForm } from '../../motion/settings';
 import { SectionId } from '../../routes';
-import { Entrance, EntranceElement } from '../entrance';
+import { Entrance } from '../entrance';
 
 const VIEWPORT_HEIGHT = 900;
 

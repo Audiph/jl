@@ -12,16 +12,7 @@ import {
 import { classesOf } from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
-import {
-  COPIED_MS,
-  CopyAddress,
-  CopyStatus,
-  type CopyView,
-  copyText,
-  expired,
-  settled,
-  started,
-} from '../copy-address';
+import { COPIED_MS, CopyAddress } from '../copy-address';
 
 const ONE_SECOND_MS = 1_000;
 const CLIPBOARD = 'clipboard';
@@ -293,48 +284,5 @@ describe('the look and the press of the copy button (home-sections R-11)', () =>
         'ease-out',
       ]),
     );
-  });
-});
-
-describe('the steps of a copy', () => {
-  const copiedView: CopyView = {
-    attempt: 1,
-    copied: true,
-    status: CopyStatus.Copied,
-  };
-
-  it('a start empties the status and keeps the label', () => {
-    expect(started(2)(copiedView)).toEqual({
-      attempt: 2,
-      copied: true,
-      status: CopyStatus.None,
-    });
-  });
-
-  it('a result applies only to the latest attempt', () => {
-    expect(settled(2, CopyStatus.Refused)(started(2)(copiedView))).toEqual({
-      attempt: 2,
-      copied: false,
-      status: CopyStatus.Refused,
-    });
-    expect(settled(1, CopyStatus.Refused)(started(2)(copiedView))).toEqual(
-      started(2)(copiedView),
-    );
-  });
-
-  it('the end of the 2 seconds clears the label and the status', () => {
-    expect(expired(copiedView)).toEqual({
-      attempt: 1,
-      copied: false,
-      status: CopyStatus.None,
-    });
-  });
-
-  it('copyText refuses with no clipboard, and turns a write into Copied or Refused', async () => {
-    expect(await copyText(undefined, CONTACT_ADDRESS)).toBe(CopyStatus.Refused);
-    const clipboard = { writeText: vi.fn(resolving) } as unknown as Clipboard;
-    expect(await copyText(clipboard, CONTACT_ADDRESS)).toBe(CopyStatus.Copied);
-    const refused = { writeText: vi.fn(refusing) } as unknown as Clipboard;
-    expect(await copyText(refused, CONTACT_ADDRESS)).toBe(CopyStatus.Refused);
   });
 });

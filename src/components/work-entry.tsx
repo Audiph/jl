@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { CAPTURES } from '../content/captures';
 import type { Study, StudySlug } from '../content/studies';
 import { Glyph, WORK_ENTRY_VALUES, workMetaLine } from '../copy';
-import { EntranceForm, MotionClass } from '../motion/settings';
+import { EntranceElement, EntranceForm, MotionClass } from '../motion/settings';
 import { SectionId, studyRoute } from '../routes';
 import { DimensionLine } from './dimension-line';
-import { Entrance, EntranceElement } from './entrance';
+import { Entrance } from './entrance';
 import { HeadingLevel, SectionHeading } from './section-heading';
 
 export enum EntryPart {
