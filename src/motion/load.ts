@@ -1,4 +1,5 @@
 export type Gsap = typeof import('gsap').gsap;
+export type Timeline = ReturnType<Gsap['timeline']>;
 export type ScrollTriggerClass =
   typeof import('gsap/ScrollTrigger').ScrollTrigger;
 export type CustomEaseClass = typeof import('gsap/CustomEase').CustomEase;
