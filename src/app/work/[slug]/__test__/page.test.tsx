@@ -20,6 +20,8 @@ import {
   splitWords,
   studyParts,
   StudyText,
+  valueText,
+  WORK_ENTRY_VALUES,
 } from '../../../../copy';
 import { MotionProvider } from '../../../../motion/motion-provider';
 import {
@@ -106,12 +108,6 @@ const FACTS: Readonly<Record<StudySlug, ReadonlyArray<ReadonlyArray<string>>>> =
     ],
   };
 
-const LINE_VALUES: Readonly<Record<StudySlug, string>> = {
-  [StudySlug.Continue]: '40+ brands',
-  [StudySlug.MarysLandFarm]: 'Apr to Jun 2026',
-  [StudySlug.Ravel]: '3,410 tests',
-};
-
 const WORD_COUNTS: Readonly<Record<StudySlug, number>> = {
   [StudySlug.Continue]: 6,
   [StudySlug.MarysLandFarm]: 9,
@@ -165,7 +161,7 @@ describe('the title block (R-03)', () => {
       );
       expect(factsOf(title)).toEqual(FACTS[slug]);
       expect(title.querySelector(`.${IntroClass.Line}`)?.textContent).toBe(
-        LINE_VALUES[slug],
+        valueText(WORK_ENTRY_VALUES[slug]),
       );
       const images = title.querySelectorAll('img');
       expect(images).toHaveLength(1);
