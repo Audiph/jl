@@ -13,5 +13,18 @@ export const CaptureSlug = {
 } as const;
 export type CaptureSlug = (typeof CaptureSlug)[keyof typeof CaptureSlug];
 
-export const captureFileName = (slug: CaptureSlug): string =>
-  `${slug}${CAPTURE_EXTENSION}`;
+export const PORTRAIT_FOLDER = join('src', 'content');
+
+export const ImageName = { ...CaptureSlug, Portrait: 'portrait' } as const;
+export type ImageName = (typeof ImageName)[keyof typeof ImageName];
+
+export const captureFileName = (name: ImageName): string =>
+  `${name}${CAPTURE_EXTENSION}`;
+
+export const PORTRAIT_PATH = join(
+  PORTRAIT_FOLDER,
+  captureFileName(ImageName.Portrait),
+);
+
+export const folderOf = (name: ImageName): string =>
+  name === ImageName.Portrait ? PORTRAIT_FOLDER : CAPTURE_FOLDER;

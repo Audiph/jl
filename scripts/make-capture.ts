@@ -2,11 +2,11 @@ import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import {
-  CAPTURE_FOLDER,
   CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
   captureFileName,
-  CaptureSlug,
+  folderOf,
+  ImageName,
 } from './capture-limits.ts';
 import { formatCount } from '../src/format.ts';
 import { ExitCode } from './exit-code.ts';
@@ -17,7 +17,7 @@ const FIRST_SCRIPT_ARGUMENT = 2;
 
 const Argument = {
   Source: 0,
-  Slug: 1,
+  Name: 1,
   Left: 2,
   Top: 3,
   Size: 4,
@@ -27,15 +27,15 @@ const ARGUMENT_COUNT = Object.keys(Argument).length;
 
 export const CaptureError = {
   Usage:
-    'Usage: node scripts/make-capture.ts <source> <slug> <left> <top> <size>',
+    'Usage: node scripts/make-capture.ts <source> <name> <left> <top> <size>',
   NotWholeNumber: 'left, top and size must be whole numbers of pixels',
   OutsideSource: 'the square is not fully in the source',
   NoDimensions: 'sharp gives no width or height for the source',
 } as const;
 export type CaptureError = (typeof CaptureError)[keyof typeof CaptureError];
 
-export const unknownSlug = (slug: string): string =>
-  `${slug} is not a study slug: ${Object.values(CaptureSlug).join(', ')}`;
+export const unknownName = (name: string): string =>
+  `${name} is not a study slug or the portrait: ${Object.values(ImageName).join(', ')}`;
 
 export const squareTooSmall = (size: number): string =>
   `the square is ${size}px, less than ${CAPTURE_SIDE_PX}px`;
@@ -48,7 +48,7 @@ export const captureWritten = (path: string, bytes: number): string =>
 
 export interface CaptureRequest {
   readonly source: string;
-  readonly slug: CaptureSlug;
+  readonly name: ImageName;
   readonly left: number;
   readonly top: number;
   readonly size: number;
@@ -68,9 +68,9 @@ export interface WrittenCapture {
   readonly bytes: number;
 }
 
-const SLUGS: ReadonlyArray<string> = Object.values(CaptureSlug);
+const NAMES: ReadonlyArray<string> = Object.values(ImageName);
 
-const isSlug = (value: string): value is CaptureSlug => SLUGS.includes(value);
+const isName = (value: string): value is ImageName => NAMES.includes(value);
 
 const wholeNumber = (text: string | undefined): number | null =>
   text !== undefined && WHOLE_NUMBER.test(text) ? Number(text) : null;
@@ -79,17 +79,17 @@ export const readRequest = (
   args: ReadonlyArray<string>,
 ): CaptureRequest | CaptureProblem => {
   const source = args[Argument.Source];
-  const slug = args[Argument.Slug];
+  const name = args[Argument.Name];
   if (args.length !== ARGUMENT_COUNT || source === undefined)
     return { problem: CaptureError.Usage };
-  if (slug === undefined || !isSlug(slug))
-    return { problem: unknownSlug(String(slug)) };
+  if (name === undefined || !isName(name))
+    return { problem: unknownName(String(name)) };
   const left = wholeNumber(args[Argument.Left]);
   const top = wholeNumber(args[Argument.Top]);
   const size = wholeNumber(args[Argument.Size]);
   if (left === null || top === null || size === null)
     return { problem: CaptureError.NotWholeNumber };
-  return { source, slug, left, top, size };
+  return { source, name, left, top, size };
 };
 
 export const squareProblem = (
@@ -134,7 +134,7 @@ export const makeCapture = async (
   );
   if (problem !== null) return { problem };
   mkdirSync(folder, { recursive: true });
-  const path = join(folder, captureFileName(request.slug));
+  const path = join(folder, captureFileName(request.name));
   const temporary = `${path}${TEMPORARY_SUFFIX}`;
   const bytes = await writeSquare(request, temporary).catch(
     (error: unknown) => {
@@ -160,7 +160,7 @@ const main = async (): Promise<ExitCode> => {
     return ExitCode.Failure;
   }
   try {
-    const outcome = await makeCapture(request, CAPTURE_FOLDER);
+    const outcome = await makeCapture(request, folderOf(request.name));
     if ('problem' in outcome) {
       console.error(outcome.problem);
       return ExitCode.Failure;

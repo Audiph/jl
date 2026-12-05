@@ -8,6 +8,10 @@ import {
   CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
   CaptureSlug,
+  folderOf,
+  ImageName,
+  PORTRAIT_FOLDER,
+  PORTRAIT_PATH,
 } from '../capture-limits.ts';
 import { ExitCode } from '../exit-code.ts';
 import {
@@ -19,7 +23,7 @@ import {
   readRequest,
   squareProblem,
   squareTooSmall,
-  unknownSlug,
+  unknownName,
 } from '../make-capture.ts';
 import { filesIn, temporaryFolder } from './helpers/files.ts';
 import { noiseImage, plainImage } from './helpers/images.ts';
@@ -52,7 +56,7 @@ const requestOf = (
   square: Partial<CaptureRequest> = {},
 ): CaptureRequest => ({
   source,
-  slug: CaptureSlug.Ravel,
+  name: CaptureSlug.Ravel,
   left: 0,
   top: 0,
   size: CAPTURE_SIDE_PX,
@@ -222,7 +226,7 @@ describe('make-capture reads its arguments (work R-13)', () => {
       readRequest(['shot.png', 'marys-land-farm', '12', '0', '1024']),
     ).toEqual({
       source: 'shot.png',
-      slug: CaptureSlug.MarysLandFarm,
+      name: CaptureSlug.MarysLandFarm,
       left: 12,
       top: 0,
       size: 1024,
@@ -232,8 +236,9 @@ describe('make-capture reads its arguments (work R-13)', () => {
   it.each([
     [['shot.png', 'ravel', '0', '0'], CaptureError.Usage],
     [['shot.png', 'ravel', '0', '0', '960', 'extra'], CaptureError.Usage],
-    [['shot.png', 'nudgyt', '0', '0', '960'], unknownSlug('nudgyt')],
-    [['shot.png', 'Ravel', '0', '0', '960'], unknownSlug('Ravel')],
+    [['shot.png', 'nudgyt', '0', '0', '960'], unknownName('nudgyt')],
+    [['shot.png', 'Ravel', '0', '0', '960'], unknownName('Ravel')],
+    [['shot.png', 'Portrait', '0', '0', '960'], unknownName('Portrait')],
     [['shot.png', 'ravel', '-1', '0', '960'], CaptureError.NotWholeNumber],
     [['shot.png', 'ravel', '0', '1.5', '960'], CaptureError.NotWholeNumber],
     [['shot.png', 'ravel', '0', '0', 'big'], CaptureError.NotWholeNumber],
@@ -241,9 +246,9 @@ describe('make-capture reads its arguments (work R-13)', () => {
     expect(readRequest(args)).toEqual({ problem });
   });
 
-  it('names the three slugs when the slug is not one of them', () => {
-    expect(unknownSlug('nudgyt')).toBe(
-      'nudgyt is not a study slug: continue, marys-land-farm, ravel',
+  it('names the three slugs and the portrait when the name is not one of them', () => {
+    expect(unknownName('nudgyt')).toBe(
+      'nudgyt is not a study slug or the portrait: continue, marys-land-farm, ravel, portrait',
     );
   });
 
@@ -252,7 +257,7 @@ describe('make-capture reads its arguments (work R-13)', () => {
     const source = await plainSource(root);
     const run = runIn(root, [source, 'nudgyt', '0', '0', '960']);
     expect(run.status).toBe(ExitCode.Failure);
-    expect(run.stderr).toContain(unknownSlug('nudgyt'));
+    expect(run.stderr).toContain(unknownName('nudgyt'));
     expect(filesIn(root)).toEqual([source]);
   });
 
@@ -268,5 +273,83 @@ describe('make-capture reads its arguments (work R-13)', () => {
     expect(run.status).toBe(ExitCode.Failure);
     expect(run.stderr).toMatch(/missing\.png/);
     expect(filesIn(root)).toEqual([]);
+  });
+});
+
+describe('make-capture: the portrait (home-sections R-14)', () => {
+  it('reads portrait in the place of a slug', () => {
+    expect(readRequest(['face.webp', 'portrait', '0', '0', '960'])).toEqual({
+      source: 'face.webp',
+      name: ImageName.Portrait,
+      left: 0,
+      top: 0,
+      size: CAPTURE_SIDE_PX,
+    });
+  });
+
+  it('writes the portrait to src/content/portrait.webp, and each capture to src/content/captures', () => {
+    expect(PORTRAIT_PATH).toBe(join('src', 'content', 'portrait.webp'));
+    expect(
+      Object.values(ImageName).map((name) => [name, folderOf(name)]),
+    ).toEqual([
+      [CaptureSlug.Continue, CAPTURE_FOLDER],
+      [CaptureSlug.MarysLandFarm, CAPTURE_FOLDER],
+      [CaptureSlug.Ravel, CAPTURE_FOLDER],
+      [ImageName.Portrait, PORTRAIT_FOLDER],
+    ]);
+  });
+
+  it('runs from the command line into src/content/portrait.webp, a WebP of 960 by 960px with no metadata, and writes nothing in the folder of the captures', async () => {
+    const root = temporaryFolder(FOLDER_PREFIX);
+    const source = join(root, 'face.png');
+    await plainImage(SOURCE_WIDTH, SOURCE_HEIGHT)
+      .withExif({ IFD0: { Copyright: 'Jeff', Software: 'a phone' } })
+      .png()
+      .toFile(source);
+    const run = runIn(root, [source, 'portrait', '0', '0', '1000']);
+    expect(run.status).toBe(ExitCode.Success);
+    expect(run.stdout).toContain(PORTRAIT_PATH);
+    const path = join(root, PORTRAIT_PATH);
+    expect(filesIn(join(root, 'src'))).toEqual([path]);
+    const metadata = await sharp(path).metadata();
+    expect([
+      metadata.format,
+      metadata.width,
+      metadata.height,
+      metadata.exif,
+    ]).toEqual(['webp', CAPTURE_SIDE_PX, CAPTURE_SIDE_PX, undefined]);
+  });
+
+  it('a square out of the source stops with an error and writes no file', async () => {
+    const root = temporaryFolder(FOLDER_PREFIX);
+    const source = await plainSource(root);
+    const run = runIn(root, [
+      source,
+      'portrait',
+      String(SOURCE_WIDTH - CAPTURE_SIDE_PX + 1),
+      '0',
+      String(CAPTURE_SIDE_PX),
+    ]);
+    expect(run.status).toBe(ExitCode.Failure);
+    expect(run.stderr).toContain(CaptureError.OutsideSource);
+    expect(filesIn(root)).toEqual([source]);
+  });
+
+  it('an output over the limit stops with an error, writes no file, and leaves the earlier portrait as it was', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await noiseSource(folder);
+    const earlier = join(folder, 'portrait.webp');
+    writeFileSync(earlier, EARLIER_BYTES);
+    const outcome = await makeCapture(
+      requestOf(source, { name: ImageName.Portrait }),
+      folder,
+    );
+    expect(outcome).toEqual({
+      problem: expect.stringMatching(
+        /^the output is \d+ bytes, more than 150000$/,
+      ),
+    });
+    expect(filesIn(folder)).toEqual([source, earlier].toSorted());
+    expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
   });
 });
