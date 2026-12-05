@@ -102,6 +102,33 @@ export enum ContactText {
   CopyRefused = 'Select the address to copy it.',
 }
 
+export enum StudyText {
+  Problem = 'The problem',
+  Built = 'What I built',
+  Decision = 'The decision',
+  Result = 'The result',
+  Role = 'Role',
+  Client = 'Client',
+  Dates = 'Dates',
+  Stack = 'Stack',
+  Site = 'Site',
+  OwnProduct = 'My own product',
+  LiveStore = 'A live store',
+  NextStudy = 'Next study',
+}
+
+export enum CaptureAlt {
+  Continue = 'The home page of one Continue store',
+  MarysLandFarm = 'The home page of the Mary’s Land Farm booking site',
+  Ravel = 'ravel’s player message in a Discord channel, with its buttons',
+}
+
+export const CAPTURE_ALT: Readonly<Record<StudySlug, CaptureAlt>> = {
+  [StudySlug.Continue]: CaptureAlt.Continue,
+  [StudySlug.MarysLandFarm]: CaptureAlt.MarysLandFarm,
+  [StudySlug.Ravel]: CaptureAlt.Ravel,
+};
+
 export enum NotFoundText {
   Title = 'Page not found',
   Body = 'This address has no page.',

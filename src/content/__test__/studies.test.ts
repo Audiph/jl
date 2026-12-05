@@ -8,6 +8,7 @@ import {
   StudyKind,
   StudySlug,
   StudyUrl,
+  Technology,
 } from '../studies';
 
 const MARYS_LAND_FARM_INDEX = 1;
@@ -40,6 +41,7 @@ const STUDY_TABLE: ReadonlyArray<StudyRow> = [
     first: '2024-10',
     stack:
       'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
+    link: 'https://resurgence.thrudark.com/',
   },
   {
     slug: 'marys-land-farm',
@@ -47,7 +49,7 @@ const STUDY_TABLE: ReadonlyArray<StudyRow> = [
     client: 'Mary’s Land Farm',
     builtIn: 'Tempo',
     first: '2026-04',
-    stack: 'TypeScript, Next.js, React, shadcn/ui, Supabase',
+    stack: 'React, Supabase',
     link: 'https://it.maryslandfarm.com/',
   },
   {
@@ -106,12 +108,20 @@ describe('the three studies (R-06)', () => {
     ]);
   });
 
-  it('give the ravel study and the Continue study no link', () => {
+  it('give the ravel study no link (studies, the Continue store)', () => {
     expect(
       STUDIES.filter((study) => study.url === undefined).map(
         (study) => study.slug,
       ),
-    ).toEqual([StudySlug.Continue, StudySlug.Ravel]);
+    ).toEqual([StudySlug.Ravel]);
+  });
+
+  it('give the Continue study the store of its capture, and Mary’s Land Farm the React and Supabase of the live site (studies D10)', () => {
+    expect(STUDIES[0]?.url).toBe(StudyUrl.Continue);
+    expect(STUDIES[MARYS_LAND_FARM_INDEX]?.stack).toEqual([
+      Technology.React,
+      Technology.Supabase,
+    ]);
   });
 });
 

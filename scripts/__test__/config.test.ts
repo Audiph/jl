@@ -530,7 +530,7 @@ describe('one canonical address (I-02)', () => {
 });
 
 describe('one home for the numbers and the URLs of the content (content I-02)', () => {
-  it('names the seven values of the spec', () => {
+  it('names the eight values of the spec: the Continue store is the eighth (studies I-07)', () => {
     expect(ONE_HOME_VALUES).toEqual([
       '40+',
       '3410',
@@ -538,6 +538,7 @@ describe('one home for the numbers and the URLs of the content (content I-02)', 
       '99.14',
       'https://github.com/Audiph',
       'https://www.linkedin.com/in/marc-joseph-lagarde-198652172/',
+      'https://resurgence.thrudark.com/',
       'https://it.maryslandfarm.com/',
     ]);
   });
