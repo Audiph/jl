@@ -11,6 +11,7 @@ import {
   Country,
   Region,
   REGION_OF_COUNTRY,
+  SHORT_NAME_OF_COUNTRY,
   regionsAbroad,
   type Role,
   RoleLine,
@@ -214,6 +215,18 @@ describe('the region of each country (I-07)', () => {
       [Country.Bulgaria]: Region.Europe,
       [Country.Australia]: Region.Australia,
       [Country.Philippines]: Region.Philippines,
+    });
+  });
+});
+
+describe('the short name of each country (home-sections I-02)', () => {
+  it('names the UK and the US by their letters, and each other country without its article', () => {
+    expect(SHORT_NAME_OF_COUNTRY).toEqual({
+      [Country.UnitedKingdom]: 'UK',
+      [Country.UnitedStates]: 'US',
+      [Country.Bulgaria]: 'Bulgaria',
+      [Country.Australia]: 'Australia',
+      [Country.Philippines]: 'Philippines',
     });
   });
 });

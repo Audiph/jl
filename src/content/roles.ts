@@ -43,6 +43,14 @@ export enum Region {
   Philippines = 'the Philippines',
 }
 
+export enum CountryShortName {
+  UnitedKingdom = 'UK',
+  UnitedStates = 'US',
+  Bulgaria = 'Bulgaria',
+  Australia = 'Australia',
+  Philippines = 'Philippines',
+}
+
 export enum City {
   London = 'London',
 }
@@ -79,6 +87,16 @@ export const REGION_OF_COUNTRY: Readonly<Record<Country, Region>> = {
   [Country.Bulgaria]: Region.Europe,
   [Country.Australia]: Region.Australia,
   [Country.Philippines]: Region.Philippines,
+};
+
+export const SHORT_NAME_OF_COUNTRY: Readonly<
+  Record<Country, CountryShortName>
+> = {
+  [Country.UnitedKingdom]: CountryShortName.UnitedKingdom,
+  [Country.UnitedStates]: CountryShortName.UnitedStates,
+  [Country.Bulgaria]: CountryShortName.Bulgaria,
+  [Country.Australia]: CountryShortName.Australia,
+  [Country.Philippines]: CountryShortName.Philippines,
 };
 
 export const continueRoleLine = (brandLabel: string): string =>
