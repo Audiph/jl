@@ -19,6 +19,7 @@ import {
   TEMPO_ROLE,
 } from './content/roles';
 import { type Study, StudyKind, StudySlug } from './content/studies';
+import type { Paragraphs, StudyBody } from './content/study-bodies';
 
 export enum LinkLabel {
   Home = 'Jeff Lagarde',
@@ -116,6 +117,20 @@ export enum StudyText {
   LiveStore = 'A live store',
   NextStudy = 'Next study',
 }
+
+export interface StudyPart {
+  readonly heading: StudyText;
+  readonly paragraphs: Paragraphs;
+}
+
+export const studyParts = (body: StudyBody): ReadonlyArray<StudyPart> => [
+  { heading: StudyText.Problem, paragraphs: body.problem },
+  { heading: StudyText.Built, paragraphs: body.built },
+  ...(body.decision === undefined
+    ? []
+    : [{ heading: StudyText.Decision, paragraphs: body.decision }]),
+  { heading: StudyText.Result, paragraphs: body.result },
+];
 
 export enum CaptureAlt {
   Continue = 'The home page of one Continue store',
