@@ -9,6 +9,7 @@ export enum Route {
 
 export enum SectionId {
   Work = 'work',
+  Contact = 'contact',
 }
 
 export enum RoutePrefix {
