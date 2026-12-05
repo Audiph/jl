@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { studyParts } from '../../copy';
+import { countWords, studyParts } from '../../copy';
 import type { RavelMeasures } from '../measures';
-import { StudySlug } from '../studies';
+import { STUDIES, StudySlug } from '../studies';
 import {
   type Paragraphs,
   ravelResult,
@@ -13,6 +13,14 @@ import {
 
 const BODIES_FILE = join('src', 'content', 'study-bodies.ts');
 const DIGIT = /\d/g;
+const STYLESHEET = readFileSync(join('src', 'app', 'globals.css'), 'utf8');
+const WORDS_SAFELIST = /@source inline\("intro-words-\{1\.\.(\d+)\}"\);/;
+const STEP_SAFELIST = /@source inline\("intro-step-\{0\.\.(\d+)\}"\);/;
+const MOST_TITLE_WORDS = 23;
+const TITLE_OF_24_WORDS = Array.from(
+  { length: MOST_TITLE_WORDS + 1 },
+  (_word, index) => `word${index}`,
+).join(' ');
 
 type Accepts<Target, Candidate> = [Candidate] extends [Target] ? true : false;
 
@@ -180,5 +188,38 @@ describe('a number in a study body comes from measures.ts (I-03)', () => {
         ),
       ),
     ).toEqual(['4', '0']);
+  });
+});
+
+const mostWordsOf = (css: string): number =>
+  Math.min(
+    Number(WORDS_SAFELIST.exec(css)?.[1] ?? 0),
+    Number(STEP_SAFELIST.exec(css)?.[1] ?? -1) + 1,
+  );
+
+const titlesTooLong = (
+  titles: ReadonlyArray<string>,
+  css: string,
+): ReadonlyArray<string> =>
+  titles.filter((title) => countWords(title) > mostWordsOf(css));
+
+describe('each study title has a step class and a line class (I-06)', () => {
+  it('the safelists cover 23 words: intro-words-1 to 23, and intro-step-0 to 23', () => {
+    expect(mostWordsOf(STYLESHEET)).toBe(MOST_TITLE_WORDS);
+  });
+
+  it('each title of STUDIES has 23 words at most', () => {
+    expect(
+      titlesTooLong(
+        STUDIES.map((study) => study.title),
+        STYLESHEET,
+      ),
+    ).toEqual([]);
+  });
+
+  it('a title of 24 words fails the check', () => {
+    expect(titlesTooLong([TITLE_OF_24_WORDS], STYLESHEET)).toEqual([
+      TITLE_OF_24_WORDS,
+    ]);
   });
 });

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { countWords, HeroText } from '../../src/copy.ts';
 import { Curve, THEME_COLOR } from '../../src/theme.ts';
 import {
+  CAPTURE_SECONDS,
   GROUP_SECONDS,
   REDUCED_SECONDS,
   WORD_START_PERCENT,
@@ -974,5 +975,82 @@ describe('an action that takes focus shows at once, and does not replay on blur 
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(focusRuleProblems(changed)).toHaveLength(2);
+  });
+});
+
+const CAPTURE_KEYFRAMES =
+  /@keyframes intro-capture\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
+const REDUCED_GROUP =
+  /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.intro-play\s*:is\(([^)]*)\)/;
+const WORDS_SAFELIST = /@source inline\("intro-words-\{(\d+)\.\.(\d+)\}"\);/;
+const WORDS_RULE = /\[class\*='intro-words-'\]\s*\{([^}]*)\}/;
+
+const captureKeyframesOf = (text: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    Array.from(
+      (CAPTURE_KEYFRAMES.exec(text)?.[1] ?? '').matchAll(KEYFRAME_STEP),
+    ).map(([, step = '', value = '']) => [step, value.trim()]),
+  );
+
+const reducedGroupOf = (text: string): ReadonlyArray<string> =>
+  (REDUCED_GROUP.exec(text)?.[1] ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+
+describe('the values of the study intro (studies R-07)', () => {
+  it('the capture starts at 350ms and continues for 800ms, and the line starts at three quarters of the title', () => {
+    expect(introPropertiesOf(css)).toMatchObject({
+      '--intro-capture-delay': '350ms',
+      '--intro-capture-duration': '800ms',
+      '--intro-line-fraction': '0.75',
+    });
+  });
+
+  it('the capture of the study intro takes as long as the capture of a work entry', () => {
+    expect(
+      cssNumberOf(
+        introPropertiesOf(css)['--intro-capture-duration'],
+        Unit.Milliseconds,
+      ),
+    ).toBe(CAPTURE_SECONDS);
+  });
+
+  it('the keyframes of intro-capture go from inset(0 0 100% 0) to inset(0), with an end keyframe', () => {
+    expect(captureKeyframesOf(css)).toEqual({
+      from: 'inset(0 0 100% 0)',
+      to: 'inset(0)',
+    });
+  });
+
+  it('the capture is in the reduced-motion group, with the words, the actions and the line', () => {
+    expect(reducedGroupOf(css)).toEqual([
+      '.intro-word',
+      '.intro-actions',
+      '.intro-line',
+      '.intro-capture',
+    ]);
+  });
+
+  it('a copy with the capture out of the reduced-motion group fails the check', () => {
+    const changed = css.replace(', .intro-capture)', ')');
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(reducedGroupOf(changed)).not.toContain('.intro-capture');
+  });
+
+  it('the safelist makes intro-words-1 to intro-words-23, and the utility sets only the word count', () => {
+    expect(WORDS_SAFELIST.exec(css)?.slice(1)).toEqual(['1', '23']);
+    expect(css).toMatch(
+      /@utility intro-words-\* \{\s*--intro-word-count: --value\(integer\);\s*\}/,
+    );
+  });
+
+  it('one rule calculates the line delay from the word count and the values of :root, and holds no delay of its own', () => {
+    const body = WORDS_RULE.exec(css)?.[1] ?? '';
+    expect(body).toContain('var(--intro-word-count)');
+    expect(body).toContain('var(--intro-word-duration)');
+    expect(body).toContain('var(--intro-word-step)');
+    expect(body).toContain('var(--intro-line-fraction)');
+    expect(body).not.toMatch(/\d+m?s\b/);
   });
 });
