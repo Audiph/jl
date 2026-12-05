@@ -1,21 +1,16 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
-import { useIntro } from '../motion/intro-context';
+import type { ReactNode } from 'react';
+import { useIntroPlay } from '../motion/intro-context';
 import { IntroClass } from '../motion/settings';
+import { Route } from '../routes';
 
 interface HeroIntroProps {
   readonly children: ReactNode;
 }
 
 export const HeroIntro = ({ children }: HeroIntroProps) => {
-  const { played, markPlayed } = useIntro();
-  const [plays] = useState(!played);
-
-  useEffect(() => {
-    if (plays) markPlayed();
-  }, [plays, markPlayed]);
-
+  const plays = useIntroPlay(Route.Home);
   return (
     <section
       className={`-mt-header flex min-h-svh flex-col justify-center pt-header${plays ? ` ${IntroClass.Play}` : ''}`}
