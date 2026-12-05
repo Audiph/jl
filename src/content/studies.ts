@@ -47,6 +47,8 @@ export enum StudyUrl {
   MarysLandFarm = 'https://it.maryslandfarm.com/',
 }
 
+export const studyHost = (url: StudyUrl): string => new URL(url).host;
+
 export enum StudyKind {
   EmployerProduct = 'employer-product',
   EmployerClient = 'employer-client',
