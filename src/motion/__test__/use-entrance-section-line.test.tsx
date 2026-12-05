@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DimensionLine } from '../../components/dimension-line';
-import { Entrance, EntranceElement } from '../../components/entrance';
+import { Entrance } from '../../components/entrance';
 import { SectionHeading } from '../../components/section-heading';
 import type { LineCount } from '../../copy';
 import { formatCount } from '../../format';
@@ -9,6 +9,7 @@ import { type MotionModules, MotionContext } from '../motion-context';
 import {
   ClipPath,
   ENTRANCE_START,
+  EntranceElement,
   EntranceForm,
   GROUP_RISE_PX,
   GROUP_SECONDS,

@@ -40,6 +40,11 @@ export enum EntranceForm {
   WorkEntry = 'work-entry',
 }
 
+export enum EntranceElement {
+  Section = 'section',
+  ListItem = 'li',
+}
+
 export const ENTRANCE_ATTRIBUTE = 'data-entrance';
 export const COUNT_ATTRIBUTE = 'data-count';
 

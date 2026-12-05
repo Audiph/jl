@@ -1,11 +1,12 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Entrance, EntranceElement } from '../../components/entrance';
+import { Entrance } from '../../components/entrance';
 import { SectionHeading } from '../../components/section-heading';
 import { SectionId } from '../../routes';
 import { type MotionModules, MotionContext } from '../motion-context';
 import {
   ENTRANCE_START,
+  EntranceElement,
   EntranceForm,
   GROUP_RISE_PX,
   GROUP_SECONDS,
