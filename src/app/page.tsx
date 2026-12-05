@@ -55,25 +55,23 @@ const HomePage = () => (
         </div>
       </Container>
     </HeroIntro>
-    <div className="py-16 md:py-24">
-      <Entrance
-        form={EntranceForm.Section}
-        element={EntranceElement.Section}
-        id={SectionId.Work}
-      >
-        <Container>
-          <SectionHeading>{WorkText.Heading}</SectionHeading>
-          <div className={`mt-6 ${MotionClass.Group}`}>
-            <p className="max-w-prose text-body text-pretty">{WorkText.Body}</p>
-          </div>
-          <ol role="list" className="mt-12 flex flex-col gap-16">
-            {STUDIES.map((study) => (
-              <WorkEntry key={study.slug} study={study} />
-            ))}
-          </ol>
-        </Container>
-      </Entrance>
-    </div>
+    <Entrance
+      form={EntranceForm.Section}
+      element={EntranceElement.Section}
+      id={SectionId.Work}
+    >
+      <Container>
+        <SectionHeading>{WorkText.Heading}</SectionHeading>
+        <div className={`mt-6 ${MotionClass.Group}`}>
+          <p className="max-w-prose text-body text-pretty">{WorkText.Body}</p>
+        </div>
+        <ol role="list" className="mt-12 flex flex-col gap-16">
+          {STUDIES.map((study) => (
+            <WorkEntry key={study.slug} study={study} />
+          ))}
+        </ol>
+      </Container>
+    </Entrance>
   </>
 );
 
