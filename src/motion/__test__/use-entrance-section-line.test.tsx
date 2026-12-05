@@ -27,11 +27,13 @@ import { sectionLineStart } from '../use-entrance';
 import {
   asModules,
   contextsOf,
+  countCallOf,
+  documentParts,
   EASE_OUT_EXPO,
   EASE_STANDARD,
   type EntranceTestState,
-  type FakeCore,
   fakeCore,
+  placeAt,
   timelinesOf,
   triggerOf,
   VIEWPORT_HEIGHT,
@@ -44,12 +46,6 @@ const PART_WAY = 4.4;
 const ONE_WORD_LINE_START = 0.48;
 const THREE_WORD_LINE_START = 0.552;
 const PRECISION = 10;
-
-interface CountVars {
-  readonly value: number;
-  readonly duration: number;
-  readonly onUpdate: () => void;
-}
 
 interface SectionProps {
   readonly motion: MotionModules | null;
@@ -71,20 +67,7 @@ const SectionWithLine = ({ motion }: SectionProps) => (
   </MotionContext>
 );
 
-const placeAt = (top: number) =>
-  vi
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockReturnValue({ top, width: NUMBER_WIDTH } as DOMRect);
-
-const partsOf = (part: MotionClass): ReadonlyArray<Element> =>
-  Array.from(document.getElementsByClassName(part));
-
-const numberOf = (): Element | undefined => partsOf(MotionClass.Count)[0];
-
-const countCallOf = (core: FakeCore) =>
-  timelinesOf(core)[0]?.to.mock.calls.find(
-    ([target]) => !Array.isArray(target),
-  );
+const numberOf = (): Element | undefined => documentParts(MotionClass.Count)[0];
 
 describe('the section form with a dimension line (home-sections R-06, R-12)', () => {
   const state: EntranceTestState = {
@@ -111,7 +94,7 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('a section on the screen when GSAP is ready gets no start state and no trigger, and its count stays at 8', () => {
-    placeAt(0);
+    placeAt(0, NUMBER_WIDTH);
     render(<SectionWithLine motion={asModules(state.core)} />);
     expect(state.core.gsap.set).not.toHaveBeenCalled();
     expect(state.core.ScrollTrigger.create).not.toHaveBeenCalled();
@@ -119,12 +102,12 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('a section fully below the screen hides its words, its group, its line, and starts its count at 0 with the width of 8', () => {
-    placeAt(VIEWPORT_HEIGHT);
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     render(<SectionWithLine motion={asModules(state.core)} />);
     expect(state.core.gsap.set.mock.calls).toEqual([
-      [partsOf(MotionClass.Word), { yPercent: WORD_START_PERCENT }],
-      [partsOf(MotionClass.Group), { opacity: 0, y: GROUP_RISE_PX }],
-      [partsOf(MotionClass.Line), { clipPath: ClipPath.HiddenFromEnd }],
+      [documentParts(MotionClass.Word), { yPercent: WORD_START_PERCENT }],
+      [documentParts(MotionClass.Group), { opacity: 0, y: GROUP_RISE_PX }],
+      [documentParts(MotionClass.Line), { clipPath: ClipPath.HiddenFromEnd }],
       [numberOf(), { minWidth: NUMBER_WIDTH }],
     ]);
     expect(numberOf()?.textContent).toBe('0');
@@ -135,7 +118,7 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('reads the width of the count before it writes any start state', () => {
-    const measure = placeAt(VIEWPORT_HEIGHT);
+    const measure = placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     render(<SectionWithLine motion={asModules(state.core)} />);
     expect(Math.max(...measure.mock.invocationCallOrder)).toBeLessThan(
       Math.min(...state.core.gsap.set.mock.invocationCallOrder),
@@ -143,7 +126,7 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('plays the words, the group, then the line and the count from 480ms for 500ms', () => {
-    placeAt(VIEWPORT_HEIGHT);
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     render(<SectionWithLine motion={asModules(state.core)} />);
     triggerOf(state.core).onEnter();
     const [timeline] = timelinesOf(state.core);
@@ -152,17 +135,17 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
     });
     expect(timeline?.to.mock.calls).toEqual([
       [
-        partsOf(MotionClass.Word),
+        documentParts(MotionClass.Word),
         { yPercent: 0, duration: WORD_SECONDS, stagger: WORD_STEP_SECONDS },
         0,
       ],
       [
-        partsOf(MotionClass.Group),
+        documentParts(MotionClass.Group),
         { opacity: 1, y: 0, duration: GROUP_SECONDS },
         GROUP_START_SECONDS,
       ],
       [
-        partsOf(MotionClass.Line),
+        documentParts(MotionClass.Line),
         { clipPath: ClipPath.Shown, duration: LINE_SECONDS },
         sectionLineStart(1),
       ],
@@ -177,13 +160,10 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('counts in whole numbers and ends at 8', () => {
-    placeAt(VIEWPORT_HEIGHT);
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     render(<SectionWithLine motion={asModules(state.core)} />);
     triggerOf(state.core).onEnter();
-    const [progress, vars] = countCallOf(state.core) as [
-      { value: number },
-      CountVars,
-    ];
+    const [progress, vars] = countCallOf(state.core);
     Object.assign(progress, { value: PART_WAY });
     vars.onUpdate();
     expect(numberOf()?.textContent).toBe('4');
@@ -193,23 +173,26 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('with reduced motion at onEnter, shows 8 at once and fades the words, the group and the line in together in 300ms on the built-in ease', () => {
-    placeAt(VIEWPORT_HEIGHT);
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     render(<SectionWithLine motion={asModules(state.core)} />);
     state.queries.answerAs(MediaQuery.ReducedMotion, true);
     triggerOf(state.core).onEnter();
     const [timeline] = timelinesOf(state.core);
     expect(numberOf()?.textContent).toBe('8');
     expect(timeline?.set.mock.calls).toEqual([
-      [partsOf(MotionClass.Word), { yPercent: 0, opacity: 0 }],
-      [partsOf(MotionClass.Group), { y: 0 }],
-      [partsOf(MotionClass.Line), { clipPath: ClipPath.Shown, opacity: 0 }],
+      [documentParts(MotionClass.Word), { yPercent: 0, opacity: 0 }],
+      [documentParts(MotionClass.Group), { y: 0 }],
+      [
+        documentParts(MotionClass.Line),
+        { clipPath: ClipPath.Shown, opacity: 0 },
+      ],
     ]);
     expect(timeline?.to.mock.calls).toEqual([
       [
         [
-          ...partsOf(MotionClass.Word),
-          ...partsOf(MotionClass.Group),
-          ...partsOf(MotionClass.Line),
+          ...documentParts(MotionClass.Word),
+          ...documentParts(MotionClass.Group),
+          ...documentParts(MotionClass.Line),
         ],
         { opacity: 1, duration: REDUCED_SECONDS, ease: EASE_STANDARD },
         0,
@@ -218,7 +201,7 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
   });
 
   it('an unmount before the play reverts the context and puts the count back at 8', () => {
-    placeAt(VIEWPORT_HEIGHT);
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     const { unmount } = render(
       <SectionWithLine motion={asModules(state.core)} />,
     );
@@ -227,6 +210,35 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
     unmount();
     expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
     expect(number?.textContent).toBe('8');
+  });
+});
+
+describe('a count with no line around it (home-sections R-06)', () => {
+  beforeEach(() => {
+    fakeMediaQueries({
+      [MediaQuery.Smoother]: false,
+      [MediaQuery.ReducedMotion]: false,
+    });
+    vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is not hidden, so it keeps its end value, because only a line plays a count', () => {
+    const core = fakeCore();
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
+    render(
+      <MotionContext value={asModules(core)}>
+        <Entrance form={EntranceForm.Section} element={EntranceElement.Section}>
+          <SectionHeading>Experience</SectionHeading>
+          <DimensionLine value={ROLE_COUNT} />
+        </Entrance>
+      </MotionContext>,
+    );
+    expect(numberOf()?.textContent).toBe('8');
+    expect(core.gsap.set).toHaveBeenCalledTimes(2);
   });
 });
 

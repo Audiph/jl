@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { Button } from '../components/button';
+import { CAPTURE_FRAME } from '../components/capture-frame';
 import { Container } from '../components/container';
 import { CopyAddress } from '../components/copy-address';
 import { DimensionLine } from '../components/dimension-line';
@@ -94,7 +95,7 @@ const HomePage = () => (
         <div
           className={`mt-12 grid gap-8 md:grid-cols-2 md:items-start md:gap-12 ${MotionClass.Group}`}
         >
-          <div className="relative aspect-square w-full max-w-120 overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:outline-1 after:-outline-offset-1 after:outline-image-edge">
+          <div className={CAPTURE_FRAME}>
             <Image
               src={portrait.src}
               width={portrait.width}
@@ -125,21 +126,21 @@ const HomePage = () => (
           <ol role="list" className="mt-12 flex flex-col gap-10">
             {ROLES.map((role) => (
               <li
-                key={`${role.company}-${role.start.year}`}
-                className="grid gap-2 md:grid-cols-3 md:gap-12"
+                key={`${role.company}-${role.start.year}-${role.start.month}`}
+                className="grid gap-y-1 md:grid-cols-2 md:items-baseline md:gap-x-12"
               >
-                <p className="font-mono text-label text-muted-foreground uppercase tabular-nums md:pt-1.5">
+                <h3 className="text-heading text-balance md:col-start-2">
+                  {role.title}
+                </h3>
+                <p className="text-body text-muted-foreground md:col-start-2">
+                  {roleWhere(role, PROFILE.country)}
+                </p>
+                <p className="font-mono text-label text-muted-foreground uppercase tabular-nums md:col-start-1 md:row-start-1">
                   {roleMonths(role)}
                 </p>
-                <div className="md:col-span-2">
-                  <h3 className="text-heading text-balance">{role.title}</h3>
-                  <p className="mt-1 text-body text-muted-foreground">
-                    {roleWhere(role, PROFILE.country)}
-                  </p>
-                  <p className="mt-2 max-w-prose text-body text-pretty">
-                    {role.line}
-                  </p>
-                </div>
+                <p className="mt-1 max-w-prose text-body text-pretty md:col-start-2">
+                  {role.line}
+                </p>
               </li>
             ))}
           </ol>
@@ -161,7 +162,7 @@ const HomePage = () => (
             {ContactText.Body}
           </p>
           <div className="mt-10 flex flex-wrap items-baseline gap-x-6 gap-y-4">
-            <p className="text-heading break-all">
+            <p className="text-heading wrap-anywhere">
               <TextLink href={CONTACT_MAILTO}>{CONTACT_ADDRESS}</TextLink>
             </p>
             <CopyAddress

@@ -117,7 +117,8 @@ const sectionForm = (
       const widths = widthsOf(counts);
       motion.gsap.set(words, { yPercent: WORD_START_PERCENT });
       motion.gsap.set(group, { opacity: HIDDEN, y: GROUP_RISE_PX });
-      if (hasLine) motion.gsap.set(line, { clipPath: ClipPath.HiddenFromEnd });
+      if (!hasLine) return;
+      motion.gsap.set(line, { clipPath: ClipPath.HiddenFromEnd });
       hideCounts(motion, counts, widths);
     },
     play: (reduced) => {

@@ -30,11 +30,13 @@ import {
 import {
   asModules,
   contextsOf,
+  countCallOf,
   EASE_OUT_EXPO,
   EASE_STANDARD,
   type EntranceTestState,
-  type FakeCore,
   fakeCore,
+  partsIn,
+  placeAt,
   timelinesOf,
   triggerOf,
   VIEWPORT_HEIGHT,
@@ -45,16 +47,6 @@ const NUMBER_WIDTH = 37;
 const COUNT: LineCount = { count: 2_048, after: ' tests' };
 const PART_WAY = 1_234.6;
 const ENTRY_TITLE = 'A bot that stays up';
-
-interface CountVars {
-  readonly value: number;
-  readonly duration: number;
-  readonly onUpdate: () => void;
-}
-
-interface CountProgress {
-  readonly value: number;
-}
 
 interface EntryPartsProps {
   readonly value?: EntryValue;
@@ -103,18 +95,7 @@ const SectionWithEntry = ({ motion }: EntryProps) => (
   </MotionContext>
 );
 
-const placeAt = (top: number) =>
-  vi
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockReturnValue({ top, width: NUMBER_WIDTH } as DOMRect);
-
 const entryOf = (): HTMLElement => document.querySelector('li') as HTMLElement;
-
-const partsIn = (
-  root: Element | null,
-  part: MotionClass,
-): ReadonlyArray<Element> =>
-  Array.from(root?.getElementsByClassName(part) ?? []);
 
 const entryParts = (part: MotionClass): ReadonlyArray<Element> =>
   partsIn(entryOf(), part);
@@ -123,17 +104,12 @@ const numberOf = (): Element | undefined => entryParts(MotionClass.Count)[0];
 
 const numberTextWhenMeasured = () => {
   const seen = vi.fn();
-  placeAt(VIEWPORT_HEIGHT).mockImplementation(() => {
+  placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH).mockImplementation(() => {
     seen(numberOf()?.textContent);
     return { top: VIEWPORT_HEIGHT, width: NUMBER_WIDTH } as DOMRect;
   });
   return seen;
 };
-
-const countCallOf = (core: FakeCore) =>
-  timelinesOf(core)[0]?.to.mock.calls.find(
-    ([target]) => !Array.isArray(target),
-  );
 
 describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => {
   const state: EntranceTestState = {
@@ -163,7 +139,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     it.each([-200, 0, VIEWPORT_HEIGHT - 1])(
       'an entry at top %ipx gets no start state and no trigger, and its value stays at its end',
       (top) => {
-        placeAt(top);
+        placeAt(top, NUMBER_WIDTH);
         render(<Entry motion={asModules(state.core)} />);
         expect(state.core.gsap.context).not.toHaveBeenCalled();
         expect(state.core.gsap.set).not.toHaveBeenCalled();
@@ -173,7 +149,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     );
 
     it('nothing moves when GSAP does not load (R-11)', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={null} />);
       expect(state.core.gsap.context).not.toHaveBeenCalled();
       expect(numberOf()?.textContent).toBe(formatCount(COUNT.count));
@@ -182,7 +158,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
 
   describe('an entry fully below the screen (R-08)', () => {
     it('gets the start state of its five parts, in one context scoped to the entry', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} />);
       expect(state.core.gsap.context.mock.calls[0]?.[1]).toBe(entryOf());
       expect(state.core.gsap.set.mock.calls).toEqual([
@@ -208,7 +184,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     });
 
     it('reads every width before it writes any start state, so the start state forces no layout between writes', () => {
-      const measure = placeAt(VIEWPORT_HEIGHT);
+      const measure = placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} />);
       expect(Math.max(...measure.mock.invocationCallOrder)).toBeLessThan(
         Math.min(...state.core.gsap.set.mock.invocationCallOrder),
@@ -216,7 +192,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     });
 
     it('gets one trigger at 85% of the screen, that plays once', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} />);
       expect(state.core.ScrollTrigger.create).toHaveBeenCalledTimes(1);
       expect(triggerOf(state.core)).toMatchObject({
@@ -228,7 +204,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     });
 
     it('its trigger makes the five tweens at the times of the work entry table', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} />);
       triggerOf(state.core).onEnter();
       const [timeline] = timelinesOf(state.core);
@@ -293,13 +269,10 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     });
 
     it('each step of the count writes the nearest integer in formatCount, and the last step the value (R-09)', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} />);
       triggerOf(state.core).onEnter();
-      const [progress, vars] = countCallOf(state.core) as [
-        CountProgress,
-        CountVars,
-      ];
+      const [progress, vars] = countCallOf(state.core);
       Object.assign(progress, { value: PART_WAY });
       vars.onUpdate();
       expect(numberOf()?.textContent).toBe('1,235');
@@ -309,7 +282,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     });
 
     it('a value with no number counts nothing, and makes four tweens', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} value="Apr to Jun 2026" />);
       expect(state.core.gsap.set).toHaveBeenCalledTimes(4);
       triggerOf(state.core).onEnter();
@@ -320,7 +293,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
 
   describe('reduced motion at onEnter (R-10)', () => {
     it('sets each part at its end at opacity 0, the number at its end, and fades all parts in together in 300ms on the built-in ease', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       render(<Entry motion={asModules(state.core)} />);
       state.queries.answerAs(MediaQuery.ReducedMotion, true);
       triggerOf(state.core).onEnter();
@@ -349,7 +322,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
 
   describe('cleanup', () => {
     it('an unmount before the play reverts the context and puts the number back at its end', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       const { unmount } = render(<Entry motion={asModules(state.core)} />);
       const number = numberOf();
       expect(number?.textContent).toBe('0');
@@ -359,14 +332,11 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
     });
 
     it('a cleanup during the count puts the number at its end, not where the count stopped', () => {
-      placeAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       const modules = asModules(state.core, true);
       const { rerender } = render(<Entry motion={modules} />);
       triggerOf(state.core).onEnter();
-      const [progress, vars] = countCallOf(state.core) as [
-        CountProgress,
-        CountVars,
-      ];
+      const [progress, vars] = countCallOf(state.core);
       Object.assign(progress, { value: PART_WAY });
       vars.onUpdate();
       expect(numberOf()?.textContent).toBe('1,235');
@@ -404,7 +374,7 @@ describe('each part moves only with the entrance of its own container (work R-12
 
   it('the section gets only its heading words and its group, and the entry gets only its own parts', () => {
     const core = fakeCore();
-    placeAt(VIEWPORT_HEIGHT);
+    placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
     render(<SectionWithEntry motion={asModules(core)} />);
     const section = document.getElementById(SectionId.Work);
     const heading = section?.querySelector('h2') ?? null;

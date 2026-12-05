@@ -21,10 +21,12 @@ import {
 import {
   asModules,
   contextsOf,
+  documentParts,
   EASE_OUT_EXPO,
   EASE_STANDARD,
   type EntranceTestState,
   fakeCore,
+  placeAt,
   timelinesOf,
   triggerOf,
   VIEWPORT_HEIGHT,
@@ -49,14 +51,6 @@ const Section = ({ motion }: SectionProps) => (
     </Entrance>
   </MotionContext>
 );
-
-const sectionAt = (top: number) =>
-  vi
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockReturnValue({ top } as DOMRect);
-
-const partsOf = (part: MotionClass): ReadonlyArray<Element> =>
-  Array.from(document.getElementsByClassName(part));
 
 const noMovement = (vars: Readonly<Record<string, unknown>>): boolean =>
   !('y' in vars) && !('yPercent' in vars && vars.yPercent !== 0);
@@ -89,7 +83,7 @@ describe('useEntrance (motion-foundation)', () => {
     it.each([-200, 0, VIEWPORT_HEIGHT - 1])(
       'a section at top %ipx gets no start state and no trigger',
       (top) => {
-        sectionAt(top);
+        placeAt(top);
         render(<Section motion={asModules(state.core)} />);
         expect(state.core.gsap.context).not.toHaveBeenCalled();
         expect(state.core.gsap.set).not.toHaveBeenCalled();
@@ -98,7 +92,7 @@ describe('useEntrance (motion-foundation)', () => {
     );
 
     it('nothing happens before GSAP is ready, or when it never loads (R-13)', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       render(<Section motion={null} />);
       expect(state.core.gsap.context).not.toHaveBeenCalled();
     });
@@ -106,14 +100,14 @@ describe('useEntrance (motion-foundation)', () => {
 
   describe('a section fully below the screen (R-03, I-03)', () => {
     it('gets its start state and one trigger, in one context scoped to the section', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       render(<Section motion={asModules(state.core)} />);
       const section = document.getElementById(SectionId.Work);
       expect(state.core.gsap.context).toHaveBeenCalledTimes(1);
       expect(state.core.gsap.context.mock.calls[0]?.[1]).toBe(section);
       expect(state.core.gsap.set.mock.calls).toEqual([
-        [partsOf(MotionClass.Word), { yPercent: WORD_START_PERCENT }],
-        [partsOf(MotionClass.Group), { opacity: 0, y: GROUP_RISE_PX }],
+        [documentParts(MotionClass.Word), { yPercent: WORD_START_PERCENT }],
+        [documentParts(MotionClass.Group), { opacity: 0, y: GROUP_RISE_PX }],
       ]);
       expect(state.core.ScrollTrigger.create).toHaveBeenCalledTimes(1);
       expect(triggerOf(state.core)).toMatchObject({
@@ -128,7 +122,7 @@ describe('useEntrance (motion-foundation)', () => {
     });
 
     it('its trigger plays the full form: the words rise from their masks, then the group rises with opacity', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       render(<Section motion={asModules(state.core)} />);
       triggerOf(state.core).onEnter();
       const [timeline] = timelinesOf(state.core);
@@ -138,7 +132,7 @@ describe('useEntrance (motion-foundation)', () => {
       expect(timeline?.set).not.toHaveBeenCalled();
       expect(timeline?.to.mock.calls).toEqual([
         [
-          partsOf(MotionClass.Word),
+          documentParts(MotionClass.Word),
           {
             yPercent: 0,
             duration: WORD_SECONDS,
@@ -147,7 +141,7 @@ describe('useEntrance (motion-foundation)', () => {
           0,
         ],
         [
-          partsOf(MotionClass.Group),
+          documentParts(MotionClass.Group),
           { opacity: 1, y: 0, duration: GROUP_SECONDS },
           GROUP_START_SECONDS,
         ],
@@ -155,7 +149,7 @@ describe('useEntrance (motion-foundation)', () => {
     });
 
     it('a section with no line gets no line tween, no count tween and no start state for either (home-sections R-06)', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       render(<Section motion={asModules(state.core)} />);
       triggerOf(state.core).onEnter();
       const targets = [
@@ -163,10 +157,10 @@ describe('useEntrance (motion-foundation)', () => {
         ...(timelinesOf(state.core)[0]?.to.mock.calls ?? []),
       ].map(([target]) => target);
       expect(targets).toEqual([
-        partsOf(MotionClass.Word),
-        partsOf(MotionClass.Group),
-        partsOf(MotionClass.Word),
-        partsOf(MotionClass.Group),
+        documentParts(MotionClass.Word),
+        documentParts(MotionClass.Group),
+        documentParts(MotionClass.Word),
+        documentParts(MotionClass.Group),
       ]);
     });
 
@@ -184,13 +178,16 @@ describe('useEntrance (motion-foundation)', () => {
   describe('reduced motion (R-06, R-14)', () => {
     it('with reduced motion when the trigger fires, plays one opacity change of 300ms on the built-in ease for the heading and the group, with no movement (hero R-04)', () => {
       state.queries.answerAs(MediaQuery.ReducedMotion, true);
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       render(<Section motion={asModules(state.core)} />);
       triggerOf(state.core).onEnter();
       const [timeline] = timelinesOf(state.core);
       expect(timeline?.to.mock.calls).toEqual([
         [
-          [...partsOf(MotionClass.Word), ...partsOf(MotionClass.Group)],
+          [
+            ...documentParts(MotionClass.Word),
+            ...documentParts(MotionClass.Group),
+          ],
           { opacity: 1, duration: REDUCED_SECONDS, ease: EASE_STANDARD },
           0,
         ],
@@ -199,14 +196,14 @@ describe('useEntrance (motion-foundation)', () => {
         timeline?.to.mock.calls.every(([, vars]) => noMovement(vars)),
       ).toBe(true);
       expect(timeline?.set.mock.calls).toEqual([
-        [partsOf(MotionClass.Word), { yPercent: 0, opacity: 0 }],
-        [partsOf(MotionClass.Group), { y: 0 }],
+        [documentParts(MotionClass.Word), { yPercent: 0, opacity: 0 }],
+        [documentParts(MotionClass.Group), { y: 0 }],
       ]);
       expect(REDUCED_SECONDS).toBe(0.3);
     });
 
     it('reduced motion set after the trigger is made gives the reduced form', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       render(<Section motion={asModules(state.core)} />);
       state.queries.answerAs(MediaQuery.ReducedMotion, true);
       triggerOf(state.core).onEnter();
@@ -220,7 +217,7 @@ describe('useEntrance (motion-foundation)', () => {
     });
 
     it('when the smoother stops before the play, the trigger is made again on the native scroll (Jeff, option (a))', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       const modules = asModules(state.core, true);
       const { rerender } = render(<Section motion={modules} />);
       rerender(<Section motion={{ ...modules, smoothing: false }} />);
@@ -234,7 +231,7 @@ describe('useEntrance (motion-foundation)', () => {
     });
 
     it('when the smoother stops and the section is partly on the screen, it shows its final state', () => {
-      const position = sectionAt(VIEWPORT_HEIGHT);
+      const position = placeAt(VIEWPORT_HEIGHT);
       const modules = asModules(state.core, true);
       const { rerender } = render(<Section motion={modules} />);
       position.mockReturnValue({ top: VIEWPORT_HEIGHT - 100 } as DOMRect);
@@ -247,7 +244,7 @@ describe('useEntrance (motion-foundation)', () => {
 
   describe('one play for each view (R-05)', () => {
     it('after the play, a new context value makes no new trigger and no start state', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       const modules = asModules(state.core, true);
       const { rerender } = render(<Section motion={modules} />);
       triggerOf(state.core).onEnter();
@@ -260,7 +257,7 @@ describe('useEntrance (motion-foundation)', () => {
 
   describe('cleanup (I-05)', () => {
     it('an unmount reverts the context of the section', () => {
-      sectionAt(VIEWPORT_HEIGHT);
+      placeAt(VIEWPORT_HEIGHT);
       const { unmount } = render(<Section motion={asModules(state.core)} />);
       unmount();
       expect(contextsOf(state.core).map((context) => context.revert)).toEqual([
