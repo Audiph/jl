@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { testingLine } from '../../copy';
+import { formatPercentRoundedDown } from '../../format';
 import {
   CONTINUE_BRAND_COUNT,
   CONTINUE_BRAND_LABEL,
@@ -28,5 +30,27 @@ describe("ravel's numbers (R-07)", () => {
       implementedSpecs: 18,
       countedOn: { year: 2026, month: 12, day: 3 },
     });
+  });
+});
+
+describe("line 2 of How I work, from ravel's numbers (home-sections R-02)", () => {
+  it('reads 3,410 tests and 99% line coverage', () => {
+    expect(testingLine(RAVEL_MEASURES)).toBe(
+      'I test what I ship. ravel has 3,410 tests and 99% line coverage.',
+    );
+  });
+
+  it('rounds 99.14 down to 99%', () => {
+    expect(formatPercentRoundedDown(99.14)).toBe('99%');
+  });
+
+  it('follows the measures it is given', () => {
+    expect(
+      testingLine({
+        ...RAVEL_MEASURES,
+        tests: 12_000,
+        lineCoveragePercent: 97.9,
+      }),
+    ).toBe('I test what I ship. ravel has 12,000 tests and 97% line coverage.');
   });
 });

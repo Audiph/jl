@@ -3,10 +3,21 @@ import {
   CONTINUE_BRAND_COUNT,
   CONTINUE_BRAND_SUFFIX,
   RAVEL_MEASURES,
+  type RavelMeasures,
 } from './content/measures';
 import type { Profile } from './content/profile';
-import { BRITISH_ENGLISH, formatCount } from './format';
-import { type Region, type Role, TEMPO_ROLE } from './content/roles';
+import {
+  BRITISH_ENGLISH,
+  formatCount,
+  formatPercentRoundedDown,
+} from './format';
+import {
+  type Country,
+  type Region,
+  type Role,
+  SHORT_NAME_OF_COUNTRY,
+  TEMPO_ROLE,
+} from './content/roles';
 import { type Study, StudyKind, StudySlug } from './content/studies';
 
 export enum LinkLabel {
@@ -18,6 +29,8 @@ export enum LinkLabel {
   ReadResume = 'Read the résumé',
   GoHome = 'Go to the home page',
   SkipToContent = 'Skip to content',
+  GitHub = 'GitHub',
+  LinkedIn = 'LinkedIn',
 }
 
 export enum HeroText {
@@ -61,6 +74,32 @@ export const heroBody = (
 export enum WorkText {
   Heading = 'Work',
   Body = 'Three projects I can talk about in public. Most client work stays under contract, and the rest is in the résumé.',
+}
+
+export enum HowIWorkText {
+  Heading = 'How I work',
+  Spec = 'I write the spec before the code. Every feature of ravel has one, with the checks that say it’s done.',
+  Hours = 'My hours are flexible. I set them to overlap with your team’s day.',
+  ClaudeCode = 'I use Claude Code every day, under written conventions and a review step it can’t skip.',
+}
+
+export const testingLine = (measures: RavelMeasures): string =>
+  `I test what I ship. ravel has ${formatCount(measures.tests)} tests and ${formatPercentRoundedDown(measures.lineCoveragePercent)} line coverage.`;
+
+export enum ExperienceText {
+  Heading = 'Experience',
+  Note = 'Some of these were part-time contracts that ran in parallel.',
+  Roles = 'roles',
+  Remote = 'remote',
+  FullResume = 'Full résumé',
+}
+
+export enum ContactText {
+  Heading = LinkLabel.WriteToMe,
+  Body = 'I’m open to contracts and full-time remote roles. Tell me what you’re building and where it hurts.',
+  CopyAddress = 'Copy address',
+  Copied = 'Copied',
+  CopyRefused = 'Select the address to copy it.',
 }
 
 export enum NotFoundText {
@@ -149,6 +188,21 @@ export const roleMonths = (role: Role): string => {
         `${monthName(role.end)} ${role.end.year}`,
       );
 };
+
+export const roleLocation = (role: Role, home: Country): string => {
+  const place = role.city ?? SHORT_NAME_OF_COUNTRY[role.country];
+  return role.country === home
+    ? place
+    : [place, ExperienceText.Remote].join(LIST_SEPARATOR);
+};
+
+export const roleWhere = (role: Role, home: Country): string =>
+  [role.company, roleLocation(role, home)].join(LIST_SEPARATOR);
+
+export const rolesCount = (roles: ReadonlyArray<Role>): LineCount => ({
+  count: roles.length,
+  after: ` ${ExperienceText.Roles}`,
+});
 
 const metaParts = (study: Study): ReadonlyArray<string> => {
   if (study.kind === StudyKind.OwnProduct)

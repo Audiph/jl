@@ -3,17 +3,25 @@ import { PROFILE } from '../content/profile';
 import { HERO_BODY } from './helpers/hero';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
 import {
+  City,
   CONTINUE_ROLE,
   Country,
   Region,
   type Role,
+  ROLES,
   TEMPO_ROLE,
 } from '../content/roles';
 import { type Study, STUDIES, StudyKind, StudySlug } from '../content/studies';
-import { formatCount } from '../format';
+import { formatCount, formatPercentRoundedDown } from '../format';
 import { studyRoute } from '../routes';
 import {
+  ContactText,
   countText,
+  ExperienceText,
+  HowIWorkText,
+  roleLocation,
+  rolesCount,
+  roleWhere,
   countWords,
   FooterText,
   heroBody,
@@ -257,5 +265,122 @@ describe('the route of a study (work R-02)', () => {
       '/work/marys-land-farm',
       '/work/ravel',
     ]);
+  });
+});
+
+const ROLE_LOCATIONS: ReadonlyArray<string> = [
+  'London, remote',
+  'US, remote',
+  'Bulgaria, remote',
+  'Australia, remote',
+  'Philippines',
+  'US, remote',
+  'Philippines',
+  'Philippines',
+];
+
+const ROLE_COMPANIES: ReadonlyArray<string> = [
+  'Continue Technologies',
+  'Tempo',
+  'Objective Labs',
+  'Amaze Communications',
+  'Umbra Digital',
+  'Koitecc Solutions',
+  'Manulife',
+  'Teleperformance',
+];
+
+describe('the location of a role (home-sections R-05)', () => {
+  it('gives each role of the roles table its location, in the sequence of ROLES', () => {
+    expect(ROLES.map((role) => roleLocation(role, PROFILE.country))).toEqual(
+      ROLE_LOCATIONS,
+    );
+  });
+
+  it('gives a role in the Philippines with a city its city, with no remote', () => {
+    const philippineRole = ROLES.find(
+      (role) => role.country === Country.Philippines,
+    );
+    expect(
+      philippineRole === undefined
+        ? null
+        : roleLocation(
+            { ...philippineRole, city: City.London },
+            PROFILE.country,
+          ),
+    ).toBe('London');
+  });
+
+  it('follows the home country it is given: from the UK, London is not remote and the Philippines is', () => {
+    expect(
+      ROLES.map((role) => roleLocation(role, Country.UnitedKingdom)),
+    ).toEqual([
+      'London',
+      'US, remote',
+      'Bulgaria, remote',
+      'Australia, remote',
+      'Philippines, remote',
+      'US, remote',
+      'Philippines, remote',
+      'Philippines, remote',
+    ]);
+  });
+
+  it('writes the company before the location', () => {
+    expect(ROLES.map((role) => roleWhere(role, PROFILE.country))).toEqual(
+      ROLE_COMPANIES.map(
+        (company, index) => `${company}, ${ROLE_LOCATIONS[index]}`,
+      ),
+    );
+  });
+});
+
+describe('the count of the roles (home-sections R-04, R-06)', () => {
+  it('counts the roles it is given, with the word roles after the number', () => {
+    expect(countText(rolesCount(ROLES))).toBe('8 roles');
+    expect(countText(rolesCount(ROLES.slice(0, THREE)))).toBe('3 roles');
+  });
+});
+
+describe('the coverage as a whole percent (home-sections R-02, D3)', () => {
+  it.each([
+    [99.6, '99%'],
+    [100, '100%'],
+    [0.4, '0%'],
+  ])('%f gives %s, rounded down', (percent, text) => {
+    expect(formatPercentRoundedDown(percent)).toBe(text);
+  });
+});
+
+describe('the words of the three sections (home-sections R-01, R-03, R-07, R-09)', () => {
+  it('are those of the Copy table', () => {
+    expect(Object.values(HowIWorkText)).toEqual([
+      'How I work',
+      'I write the spec before the code. Every feature of ravel has one, with the checks that say it’s done.',
+      'My hours are flexible. I set them to overlap with your team’s day.',
+      'I use Claude Code every day, under written conventions and a review step it can’t skip.',
+    ]);
+    expect(Object.values(ExperienceText)).toEqual([
+      'Experience',
+      'Some of these were part-time contracts that ran in parallel.',
+      'roles',
+      'remote',
+      'Full résumé',
+    ]);
+    expect(Object.values(ContactText)).toEqual([
+      'Write to me',
+      'I’m open to contracts and full-time remote roles. Tell me what you’re building and where it hurts.',
+      'Copy address',
+      'Copied',
+      'Select the address to copy it.',
+    ]);
+    expect([LinkLabel.GitHub, LinkLabel.LinkedIn]).toEqual([
+      'GitHub',
+      'LinkedIn',
+    ]);
+  });
+
+  it('the heading of Contact is the label of the header link that goes to it', () => {
+    expect(ContactText.Heading).toBe(LinkLabel.WriteToMe);
   });
 });
