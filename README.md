@@ -72,13 +72,16 @@ The first two change in a pull request, the other two by hand.
 
 The three images of the Work section are in `src/content/captures/`: WebP files of 960 by 960px, 150,000 bytes at most, which a test checks. Each one is made one time, by hand, with `node scripts/make-capture.ts <source> <slug> <left> <top> <size>`. It cuts the square of `<size>` pixels at `<left>` and `<top>` from the source and resizes it to 960px. The source file is not in git.
 
+The photograph of How I work is made by the same script with the name `portrait` in the place of the slug. It is written to `src/content/portrait.webp`, with the same limits, and a test refuses it if it holds EXIF, XMP, IPTC or ICC data.
+
 The source of a public page is a screenshot in headless Chrome at a device scale of 2, with nobody logged in, and no cookie notice open. Nothing finds a change to the page after that day: a new capture is a new pull request, with its line here.
 
-| Study             | Source                                                                   | Viewport                                             | Square of the source, in pixels | Date       |
-| ----------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------- | ---------- |
-| `continue`        | `https://resurgence.thrudark.com/`                                       | 1440 by 900 CSS px, scale 2                          | left 0, top 0, size 1800        | 2026-12-04 |
-| `marys-land-farm` | `https://it.maryslandfarm.com/`                                          | 1440 by 1440 CSS px, scale 2                         | left 0, top 0, size 2880        | 2026-12-04 |
-| `ravel`           | Jeff's screenshot of ravel's player in his own Discord server, in Chrome | the full screen of 2560 by 1600px, at a zoom of 300% | left 818, top 345, size 1040    | 2026-12-04 |
+| Study             | Source                                                                             | Viewport                                                      | Square of the source, in pixels | Date       |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- | ---------- |
+| `continue`        | `https://resurgence.thrudark.com/`                                                 | 1440 by 900 CSS px, scale 2                                   | left 0, top 0, size 1800        | 2026-12-04 |
+| `marys-land-farm` | `https://it.maryslandfarm.com/`                                                    | 1440 by 1440 CSS px, scale 2                                  | left 0, top 0, size 2880        | 2026-12-04 |
+| `ravel`           | Jeff's screenshot of ravel's player in his own Discord server, in Chrome           | the full screen of 2560 by 1600px, at a zoom of 300%          | left 818, top 345, size 1040    | 2026-12-04 |
+| `portrait`        | `profile.webp`, the photograph of the earlier site, 896 by 951px, with no metadata | enlarged with `sharp` to 960 by 1019px, out of the repository | left 0, top 0, size 960         | 2026-12-06 |
 
 ## Licence
 
