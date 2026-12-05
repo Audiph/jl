@@ -1,6 +1,7 @@
 @import 'tailwindcss' source('..');
 
 @source inline("intro-step-{0..23}");
+@source inline("intro-words-{1..23}");
 
 @font-face {
   font-family: 'archivo condensed fallback';
@@ -102,6 +103,10 @@
   --intro-step: --value(integer);
 }
 
+@utility intro-words-* {
+  --intro-word-count: --value(integer);
+}
+
 @layer base {
   html {
     background-color: var(--color-background);
@@ -123,6 +128,9 @@
     --intro-actions-rise: 6px;
     --intro-line-delay: 950ms;
     --intro-line-duration: 500ms;
+    --intro-line-fraction: 0.75;
+    --intro-capture-delay: 350ms;
+    --intro-capture-duration: 800ms;
     --intro-reduced-duration: 300ms;
     --hover-line-duration: 200ms;
     --hover-line-delay: 100ms;
@@ -162,13 +170,29 @@
     animation-delay: var(--intro-line-delay);
   }
 
+  [class*='intro-words-'] {
+    --intro-title-duration: calc(
+      var(--intro-word-duration) + (var(--intro-word-count) - 1) *
+        var(--intro-word-step)
+    );
+    --intro-line-delay: calc(
+      var(--intro-title-duration) * var(--intro-line-fraction)
+    );
+  }
+
+  .intro-play .intro-capture {
+    animation: intro-capture var(--intro-capture-duration) var(--ease-out-expo)
+      both;
+    animation-delay: var(--intro-capture-delay);
+  }
+
   .intro-play .intro-actions:focus-within {
     animation-delay: 0ms;
     animation-duration: 0ms;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .intro-play :is(.intro-word, .intro-actions, .intro-line) {
+    .intro-play :is(.intro-word, .intro-actions, .intro-line, .intro-capture) {
       animation: intro-fade var(--intro-reduced-duration) var(--ease-standard)
         both;
       animation-delay: 0ms;
@@ -208,6 +232,15 @@
 @keyframes intro-line {
   from {
     clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes intro-capture {
+  from {
+    clip-path: inset(0 0 100% 0);
   }
   to {
     clip-path: inset(0);
