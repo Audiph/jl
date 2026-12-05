@@ -16,5 +16,9 @@ export enum RoutePrefix {
   Study = '/work/',
 }
 
-export const studyRoute = (slug: StudySlug): string =>
+export type StudyRoute = `${RoutePrefix.Study}${StudySlug}`;
+
+export type IntroRoute = Route.Home | StudyRoute;
+
+export const studyRoute = (slug: StudySlug): StudyRoute =>
   `${RoutePrefix.Study}${slug}`;

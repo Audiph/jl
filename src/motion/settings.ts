@@ -83,6 +83,9 @@ export const INTRO_STEP_PREFIX = `${IntroClass.Step}-`;
 export const introStepClass = (position: number): string =>
   `${INTRO_STEP_PREFIX}${position}`;
 
+export const introPlayClass = (plays: boolean): string =>
+  plays ? ` ${IntroClass.Play}` : '';
+
 export const introWordsClass = (count: number): string =>
   `${IntroClass.Words}-${count}`;
 

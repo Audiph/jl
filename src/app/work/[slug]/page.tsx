@@ -43,13 +43,14 @@ export const generateStaticParams = (): StudyParams[] =>
 
 const StudyPage = async ({ params }: StudyPageProps) => {
   const { slug } = await params;
-  const study = STUDIES.find((item) => item.slug === slug);
+  const study = STUDIES.find((candidate) => candidate.slug === slug);
   if (study === undefined) notFound();
   const { src, width, height } = CAPTURES[study.slug];
   const next = nextStudy(STUDIES, study);
   return (
     <>
       <StudyIntro
+        key={study.slug}
         route={studyRoute(study.slug)}
         wordCount={countWords(study.title)}
       >
@@ -131,7 +132,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
       </section>
       <section className="border-t border-border py-8 md:py-12">
         <Container>
-          <h2 className="text-title text-balance">{ContactText.Heading}</h2>
+          <h2 className="text-heading text-balance">{ContactText.Heading}</h2>
           <div className="mt-6">
             <ContactBlock />
           </div>

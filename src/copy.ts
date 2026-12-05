@@ -215,6 +215,12 @@ export const monthName = (month: Month): MonthName =>
 const range = (start: string, end: string): string =>
   `${start} ${WorkEntryText.To} ${end}`;
 
+const monthAndYear = (month: Month): string =>
+  `${monthName(month)} ${month.year}`;
+
+const sinceMonth = (start: Month): string =>
+  range(monthAndYear(start), WorkEntryText.Now);
+
 export const roleYears = (role: Role): string => {
   if (role.end === undefined)
     return range(String(role.start.year), WorkEntryText.Now);
@@ -224,17 +230,10 @@ export const roleYears = (role: Role): string => {
 };
 
 export const roleMonths = (role: Role): string => {
-  if (role.end === undefined)
-    return range(
-      `${monthName(role.start)} ${role.start.year}`,
-      WorkEntryText.Now,
-    );
+  if (role.end === undefined) return sinceMonth(role.start);
   return role.start.year === role.end.year
     ? `${range(monthName(role.start), monthName(role.end))} ${role.end.year}`
-    : range(
-        `${monthName(role.start)} ${role.start.year}`,
-        `${monthName(role.end)} ${role.end.year}`,
-      );
+    : range(monthAndYear(role.start), monthAndYear(role.end));
 };
 
 export const roleLocation = (role: Role, home: Country): string => {
@@ -291,12 +290,9 @@ export const WORK_ENTRY_VALUES: Readonly<Record<StudySlug, EntryValue>> = {
   },
 };
 
-const monthAndYear = (month: Month): string =>
-  `${monthName(month)} ${month.year}`;
-
 export const studyDates = (study: Study): string =>
   study.kind === StudyKind.OwnProduct
-    ? range(monthAndYear(study.start), WorkEntryText.Now)
+    ? sinceMonth(study.start)
     : roleMonths(study.role);
 
 const studyRole = (study: Study): string =>

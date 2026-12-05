@@ -6,13 +6,14 @@ import {
   useMemo,
   useState,
 } from 'react';
+import type { IntroRoute } from '../routes';
 
 export interface IntroFlag {
-  readonly played: ReadonlySet<string>;
-  readonly markPlayed: (route: string) => void;
+  readonly played: ReadonlySet<IntroRoute>;
+  readonly markPlayed: (route: IntroRoute) => void;
 }
 
-const NONE_PLAYED: ReadonlySet<string> = new Set();
+const NONE_PLAYED: ReadonlySet<IntroRoute> = new Set();
 
 export const IntroContext = createContext<IntroFlag>({
   played: NONE_PLAYED,
@@ -20,15 +21,15 @@ export const IntroContext = createContext<IntroFlag>({
 });
 
 const withRoute = (
-  played: ReadonlySet<string>,
-  route: string,
-): ReadonlySet<string> =>
+  played: ReadonlySet<IntroRoute>,
+  route: IntroRoute,
+): ReadonlySet<IntroRoute> =>
   played.has(route) ? played : new Set([...played, route]);
 
 export const useIntroFlag = (): IntroFlag => {
   const [played, setPlayed] = useState(NONE_PLAYED);
   const markPlayed = useCallback(
-    (route: string) => setPlayed((current) => withRoute(current, route)),
+    (route: IntroRoute) => setPlayed((current) => withRoute(current, route)),
     [],
   );
   return useMemo(() => ({ played, markPlayed }), [played, markPlayed]);
@@ -36,7 +37,7 @@ export const useIntroFlag = (): IntroFlag => {
 
 export const useIntro = (): IntroFlag => useContext(IntroContext);
 
-export const useIntroPlay = (route: string): boolean => {
+export const useIntroPlay = (route: IntroRoute): boolean => {
   const { played, markPlayed } = useIntro();
   const [plays] = useState(() => !played.has(route));
 

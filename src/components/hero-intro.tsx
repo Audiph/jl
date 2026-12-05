@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useIntroPlay } from '../motion/intro-context';
-import { IntroClass } from '../motion/settings';
+import { introPlayClass } from '../motion/settings';
 import { Route } from '../routes';
 
 interface HeroIntroProps {
@@ -10,10 +10,9 @@ interface HeroIntroProps {
 }
 
 export const HeroIntro = ({ children }: HeroIntroProps) => {
-  const plays = useIntroPlay(Route.Home);
   return (
     <section
-      className={`-mt-header flex min-h-svh flex-col justify-center pt-header${plays ? ` ${IntroClass.Play}` : ''}`}
+      className={`-mt-header flex min-h-svh flex-col justify-center pt-header${introPlayClass(useIntroPlay(Route.Home))}`}
     >
       {children}
     </section>

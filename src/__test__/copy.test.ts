@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
 import { HERO_BODY } from './helpers/hero';
+import { studyOf } from './helpers/studies';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
 import {
   City,
@@ -173,12 +174,6 @@ const TWO_YEAR_ROLE: Role = {
   ...TEMPO_ROLE,
   start: { year: 2024, month: 3 },
   end: { year: 2025, month: 7 },
-};
-
-const studyOf = (slug: StudySlug): Study => {
-  const study = STUDIES.find((item) => item.slug === slug);
-  if (study === undefined) throw new Error(`no study ${slug}`);
-  return study;
 };
 
 describe('the meta line of a work entry (work R-03)', () => {
@@ -447,7 +442,7 @@ const OWN_STUDY_WITH_A_LINK: Study = {
 
 describe('the facts of each study (studies R-03, R-04)', () => {
   it('Continue: the senior role at Continue Technologies, its months, its stack, and the store as A live store', () => {
-    expect(factsTable(STUDIES[0] as Study)).toEqual([
+    expect(factsTable(studyOf(StudySlug.Continue))).toEqual([
       ['Role', 'Senior Software Engineer, Continue Technologies'],
       ['Client', 'Continue'],
       ['Dates', 'Oct 2024 to now'],
@@ -460,7 +455,7 @@ describe('the facts of each study (studies R-03, R-04)', () => {
   });
 
   it('Mary’s Land Farm: the role at Tempo, its months, React and Supabase, and the host of the site', () => {
-    expect(factsTable(STUDIES[1] as Study)).toEqual([
+    expect(factsTable(studyOf(StudySlug.MarysLandFarm))).toEqual([
       ['Role', 'Full Stack Software Engineer, Tempo'],
       ['Client', 'Mary’s Land Farm'],
       ['Dates', 'Apr to Jun 2026'],
@@ -470,7 +465,7 @@ describe('the facts of each study (studies R-03, R-04)', () => {
   });
 
   it('ravel: my own product, from its start month to now, and no Site', () => {
-    expect(factsTable(STUDIES[2] as Study)).toEqual([
+    expect(factsTable(studyOf(StudySlug.Ravel))).toEqual([
       ['Role', 'My own product'],
       ['Client', 'ravel'],
       ['Dates', 'Nov 2026 to now'],
@@ -490,7 +485,7 @@ describe('the facts of each study (studies R-03, R-04)', () => {
   });
 
   it('takes the dates of an employer study from its role, not its start', () => {
-    const continueStudy = STUDIES[0] as Study;
+    const continueStudy = studyOf(StudySlug.Continue);
     expect(
       studyDates({ ...continueStudy, start: { year: 2020, month: 1 } }),
     ).toBe('Oct 2024 to now');

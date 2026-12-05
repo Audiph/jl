@@ -2,7 +2,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { type ReactNode, useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { StudySlug } from '../../content/studies';
-import { Route, studyRoute } from '../../routes';
+import { type IntroRoute, Route, studyRoute } from '../../routes';
 import {
   IntroContext,
   useIntro,
@@ -22,11 +22,11 @@ const Provider = ({ children }: ProviderProps) => (
 );
 
 interface RoutesProps {
-  readonly routes: ReadonlyArray<string>;
+  readonly routes: ReadonlyArray<IntroRoute>;
 }
 
 interface IntroProps {
-  readonly route: string;
+  readonly route: IntroRoute;
 }
 
 const Intro = ({ route }: IntroProps) => (
@@ -127,7 +127,7 @@ describe('useIntroPlay: the intro of a route plays one time at most in a page lo
   it('marks its route played after it mounts with the intro, and not when it shows complete', () => {
     const markPlayed = vi.fn();
     const { unmount } = render(
-      <IntroContext value={{ played: new Set(), markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <Intro route={STUDY_ROUTE} />
       </IntroContext>,
     );
@@ -144,7 +144,7 @@ describe('useIntroPlay: the intro of a route plays one time at most in a page lo
   it('keeps its answer while it is mounted, whatever the set holds after the mount (hero I-05)', () => {
     const markPlayed = vi.fn();
     const { container, rerender } = render(
-      <IntroContext value={{ played: new Set(), markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <Intro route={STUDY_ROUTE} />
       </IntroContext>,
     );
