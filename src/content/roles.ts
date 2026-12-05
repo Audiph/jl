@@ -20,6 +20,7 @@ export enum Company {
 }
 
 export enum RoleTitle {
+  SeniorSoftwareEngineer = 'Senior Software Engineer',
   FullStackSoftwareEngineer = 'Full Stack Software Engineer',
   FrontendSoftwareEngineer = 'Frontend Software Engineer',
   FullStackDeveloper = 'Full Stack Developer',
@@ -104,7 +105,7 @@ export const continueRoleLine = (brandLabel: string): string =>
 
 export const CONTINUE_ROLE: Role = {
   company: Company.Continue,
-  title: RoleTitle.FullStackSoftwareEngineer,
+  title: RoleTitle.SeniorSoftwareEngineer,
   country: Country.UnitedKingdom,
   city: City.London,
   type: RoleType.Software,

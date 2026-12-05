@@ -9,7 +9,7 @@ import {
   RAVEL_MEASURES,
 } from '../../src/content/measures.ts';
 import { ProfileUrl } from '../../src/content/profile.ts';
-import { StudyUrl } from '../../src/content/studies.ts';
+import { STUDIES, StudyUrl } from '../../src/content/studies.ts';
 import { SITE_URL } from '../../src/site.ts';
 import {
   filesIn,
@@ -370,6 +370,20 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
     expect(keysOfBlock(ci, 'jobs')).toEqual(['checks:']);
   });
 
+  it('checks after the build that out/work holds one page for each study of STUDIES, and no other (studies I-01)', () => {
+    const build = ci.indexOf('run: npm run build');
+    const step = ci.indexOf('(I-01 of studies)');
+    const block = ci.slice(step, ci.indexOf('      - name:', step + 1));
+    expect(step).toBeGreaterThan(build);
+    expect(
+      Array.from(
+        block.matchAll(/out\/work\/([\w-]+)\.html/g),
+        ([, slug]) => slug,
+      ),
+    ).toEqual(STUDIES.map((study) => study.slug));
+    expect(block).toContain("find out/work -name '*.html' | sort");
+  });
+
   it('measures the script budget after the build (motion-foundation R-01, R-02)', () => {
     const build = ci.indexOf('run: npm run build');
     const budget = ci.indexOf('run: node scripts/check-script-budget.ts');
@@ -530,7 +544,7 @@ describe('one canonical address (I-02)', () => {
 });
 
 describe('one home for the numbers and the URLs of the content (content I-02)', () => {
-  it('names the seven values of the spec', () => {
+  it('names the eight values of the spec: the Continue store is the eighth (studies I-07)', () => {
     expect(ONE_HOME_VALUES).toEqual([
       '40+',
       '3410',
@@ -538,6 +552,7 @@ describe('one home for the numbers and the URLs of the content (content I-02)', 
       '99.14',
       'https://github.com/Audiph',
       'https://www.linkedin.com/in/marc-joseph-lagarde-198652172/',
+      'https://resurgence.thrudark.com/',
       'https://it.maryslandfarm.com/',
     ]);
   });

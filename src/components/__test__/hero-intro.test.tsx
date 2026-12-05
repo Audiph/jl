@@ -5,6 +5,7 @@ import { classesOf } from '../../__test__/helpers/classes';
 import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
 import { IntroClass } from '../../motion/settings';
+import { type IntroRoute, Route } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 
 vi.mock('../../motion/use-motion-foundation', () => ({
@@ -84,17 +85,19 @@ describe('HeroIntro (hero R-01, R-02, R-03)', () => {
     expect(classesOf(sectionOf(container))).toContain(IntroClass.Play);
   });
 
-  it('marks the flag played after it mounts with the intro, and not when it shows complete', () => {
+  it('marks / played after it mounts with the intro, and not when it shows complete', () => {
     const markPlayed = vi.fn();
     const { unmount } = render(
-      <IntroContext value={{ played: false, markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
-    expect(markPlayed).toHaveBeenCalledTimes(1);
+    expect(markPlayed.mock.calls).toEqual([[Route.Home]]);
     unmount();
     render(
-      <IntroContext value={{ played: true, markPlayed }}>
+      <IntroContext
+        value={{ played: new Set<IntroRoute>([Route.Home]), markPlayed }}
+      >
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
@@ -103,30 +106,34 @@ describe('HeroIntro (hero R-01, R-02, R-03)', () => {
 });
 
 describe('the decision to play stays while the hero is mounted (hero I-05)', () => {
-  it('a flag set to played after the mount does not remove intro-play', () => {
+  it('a set that gains / after the mount does not remove intro-play', () => {
     const markPlayed = vi.fn();
     const { container, rerender } = render(
-      <IntroContext value={{ played: false, markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
     rerender(
-      <IntroContext value={{ played: true, markPlayed }}>
+      <IntroContext
+        value={{ played: new Set<IntroRoute>([Route.Home]), markPlayed }}
+      >
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
     expect(classesOf(sectionOf(container))).toContain(IntroClass.Play);
   });
 
-  it('a flag set to not played after the mount does not add intro-play', () => {
+  it('a set that loses / after the mount does not add intro-play', () => {
     const markPlayed = vi.fn();
     const { container, rerender } = render(
-      <IntroContext value={{ played: true, markPlayed }}>
+      <IntroContext
+        value={{ played: new Set<IntroRoute>([Route.Home]), markPlayed }}
+      >
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );
     rerender(
-      <IntroContext value={{ played: false, markPlayed }}>
+      <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
         <HeroIntro>Headline</HeroIntro>
       </IntroContext>,
     );

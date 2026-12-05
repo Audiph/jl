@@ -18,7 +18,14 @@ import {
   SHORT_NAME_OF_COUNTRY,
   TEMPO_ROLE,
 } from './content/roles';
-import { type Study, StudyKind, StudySlug } from './content/studies';
+import {
+  type Study,
+  StudyKind,
+  StudySlug,
+  studyHost,
+  type StudyUrl,
+} from './content/studies';
+import type { Paragraphs, StudyBody } from './content/study-bodies';
 
 export enum LinkLabel {
   Home = 'Jeff Lagarde',
@@ -102,6 +109,47 @@ export enum ContactText {
   CopyRefused = 'Select the address to copy it.',
 }
 
+export enum StudyText {
+  Problem = 'The problem',
+  Built = 'What I built',
+  Decision = 'The decision',
+  Result = 'The result',
+  Role = 'Role',
+  Client = 'Client',
+  Dates = 'Dates',
+  Stack = 'Stack',
+  Site = 'Site',
+  OwnProduct = 'My own product',
+  LiveStore = 'A live store',
+  NextStudy = 'Next study',
+}
+
+export interface StudyPart {
+  readonly heading: StudyText;
+  readonly paragraphs: Paragraphs;
+}
+
+export const studyParts = (body: StudyBody): ReadonlyArray<StudyPart> => [
+  { heading: StudyText.Problem, paragraphs: body.problem },
+  { heading: StudyText.Built, paragraphs: body.built },
+  ...(body.decision === undefined
+    ? []
+    : [{ heading: StudyText.Decision, paragraphs: body.decision }]),
+  { heading: StudyText.Result, paragraphs: body.result },
+];
+
+export enum CaptureAlt {
+  Continue = 'The home page of one Continue store',
+  MarysLandFarm = 'The home page of the Mary’s Land Farm booking site',
+  Ravel = 'ravel’s player message in a Discord channel, with its buttons',
+}
+
+export const CAPTURE_ALT: Readonly<Record<StudySlug, CaptureAlt>> = {
+  [StudySlug.Continue]: CaptureAlt.Continue,
+  [StudySlug.MarysLandFarm]: CaptureAlt.MarysLandFarm,
+  [StudySlug.Ravel]: CaptureAlt.Ravel,
+};
+
 export enum NotFoundText {
   Title = 'Page not found',
   Body = 'This address has no page.',
@@ -167,6 +215,12 @@ export const monthName = (month: Month): MonthName =>
 const range = (start: string, end: string): string =>
   `${start} ${WorkEntryText.To} ${end}`;
 
+const monthAndYear = (month: Month): string =>
+  `${monthName(month)} ${month.year}`;
+
+const sinceMonth = (start: Month): string =>
+  range(monthAndYear(start), WorkEntryText.Now);
+
 export const roleYears = (role: Role): string => {
   if (role.end === undefined)
     return range(String(role.start.year), WorkEntryText.Now);
@@ -176,17 +230,10 @@ export const roleYears = (role: Role): string => {
 };
 
 export const roleMonths = (role: Role): string => {
-  if (role.end === undefined)
-    return range(
-      `${monthName(role.start)} ${role.start.year}`,
-      WorkEntryText.Now,
-    );
+  if (role.end === undefined) return sinceMonth(role.start);
   return role.start.year === role.end.year
     ? `${range(monthName(role.start), monthName(role.end))} ${role.end.year}`
-    : range(
-        `${monthName(role.start)} ${role.start.year}`,
-        `${monthName(role.end)} ${role.end.year}`,
-      );
+    : range(monthAndYear(role.start), monthAndYear(role.end));
 };
 
 export const roleLocation = (role: Role, home: Country): string => {
@@ -242,3 +289,40 @@ export const WORK_ENTRY_VALUES: Readonly<Record<StudySlug, EntryValue>> = {
     after: ` ${WorkEntryText.Tests}`,
   },
 };
+
+export const studyDates = (study: Study): string =>
+  study.kind === StudyKind.OwnProduct
+    ? sinceMonth(study.start)
+    : roleMonths(study.role);
+
+const studyRole = (study: Study): string =>
+  study.kind === StudyKind.OwnProduct
+    ? StudyText.OwnProduct
+    : [study.role.title, study.role.company].join(LIST_SEPARATOR);
+
+const siteText = (study: Study, url: StudyUrl): string =>
+  study.kind === StudyKind.EmployerProduct
+    ? StudyText.LiveStore
+    : studyHost(url);
+
+export interface StudyFact {
+  readonly label: StudyText;
+  readonly value: string;
+  readonly href?: StudyUrl;
+}
+
+export const studyFacts = (study: Study): ReadonlyArray<StudyFact> => [
+  { label: StudyText.Role, value: studyRole(study) },
+  { label: StudyText.Client, value: study.client },
+  { label: StudyText.Dates, value: studyDates(study) },
+  { label: StudyText.Stack, value: study.stack.join(LIST_SEPARATOR) },
+  ...(study.url === undefined
+    ? []
+    : [
+        {
+          label: StudyText.Site,
+          value: siteText(study, study.url),
+          href: study.url,
+        },
+      ]),
+];

@@ -21,7 +21,7 @@ The Git hooks run on each commit and push: `commit-msg` refuses a message that i
 
 ## Checks
 
-Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page and the 404 page, the home page must hold its canonical link and preload the two font files, and the 404 pages must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
+Each pull request runs the workflow `CI`, whose one job is `checks`: the install, the format check, the lint, the type check, the tests with coverage, the build, and a look at the export: it must hold the home page, the 404 page, and one page for each study and no other under `out/work/`, the home page must hold its canonical link and preload the two font files, and the 404 pages must hold none. The branch rule on `main` requires the check by that name, so a new job name needs a new branch rule.
 
 ## Settings outside the repository
 

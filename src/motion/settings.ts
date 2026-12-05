@@ -74,12 +74,20 @@ export enum IntroClass {
   Step = 'intro-step',
   Actions = 'intro-actions',
   Line = 'intro-line',
+  Capture = 'intro-capture',
+  Words = 'intro-words',
 }
 
 export const INTRO_STEP_PREFIX = `${IntroClass.Step}-`;
 
 export const introStepClass = (position: number): string =>
   `${INTRO_STEP_PREFIX}${position}`;
+
+export const introPlayClass = (plays: boolean): string =>
+  plays ? ` ${IntroClass.Play}` : '';
+
+export const introWordsClass = (count: number): string =>
+  `${IntroClass.Words}-${count}`;
 
 export enum HoverLineClass {
   Phrase = 'hover-phrase',

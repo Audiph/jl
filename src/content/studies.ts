@@ -31,7 +31,6 @@ export enum Technology {
   Aws = 'AWS',
   Docker = 'Docker',
   Kubernetes = 'Kubernetes',
-  ShadcnUi = 'shadcn/ui',
   Supabase = 'Supabase',
   NodeJs = 'Node.js',
   DiscordJs = 'discord.js',
@@ -44,8 +43,11 @@ export enum Technology {
 }
 
 export enum StudyUrl {
+  Continue = 'https://resurgence.thrudark.com/',
   MarysLandFarm = 'https://it.maryslandfarm.com/',
 }
+
+export const studyHost = (url: StudyUrl): string => new URL(url).host;
 
 export enum StudyKind {
   EmployerProduct = 'employer-product',
@@ -104,6 +106,7 @@ export const STUDIES: ReadonlyArray<Study> = [
       Technology.Docker,
       Technology.Kubernetes,
     ],
+    url: StudyUrl.Continue,
   },
   {
     slug: StudySlug.MarysLandFarm,
@@ -112,13 +115,7 @@ export const STUDIES: ReadonlyArray<Study> = [
     client: Client.MarysLandFarm,
     role: TEMPO_ROLE,
     start: TEMPO_ROLE.start,
-    stack: [
-      Technology.TypeScript,
-      Technology.NextJs,
-      Technology.React,
-      Technology.ShadcnUi,
-      Technology.Supabase,
-    ],
+    stack: [Technology.React, Technology.Supabase],
     url: StudyUrl.MarysLandFarm,
   },
   {
@@ -140,3 +137,6 @@ export const STUDIES: ReadonlyArray<Study> = [
     ],
   },
 ];
+
+export const nextStudy = (studies: ReadonlyArray<Study>, study: Study): Study =>
+  studies[(studies.indexOf(study) + 1) % studies.length] ?? study;

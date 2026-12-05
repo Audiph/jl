@@ -42,6 +42,17 @@ jobs:
             fi
           done
           exit "$missing"
+      - name: The export has one page for each study, and no other page under out/work (I-01 of studies)
+        run: |
+          expected='out/work/continue.html
+          out/work/marys-land-farm.html
+          out/work/ravel.html'
+          actual=$(find out/work -name '*.html' | sort)
+          echo "$actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error title=I-01::out/work must hold continue.html, marys-land-farm.html and ravel.html, and no other page"
+            exit 1
+          fi
       - name: The home page has the canonical link of www.j-l.dev, and the 404 pages have none (R-03)
         run: |
           expected='<link rel="canonical" href="https://www.j-l.dev"/>'

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
 import { HERO_BODY } from './helpers/hero';
+import { studyOf } from './helpers/studies';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
 import {
   City,
@@ -11,11 +12,25 @@ import {
   ROLES,
   TEMPO_ROLE,
 } from '../content/roles';
-import { type Study, STUDIES, StudyKind, StudySlug } from '../content/studies';
+import {
+  Client,
+  type Study,
+  STUDIES,
+  StudyKind,
+  StudySlug,
+  StudyUrl,
+  Technology,
+} from '../content/studies';
+import { STUDY_BODIES } from '../content/study-bodies';
 import { formatCount, formatPercentRoundedDown } from '../format';
 import { studyRoute } from '../routes';
 import {
+  CAPTURE_ALT,
   ContactText,
+  StudyText,
+  studyDates,
+  studyFacts,
+  studyParts,
   countText,
   ExperienceText,
   HowIWorkText,
@@ -159,12 +174,6 @@ const TWO_YEAR_ROLE: Role = {
   ...TEMPO_ROLE,
   start: { year: 2024, month: 3 },
   end: { year: 2025, month: 7 },
-};
-
-const studyOf = (slug: StudySlug): Study => {
-  const study = STUDIES.find((item) => item.slug === slug);
-  if (study === undefined) throw new Error(`no study ${slug}`);
-  return study;
 };
 
 describe('the meta line of a work entry (work R-03)', () => {
@@ -382,5 +391,117 @@ describe('the words of the three sections (home-sections R-01, R-03, R-07, R-09)
 
   it('the heading of Contact is the label of the header link that goes to it', () => {
     expect(ContactText.Heading).toBe(LinkLabel.WriteToMe);
+  });
+});
+
+describe('the words of a study page (studies R-03 to R-06)', () => {
+  it('are those of the spec', () => {
+    expect(Object.values(StudyText)).toEqual([
+      'The problem',
+      'What I built',
+      'The decision',
+      'The result',
+      'Role',
+      'Client',
+      'Dates',
+      'Stack',
+      'Site',
+      'My own product',
+      'A live store',
+      'Next study',
+    ]);
+  });
+
+  it('give each capture the text alternative of R-03', () => {
+    expect(CAPTURE_ALT).toEqual({
+      [StudySlug.Continue]: 'The home page of one Continue store',
+      [StudySlug.MarysLandFarm]:
+        'The home page of the Mary’s Land Farm booking site',
+      [StudySlug.Ravel]:
+        'ravel’s player message in a Discord channel, with its buttons',
+    });
+  });
+});
+
+const factsTable = (study: Study): ReadonlyArray<ReadonlyArray<string>> =>
+  studyFacts(study).map((fact) =>
+    fact.href === undefined
+      ? [fact.label, fact.value]
+      : [fact.label, fact.value, fact.href],
+  );
+
+const OWN_STUDY_WITH_A_LINK: Study = {
+  slug: StudySlug.Ravel,
+  kind: StudyKind.OwnProduct,
+  title: 'A title',
+  client: Client.Ravel,
+  start: { year: 2026, month: 11 },
+  stack: [Technology.TypeScript],
+  url: StudyUrl.MarysLandFarm,
+};
+
+describe('the facts of each study (studies R-03, R-04)', () => {
+  it('Continue: the senior role at Continue Technologies, its months, its stack, and the store as A live store', () => {
+    expect(factsTable(studyOf(StudySlug.Continue))).toEqual([
+      ['Role', 'Senior Software Engineer, Continue Technologies'],
+      ['Client', 'Continue'],
+      ['Dates', 'Oct 2024 to now'],
+      [
+        'Stack',
+        'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
+      ],
+      ['Site', 'A live store', StudyUrl.Continue],
+    ]);
+  });
+
+  it('Mary’s Land Farm: the role at Tempo, its months, React and Supabase, and the host of the site', () => {
+    expect(factsTable(studyOf(StudySlug.MarysLandFarm))).toEqual([
+      ['Role', 'Full Stack Software Engineer, Tempo'],
+      ['Client', 'Mary’s Land Farm'],
+      ['Dates', 'Apr to Jun 2026'],
+      ['Stack', 'React, Supabase'],
+      ['Site', 'it.maryslandfarm.com', StudyUrl.MarysLandFarm],
+    ]);
+  });
+
+  it('ravel: my own product, from its start month to now, and no Site', () => {
+    expect(factsTable(studyOf(StudySlug.Ravel))).toEqual([
+      ['Role', 'My own product'],
+      ['Client', 'ravel'],
+      ['Dates', 'Nov 2026 to now'],
+      [
+        'Stack',
+        'TypeScript, Node.js, discord.js, FFmpeg, yt-dlp, SQLite, Prisma, Fastify, Vitest',
+      ],
+    ]);
+  });
+
+  it('gives the host of its link to a study that is not the product of the employer', () => {
+    expect(studyFacts(OWN_STUDY_WITH_A_LINK).at(-1)).toEqual({
+      label: StudyText.Site,
+      value: 'it.maryslandfarm.com',
+      href: StudyUrl.MarysLandFarm,
+    });
+  });
+
+  it('takes the dates of an employer study from its role, not its start', () => {
+    const continueStudy = studyOf(StudySlug.Continue);
+    expect(
+      studyDates({ ...continueStudy, start: { year: 2020, month: 1 } }),
+    ).toBe('Oct 2024 to now');
+  });
+});
+
+describe('the parts of a study, in sequence (studies R-05)', () => {
+  it('are the problem, what I built, the decision and the result, and leave out a decision that is missing', () => {
+    expect(
+      Object.values(StudySlug).map((slug) =>
+        studyParts(STUDY_BODIES[slug]).map((part) => part.heading),
+      ),
+    ).toEqual([
+      ['The problem', 'What I built', 'The decision', 'The result'],
+      ['The problem', 'What I built', 'The result'],
+      ['The problem', 'What I built', 'The decision', 'The result'],
+    ]);
   });
 });

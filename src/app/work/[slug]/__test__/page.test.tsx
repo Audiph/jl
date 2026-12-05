@@ -1,0 +1,385 @@
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { classesOf } from '../../../../__test__/helpers/classes';
+import { ExportImages } from '../../../../__test__/helpers/images';
+import { studyOf } from '../../../../__test__/helpers/studies';
+import { wordsByStep } from '../../../../__test__/helpers/words';
+import { ProfileUrl } from '../../../../content/profile';
+import { StudySlug, StudyUrl } from '../../../../content/studies';
+import { STUDY_BODIES } from '../../../../content/study-bodies';
+import {
+  CAPTURE_ALT,
+  ContactText,
+  LinkLabel,
+  splitWords,
+  studyParts,
+  StudyText,
+  valueText,
+  WORK_ENTRY_VALUES,
+} from '../../../../copy';
+import { MotionProvider } from '../../../../motion/motion-provider';
+import {
+  ENTRANCE_ATTRIBUTE,
+  IntroClass,
+  MotionClass,
+} from '../../../../motion/settings';
+import { Route } from '../../../../routes';
+import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../../../site';
+import StudyPage, { dynamicParams, generateStaticParams } from '../page';
+
+vi.mock('../../../../motion/use-motion-foundation', () => ({
+  useMotionFoundation: () => null,
+}));
+
+enum PageSection {
+  Title = 0,
+  Parts = 1,
+  Next = 2,
+  Contact = 3,
+}
+
+const NOT_FOUND_DIGEST = 'NEXT_HTTP_ERROR_FALLBACK;404';
+
+interface DigestError {
+  readonly digest?: string;
+}
+
+const pageOf = (slug: string): Promise<ReactNode> =>
+  StudyPage({ params: Promise.resolve({ slug }) });
+
+const renderStudy = async (slug: StudySlug): Promise<HTMLElement> => {
+  const page = await pageOf(slug);
+  return render(<>{page}</>, { wrapper: ExportImages }).container;
+};
+
+const htmlOf = async (slug: StudySlug): Promise<string> => {
+  const page = await pageOf(slug);
+  return renderToStaticMarkup(
+    <ExportImages>
+      <MotionProvider>{page}</MotionProvider>
+    </ExportImages>,
+  );
+};
+
+const sectionsOf = (container: HTMLElement): ReadonlyArray<HTMLElement> =>
+  Array.from(container.children).filter(
+    (child): child is HTMLElement => child instanceof HTMLElement,
+  );
+
+const sectionOf = (container: HTMLElement, section: PageSection): HTMLElement =>
+  sectionsOf(container)[section] as HTMLElement;
+
+const FACTS: Readonly<Record<StudySlug, ReadonlyArray<ReadonlyArray<string>>>> =
+  {
+    [StudySlug.Continue]: [
+      ['Role', 'Senior Software Engineer, Continue Technologies'],
+      ['Client', 'Continue'],
+      ['Dates', 'Oct 2024 to now'],
+      [
+        'Stack',
+        'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
+      ],
+      ['Site', 'A live store↗'],
+    ],
+    [StudySlug.MarysLandFarm]: [
+      ['Role', 'Full Stack Software Engineer, Tempo'],
+      ['Client', 'Mary’s Land Farm'],
+      ['Dates', 'Apr to Jun 2026'],
+      ['Stack', 'React, Supabase'],
+      ['Site', 'it.maryslandfarm.com↗'],
+    ],
+    [StudySlug.Ravel]: [
+      ['Role', 'My own product'],
+      ['Client', 'ravel'],
+      ['Dates', 'Nov 2026 to now'],
+      [
+        'Stack',
+        'TypeScript, Node.js, discord.js, FFmpeg, yt-dlp, SQLite, Prisma, Fastify, Vitest',
+      ],
+    ],
+  };
+
+const WORD_COUNTS: Readonly<Record<StudySlug, number>> = {
+  [StudySlug.Continue]: 6,
+  [StudySlug.MarysLandFarm]: 9,
+  [StudySlug.Ravel]: 11,
+};
+
+const factsOf = (
+  container: HTMLElement,
+): ReadonlyArray<ReadonlyArray<string>> =>
+  Array.from(container.querySelectorAll('dl > div')).map((pair) =>
+    Array.from(pair.children).map((part) => part.textContent),
+  );
+
+const SLUGS = Object.values(StudySlug);
+
+describe('the study routes (R-01, I-01)', () => {
+  it('generateStaticParams gives the three slugs, in the sequence of STUDIES', () => {
+    expect(generateStaticParams()).toEqual([
+      { slug: 'continue' },
+      { slug: 'marys-land-farm' },
+      { slug: 'ravel' },
+    ]);
+  });
+
+  it('allows no other slug: dynamicParams is false', () => {
+    expect(dynamicParams).toBe(false);
+  });
+});
+
+describe('an unknown slug (R-02)', () => {
+  it('calls notFound() for x', async () => {
+    const refused = await pageOf('x').then(
+      () => undefined,
+      (error: DigestError) => error,
+    );
+    expect(refused?.digest).toBe(NOT_FOUND_DIGEST);
+  });
+});
+
+describe('the title block (R-03)', () => {
+  it.each(SLUGS)(
+    '%s has one h1 named by the full title, then the facts, the value of the work entry and the capture',
+    async (slug) => {
+      const container = await renderStudy(slug);
+      const title = sectionOf(container, PageSection.Title);
+      expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
+        screen.getByRole('heading', { level: 1, name: studyOf(slug).title }),
+      ]);
+      expect(title.querySelector('h1 .sr-only')?.textContent).toBe(
+        studyOf(slug).title,
+      );
+      expect(factsOf(title)).toEqual(FACTS[slug]);
+      expect(title.querySelector(`.${IntroClass.Line}`)?.textContent).toBe(
+        valueText(WORK_ENTRY_VALUES[slug]),
+      );
+      const images = title.querySelectorAll('img');
+      expect(images).toHaveLength(1);
+      expect([
+        images[0]?.getAttribute('loading'),
+        images[0]?.getAttribute('fetchpriority'),
+        images[0]?.getAttribute('alt'),
+      ]).toEqual(['eager', 'high', CAPTURE_ALT[slug]]);
+      expect(images[0]?.getAttribute('src')).toMatch(
+        new RegExp(`^/_next/static/media/${slug}\\.webp$`),
+      );
+    },
+  );
+
+  it('puts the h1, the facts and the line before the capture', async () => {
+    const container = await renderStudy(StudySlug.Continue);
+    const title = sectionOf(container, PageSection.Title);
+    const order = ['h1', 'dl', `.${IntroClass.Line}`, 'img'].map((selector) =>
+      Array.from(title.querySelectorAll('*')).indexOf(
+        title.querySelector(selector) as Element,
+      ),
+    );
+    expect(order).toEqual(order.toSorted((first, second) => first - second));
+  });
+
+  it('gives the capture no hover scale', async () => {
+    const container = await renderStudy(StudySlug.Ravel);
+    expect(
+      classesOf(container.querySelector('img')).filter((name) =>
+        name.includes('scale'),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('the Site links (R-04)', () => {
+  it('Continue: the link A live store to the store', async () => {
+    const container = await renderStudy(StudySlug.Continue);
+    const link = within(sectionOf(container, PageSection.Title)).getByRole(
+      'link',
+      { name: StudyText.LiveStore },
+    );
+    expect(link.getAttribute('href')).toBe(StudyUrl.Continue);
+  });
+
+  it('Mary’s Land Farm: the link it.maryslandfarm.com to the site', async () => {
+    const container = await renderStudy(StudySlug.MarysLandFarm);
+    const link = within(sectionOf(container, PageSection.Title)).getByRole(
+      'link',
+      { name: 'it.maryslandfarm.com' },
+    );
+    expect(link.getAttribute('href')).toBe(StudyUrl.MarysLandFarm);
+  });
+
+  it('ravel: no Site and no link in the title block', async () => {
+    const container = await renderStudy(StudySlug.Ravel);
+    const title = sectionOf(container, PageSection.Title);
+    expect(within(title).queryAllByRole('link')).toEqual([]);
+    expect(within(title).queryByText(StudyText.Site)).toBeNull();
+  });
+});
+
+describe('the parts (R-05)', () => {
+  it.each(SLUGS)(
+    '%s has its h2 headings in sequence, each with the paragraphs of STUDY_BODIES',
+    async (slug) => {
+      const container = await renderStudy(slug);
+      const parts = sectionOf(container, PageSection.Parts);
+      expect(
+        Array.from(parts.querySelectorAll('h2')).map((heading) => [
+          heading.textContent,
+          ...Array.from(
+            heading.parentElement?.querySelectorAll('p') ?? [],
+            (paragraph) => paragraph.textContent,
+          ),
+        ]),
+      ).toEqual(
+        studyParts(STUDY_BODIES[slug]).map((part) => [
+          part.heading,
+          ...part.paragraphs,
+        ]),
+      );
+    },
+  );
+
+  it('Mary’s Land Farm has three parts and no The decision; the others have four', async () => {
+    const counts = await Promise.all(
+      SLUGS.map(
+        async (slug) =>
+          sectionOf(
+            await renderStudy(slug),
+            PageSection.Parts,
+          ).querySelectorAll('h2').length,
+      ),
+    );
+    expect(counts).toEqual([4, 3, 4]);
+  });
+
+  it('sets the first paragraph of the first part in text-body-lg and the others in text-body, at the measure', async () => {
+    const container = await renderStudy(StudySlug.Continue);
+    const paragraphs = Array.from(
+      sectionOf(container, PageSection.Parts).querySelectorAll('p'),
+    );
+    expect(paragraphs.map((paragraph) => classesOf(paragraph))).toEqual(
+      paragraphs.map((_paragraph, index) => [
+        'mt-4',
+        'max-w-prose',
+        'text-pretty',
+        index === 0 ? 'text-body-lg' : 'text-body',
+      ]),
+    );
+  });
+
+  it('the headings of the parts are plain h2 headings in text-heading, with no word masks', async () => {
+    const container = await renderStudy(StudySlug.Ravel);
+    const headings = Array.from(
+      sectionOf(container, PageSection.Parts).querySelectorAll('h2'),
+    );
+    expect(headings.map((heading) => classesOf(heading))).toEqual(
+      headings.map(() => ['text-heading', 'text-balance']),
+    );
+    expect(
+      sectionOf(container, PageSection.Parts).querySelector('.word-mask'),
+    ).toBeNull();
+  });
+});
+
+describe('Next study and the contact block (R-06)', () => {
+  it.each([
+    [StudySlug.Continue, StudySlug.MarysLandFarm],
+    [StudySlug.MarysLandFarm, StudySlug.Ravel],
+    [StudySlug.Ravel, StudySlug.Continue],
+  ])('%s links to %s by its title', async (slug, next) => {
+    const container = await renderStudy(slug);
+    const nav = within(sectionOf(container, PageSection.Next)).getByRole(
+      'navigation',
+      { name: StudyText.NextStudy },
+    );
+    const link = within(nav).getByRole('link');
+    expect([link.textContent, link.getAttribute('href')]).toEqual([
+      studyOf(next).title,
+      `/work/${next}`,
+    ]);
+  });
+
+  it('the contact block is a section with no id, with its heading, the mailto: link, the copy button and the three links', async () => {
+    const container = await renderStudy(StudySlug.Ravel);
+    const contact = sectionOf(container, PageSection.Contact);
+    expect(sectionsOf(container)).toHaveLength(4);
+    expect(contact.tagName).toBe('SECTION');
+    expect(contact.id).toBe('');
+    expect(
+      within(contact).getByRole('heading', {
+        level: 2,
+        name: ContactText.Heading,
+      }),
+    ).toBeTruthy();
+    expect(within(contact).getByText(ContactText.Body)).toBeTruthy();
+    expect(within(contact).getAllByRole('button')).toHaveLength(1);
+    expect(
+      within(contact)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      [CONTACT_ADDRESS, CONTACT_MAILTO],
+      [`${LinkLabel.GitHub}↗`, ProfileUrl.GitHub],
+      [`${LinkLabel.LinkedIn}↗`, ProfileUrl.LinkedIn],
+      [LinkLabel.Resume, Route.Resume],
+    ]);
+  });
+});
+
+describe('the study intro (R-07)', () => {
+  it.each(SLUGS)(
+    '%s holds intro-play in the server render, with no style that hides the title block',
+    async (slug) => {
+      const html = await htmlOf(slug);
+      expect(html.match(/<section[^>]*>/)?.[0]).toContain(IntroClass.Play);
+      expect(html).toContain(studyOf(slug).title);
+    },
+  );
+
+  it.each(SLUGS)(
+    '%s gives each word its step, intro-actions to the facts, intro-capture to the frame, and intro-words-N to the block',
+    async (slug) => {
+      const container = await renderStudy(slug);
+      const title = sectionOf(container, PageSection.Title);
+      expect(wordsByStep(title)).toEqual(splitWords(studyOf(slug).title));
+      expect(classesOf(title.querySelector('dl'))).toContain(
+        IntroClass.Actions,
+      );
+      expect(classesOf(title.querySelector('img')?.parentElement)).toContain(
+        IntroClass.Capture,
+      );
+      expect(classesOf(title)).toContain(`intro-words-${WORD_COUNTS[slug]}`);
+    },
+  );
+});
+
+describe('nothing else on a study page moves (R-08)', () => {
+  it.each(SLUGS)('%s holds no entrance and no class of GSAP', async (slug) => {
+    const html = await htmlOf(slug);
+    expect(html).not.toContain(ENTRANCE_ATTRIBUTE);
+    const classes = Array.from(
+      new DOMParser().parseFromString(html, 'text/html').querySelectorAll('*'),
+    ).flatMap((element) => classesOf(element));
+    expect(classes).toContain(IntroClass.Play);
+    expect(
+      classes.filter((name) =>
+        (Object.values(MotionClass) as ReadonlyArray<string>).includes(name),
+      ),
+    ).toEqual([]);
+  });
+
+  it('the parts, the next study and the contact block have no intro class', async () => {
+    const container = await renderStudy(StudySlug.Continue);
+    expect(
+      [PageSection.Parts, PageSection.Next, PageSection.Contact].flatMap(
+        (section) =>
+          Array.from(
+            sectionOf(container, section).querySelectorAll('*'),
+          ).flatMap((element) =>
+            classesOf(element).filter((name) => name.startsWith('intro-')),
+          ),
+      ),
+    ).toEqual([]);
+  });
+});

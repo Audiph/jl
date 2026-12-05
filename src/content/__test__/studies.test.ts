@@ -3,11 +3,14 @@ import { monthText } from '../../__test__/helpers/months';
 import { insecureOrMalformed } from '../../__test__/helpers/urls';
 import { Company, CONTINUE_ROLE, TEMPO_ROLE } from '../roles';
 import {
+  nextStudy,
   type Study,
   STUDIES,
   StudyKind,
   StudySlug,
+  studyHost,
   StudyUrl,
+  Technology,
 } from '../studies';
 
 const MARYS_LAND_FARM_INDEX = 1;
@@ -40,6 +43,7 @@ const STUDY_TABLE: ReadonlyArray<StudyRow> = [
     first: '2024-10',
     stack:
       'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
+    link: 'https://resurgence.thrudark.com/',
   },
   {
     slug: 'marys-land-farm',
@@ -47,7 +51,7 @@ const STUDY_TABLE: ReadonlyArray<StudyRow> = [
     client: 'Mary’s Land Farm',
     builtIn: 'Tempo',
     first: '2026-04',
-    stack: 'TypeScript, Next.js, React, shadcn/ui, Supabase',
+    stack: 'React, Supabase',
     link: 'https://it.maryslandfarm.com/',
   },
   {
@@ -106,12 +110,20 @@ describe('the three studies (R-06)', () => {
     ]);
   });
 
-  it('give the ravel study and the Continue study no link', () => {
+  it('give the ravel study no link (studies, the Continue store)', () => {
     expect(
       STUDIES.filter((study) => study.url === undefined).map(
         (study) => study.slug,
       ),
-    ).toEqual([StudySlug.Continue, StudySlug.Ravel]);
+    ).toEqual([StudySlug.Ravel]);
+  });
+
+  it('give the Continue study the store of its capture, and Mary’s Land Farm the React and Supabase of the live site (studies D10)', () => {
+    expect(STUDIES[0]?.url).toBe(StudyUrl.Continue);
+    expect(STUDIES[MARYS_LAND_FARM_INDEX]?.stack).toEqual([
+      Technology.React,
+      Technology.Supabase,
+    ]);
   });
 });
 
@@ -174,4 +186,37 @@ describe('the URLs of the studies (I-06)', () => {
       ]);
     },
   );
+});
+
+describe('the next study (studies R-06, D2)', () => {
+  it('follows the sequence of STUDIES, and goes from the last to the first', () => {
+    expect(
+      STUDIES.map((study) => [study.slug, nextStudy(STUDIES, study).slug]),
+    ).toEqual([
+      [StudySlug.Continue, StudySlug.MarysLandFarm],
+      [StudySlug.MarysLandFarm, StudySlug.Ravel],
+      [StudySlug.Ravel, StudySlug.Continue],
+    ]);
+  });
+
+  it('follows another sequence, so it reads the list it is given', () => {
+    const reversed = STUDIES.toReversed();
+    expect(reversed.map((study) => nextStudy(reversed, study).slug)).toEqual([
+      StudySlug.MarysLandFarm,
+      StudySlug.Continue,
+      StudySlug.Ravel,
+    ]);
+  });
+
+  it('gives the study itself when it is the only one', () => {
+    const [first] = STUDIES;
+    expect(first && nextStudy([first], first)).toBe(first);
+  });
+});
+
+describe('the host of a study URL', () => {
+  it('is the host name without the scheme and the path', () => {
+    expect(studyHost(StudyUrl.MarysLandFarm)).toBe('it.maryslandfarm.com');
+    expect(studyHost(StudyUrl.Continue)).toBe('resurgence.thrudark.com');
+  });
 });
