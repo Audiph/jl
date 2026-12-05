@@ -326,7 +326,7 @@ const motionClassesUpTo = (
 
 const ROLE_ROWS: ReadonlyArray<ReadonlyArray<string>> = [
   [
-    'Full Stack Software Engineer',
+    'Senior Software Engineer',
     'Continue Technologies, London, remote',
     'Oct 2024 to now',
   ],

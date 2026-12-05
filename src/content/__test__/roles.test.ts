@@ -8,6 +8,7 @@ import {
 } from '../build-month';
 import {
   Company,
+  CONTINUE_ROLE,
   Country,
   Region,
   REGION_OF_COUNTRY,
@@ -44,7 +45,7 @@ interface RoleRow {
 const ROLE_TABLE: ReadonlyArray<RoleRow> = [
   {
     company: 'Continue Technologies',
-    title: 'Full Stack Software Engineer',
+    title: 'Senior Software Engineer',
     country: 'the UK',
     city: 'London',
     type: 'software',
@@ -159,6 +160,12 @@ describe('the eight roles (R-05)', () => {
 
   it('give the Continue role the brand label, 40+', () => {
     expect(first?.line).toContain('40+');
+  });
+
+  it('give the Continue role the title Senior Software Engineer (studies R-10)', () => {
+    expect(CONTINUE_ROLE.title).toBe('Senior Software Engineer');
+    expect(CONTINUE_ROLE.title).toBe(RoleTitle.SeniorSoftwareEngineer);
+    expect(first).toBe(CONTINUE_ROLE);
   });
 });
 
