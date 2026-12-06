@@ -5,6 +5,7 @@ export enum Route {
   Work = '/#work',
   Resume = '/resume',
   Contact = '/#contact',
+  ResumePdf = '/jeff-lagarde-resume.pdf',
 }
 
 export enum SectionId {
