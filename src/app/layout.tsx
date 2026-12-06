@@ -44,10 +44,10 @@ export const viewport: Viewport = {
 const RootLayout = ({ children }: RootLayoutProps) => (
   <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
     <body className="text-body">
-      <header className="fixed inset-x-0 top-0 z-header flex h-header items-center border-b border-border bg-background">
+      <header className="fixed inset-x-0 top-0 z-header flex h-header items-center border-b border-border bg-background print:hidden">
         <a
           href={`#${MAIN_ID}`}
-          className="absolute top-1.5 left-6 inline-flex min-h-11 -translate-y-20 items-center bg-background px-3 text-body focus:translate-y-0 md:left-12"
+          className="absolute top-1.5 left-6 inline-flex min-h-11 -translate-y-20 items-center bg-background px-3 text-body focus:translate-y-0 md:left-12 print:hidden"
         >
           {LinkLabel.SkipToContent}
         </a>
@@ -71,11 +71,11 @@ const RootLayout = ({ children }: RootLayoutProps) => (
             <main
               id={MAIN_ID}
               tabIndex={-1}
-              className="pt-header focus:outline-none"
+              className="pt-header focus:outline-none print:pt-0"
             >
               {children}
             </main>
-            <footer className="border-t border-border">
+            <footer className="border-t border-border print:hidden">
               <Container>
                 <p className="py-8 text-body text-muted-foreground">
                   {FooterText.Line}

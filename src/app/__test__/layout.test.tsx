@@ -183,6 +183,21 @@ describe('the footer (R-05)', () => {
   });
 });
 
+describe('print (resume R-08)', () => {
+  it('hides the header, the skip link and the footer, and gives main no top padding', () => {
+    const body = within(renderedDocument().body);
+    const [skipLink] = Array.from(document.body.getElementsByTagName('a'));
+    expect(
+      [body.getByRole('banner'), skipLink, body.getByRole('contentinfo')].map(
+        (element) => classesOf(element).includes('print:hidden'),
+      ),
+    ).toEqual([true, true, true]);
+    expect(classesOf(body.getByRole('main'))).toEqual(
+      expect.arrayContaining(['pt-header', 'print:pt-0']),
+    );
+  });
+});
+
 describe('the viewport (R-12)', () => {
   it('gives the paper colour as theme-color, and a light colour scheme', () => {
     expect(viewport.themeColor).toBe(THEME_COLOR);
