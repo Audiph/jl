@@ -3,6 +3,7 @@ import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
+import { RESUME_STAMP } from '../resume-pdf.ts';
 import { parseBuildMonth } from '../../src/content/build-month.ts';
 import {
   CONTINUE_BRAND_LABEL,
@@ -527,8 +528,12 @@ describe('the policy of vercel.json (I-01)', () => {
 });
 
 describe('one canonical address (I-02)', () => {
-  it('only src/site.ts holds it in src/', () => {
-    expect(filesHolding('src', CANONICAL_HOST)).toEqual([SITE_MODULE]);
+  it('only src/site.ts holds it in src/, apart from the stamp that make-resume-pdf writes from the page (resume I-01)', () => {
+    expect(
+      filesHolding('src', CANONICAL_HOST).filter(
+        (path) => path !== RESUME_STAMP,
+      ),
+    ).toEqual([SITE_MODULE]);
   });
 
   it('finds a second file that holds it', () => {

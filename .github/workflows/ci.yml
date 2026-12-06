@@ -32,10 +32,10 @@ jobs:
         run: npm run test:coverage
       - name: Build the static export
         run: npm run build
-      - name: The export holds the home page and the 404 page (R-02)
+      - name: The export holds the home page, the 404 page, the résumé and its PDF (R-02, resume R-01 and R-07)
         run: |
           missing=0
-          for page in out/index.html out/404.html; do
+          for page in out/index.html out/404.html out/resume.html out/jeff-lagarde-resume.pdf; do
             if [ ! -f "$page" ]; then
               echo "::error title=R-02::$page is missing from the export"
               missing=1
@@ -53,17 +53,20 @@ jobs:
             echo "::error title=I-01::out/work must hold continue.html, marys-land-farm.html and ravel.html, and no other page"
             exit 1
           fi
-      - name: The home page has the canonical link of www.j-l.dev, and the 404 pages have none (R-03)
+      - name: The home page and the résumé have their canonical links on www.j-l.dev, and the 404 pages have none (R-03, resume R-10)
         run: |
-          expected='<link rel="canonical" href="https://www.j-l.dev"/>'
           failed=0
-          if grep -qF "$expected" out/index.html; then
-            echo "out/index.html holds $expected"
-          else
-            echo "::error title=R-03::out/index.html does not hold $expected"
-            grep -o '<link rel="canonical"[^>]*>' out/index.html || true
-            failed=1
-          fi
+          for pair in 'out/index.html|https://www.j-l.dev' 'out/resume.html|https://www.j-l.dev/resume'; do
+            page="${pair%%|*}"
+            expected="<link rel=\"canonical\" href=\"${pair#*|}\"/>"
+            if grep -qF "$expected" "$page"; then
+              echo "$page holds $expected"
+            else
+              echo "::error title=R-03::$page does not hold $expected"
+              grep -o '<link rel="canonical"[^>]*>' "$page" || true
+              failed=1
+            fi
+          done
           for page in out/404.html out/_not-found.html; do
             if grep -qF 'rel="canonical"' "$page"; then
               echo "::error title=R-03::$page holds a canonical link"
@@ -86,3 +89,5 @@ jobs:
           fi
       - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02 of motion-foundation)
         run: node scripts/check-script-budget.ts
+      - name: The PDF of the résumé was made from the text of the built page, and is the PDF its stamp records (I-01 and R-12 of resume)
+        run: node scripts/check-resume-pdf.ts

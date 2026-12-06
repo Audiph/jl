@@ -5,9 +5,10 @@ import { classesOf } from '../../../__test__/helpers/classes';
 import { ProfileUrl } from '../../../content/profile';
 import { ROLES } from '../../../content/roles';
 import { STUDIES } from '../../../content/studies';
-import { Glyph } from '../../../copy';
+import { Glyph, urlText } from '../../../copy';
 import { ENTRANCE_ATTRIBUTE } from '../../../motion/settings';
 import { Route } from '../../../routes';
+import { CONTACT_ADDRESS, CONTACT_MAILTO, SITE_URL } from '../../../site';
 import ResumePage, { metadata } from '../page';
 
 const MOTION_CLASS = /^(motion|intro)-/;
@@ -34,7 +35,7 @@ const sectionNamed = (container: HTMLElement, name: string): HTMLElement => {
 };
 
 const textsOf = (element: Element): ReadonlyArray<string> =>
-  Array.from(element.children, (child) => child.textContent);
+  Array.from(element.querySelectorAll('h3, p'), (part) => part.textContent);
 
 describe('the top of the résumé (R-02)', () => {
   it('starts with one h1, Jeff Lagarde, then the role and the place', () => {
@@ -58,11 +59,11 @@ describe('the top of the résumé (R-02)', () => {
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
-      ['hello@j-l.dev', 'mailto:hello@j-l.dev'],
-      ['j-l.dev', Route.Home],
-      [`github.com/Audiph${Glyph.ExternalLink}`, ProfileUrl.GitHub],
+      [CONTACT_ADDRESS, CONTACT_MAILTO],
+      [urlText(SITE_URL), Route.Home],
+      [`${urlText(ProfileUrl.GitHub)}${Glyph.ExternalLink}`, ProfileUrl.GitHub],
       [
-        `linkedin.com/in/marc-joseph-lagarde-198652172${Glyph.ExternalLink}`,
+        `${urlText(ProfileUrl.LinkedIn)}${Glyph.ExternalLink}`,
         ProfileUrl.LinkedIn,
       ],
     ]);
@@ -89,7 +90,7 @@ describe('Experience (R-04)', () => {
       ROLES.map((role, index) => [
         role.title,
         expect.stringContaining(role.company),
-        expect.any(String),
+        expect.stringMatching(/\d{4}/),
         role.line,
         STACKS[index],
       ]),
@@ -128,21 +129,13 @@ describe('Selected work (R-05)', () => {
         ...textsOf(item),
       ]),
     ).toEqual([
-      [
-        '/work/continue',
-        'One storefront codebase, 40+ fashion brands',
-        'Continue, 2024 to now',
-      ],
+      ['/work/continue', STUDIES[0]?.title, 'Continue, 2024 to now'],
       [
         '/work/marys-land-farm',
-        'Farm visits, booked and checked in by QR code',
+        STUDIES[1]?.title,
         'Mary’s Land Farm, built at Tempo, 2026',
       ],
-      [
-        '/work/ravel',
-        'A Discord music bot that keeps its queue through a restart',
-        'ravel, my own product, 2026',
-      ],
+      ['/work/ravel', STUDIES[2]?.title, 'ravel, my own product, 2026'],
     ]);
     expect(STUDIES).toHaveLength(3);
   });
