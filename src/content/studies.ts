@@ -1,6 +1,7 @@
 import { CONTINUE_BRAND_LABEL } from './measures';
 import type { Month } from './build-month';
 import { CONTINUE_ROLE, type Role, TEMPO_ROLE } from './roles';
+import { Technology } from './technologies';
 
 export enum StudySlug {
   Continue = 'continue',
@@ -17,29 +18,6 @@ export enum Client {
 export enum StudyTitle {
   MarysLandFarm = 'Farm visits, booked and checked in by QR code',
   Ravel = 'A Discord music bot that keeps its queue through a restart',
-}
-
-export enum Technology {
-  TypeScript = 'TypeScript',
-  NextJs = 'Next.js',
-  React = 'React',
-  Swr = 'SWR',
-  Mui = 'MUI',
-  Express = 'Express',
-  GraphQl = 'GraphQL',
-  MongoDb = 'MongoDB',
-  Aws = 'AWS',
-  Docker = 'Docker',
-  Kubernetes = 'Kubernetes',
-  Supabase = 'Supabase',
-  NodeJs = 'Node.js',
-  DiscordJs = 'discord.js',
-  Ffmpeg = 'FFmpeg',
-  YtDlp = 'yt-dlp',
-  Sqlite = 'SQLite',
-  Prisma = 'Prisma',
-  Fastify = 'Fastify',
-  Vitest = 'Vitest',
 }
 
 export enum StudyUrl {
@@ -93,19 +71,7 @@ export const STUDIES: ReadonlyArray<Study> = [
     client: Client.Continue,
     role: CONTINUE_ROLE,
     start: CONTINUE_ROLE.start,
-    stack: [
-      Technology.TypeScript,
-      Technology.NextJs,
-      Technology.React,
-      Technology.Swr,
-      Technology.Mui,
-      Technology.Express,
-      Technology.GraphQl,
-      Technology.MongoDb,
-      Technology.Aws,
-      Technology.Docker,
-      Technology.Kubernetes,
-    ],
+    stack: CONTINUE_ROLE.stack,
     url: StudyUrl.Continue,
   },
   {

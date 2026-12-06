@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
 import {
+  repeatedTechnologies,
+  STACK_SEPARATOR,
+} from '../../__test__/helpers/stacks';
+import {
   BuildError,
   type Month,
   monthIndex,
@@ -21,6 +25,7 @@ import {
   ROLES,
   yearsOfSoftware,
 } from '../roles';
+import { Technology } from '../technologies';
 
 const DECEMBER_2026: Month = { year: 2026, month: 12 };
 const YEARS_IF_DESKTOP_COUNTED = 7;
@@ -40,6 +45,7 @@ interface RoleRow {
   readonly first: string;
   readonly last?: string;
   readonly line: string;
+  readonly stack: string;
 }
 
 const ROLE_TABLE: ReadonlyArray<RoleRow> = [
@@ -51,6 +57,8 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     type: 'software',
     first: '2024-10',
     line: 'One e-commerce platform for 40+ brands.',
+    stack:
+      'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
   },
   {
     company: 'Tempo',
@@ -60,6 +68,8 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2026-04',
     last: '2026-06',
     line: 'Front end for a visual IDE, and the Mary’s Land Farm booking app.',
+    stack:
+      'TypeScript, Next.js, React, shadcn/ui, Tailwind CSS, Supabase, Storybook, Playwright',
   },
   {
     company: 'Objective Labs',
@@ -69,6 +79,8 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2025-08',
     last: '2025-10',
     line: 'VISTA, a UI component library shared across client apps.',
+    stack:
+      'TypeScript, Next.js, React, shadcn/ui, Tailwind CSS, Recharts, Nivo, Storybook',
   },
   {
     company: 'Amaze Communications',
@@ -78,6 +90,8 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2023-12',
     last: '2025-07',
     line: 'An internal documentation app, and an encrypted data warehouse that merges customer records from several systems.',
+    stack:
+      'TypeScript, Next.js, React, Lit, Payload CMS, Fastify, Prisma, PostgreSQL, n8n, Docker, Kubernetes, Cloudflare',
   },
   {
     company: 'Umbra Digital',
@@ -87,6 +101,8 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2024-05',
     last: '2025-01',
     line: 'NUDGYT, a learning-simulation platform, with self-service setup for organisations.',
+    stack:
+      'TypeScript, Next.js, React, shadcn/ui, Tailwind CSS, Express, MongoDB, PostgreSQL, Docker, DigitalOcean',
   },
   {
     company: 'Koitecc Solutions',
@@ -96,6 +112,7 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2024-04',
     last: '2024-09',
     line: 'RiskGuardIQ, a CMMC risk-management tool.',
+    stack: 'TypeScript, Python, React, Nx, FastAPI, Docker, Azure DevOps',
   },
   {
     company: 'Manulife',
@@ -105,6 +122,8 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2021-08',
     last: '2023-08',
     line: 'The quote calculation and reporting back end of CoverMe travel insurance.',
+    stack:
+      'TypeScript, React, Adobe Experience Manager, NestJS, GraphQL, MongoDB, Jest, React Testing Library, WebdriverIO, JMeter, Docker, Azure, Kubernetes',
   },
   {
     company: 'Teleperformance',
@@ -114,6 +133,7 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2019-06',
     last: '2021-06',
     line: 'PowerShell and Bash automation.',
+    stack: 'PowerShell, Bash',
   },
 ];
 
@@ -126,6 +146,7 @@ const rowOf = (role: Role): RoleRow => ({
   first: monthText(role.start),
   ...(role.end === undefined ? {} : { last: monthText(role.end) }),
   line: role.line,
+  stack: role.stack.join(STACK_SEPARATOR),
 });
 
 const lastIndexOf = (role: Role): number =>
@@ -153,7 +174,7 @@ const roleProblems = (roles: ReadonlyArray<Role>): ReadonlyArray<string> => {
 
 const [first, second, ...rest] = ROLES;
 
-describe('the eight roles (R-05)', () => {
+describe('the eight roles (R-05), with the stacks of resume R-04', () => {
   it('are the rows of the table "The roles", with their values, newest first', () => {
     expect(ROLES.map(rowOf)).toEqual(ROLE_TABLE);
   });
@@ -166,6 +187,23 @@ describe('the eight roles (R-05)', () => {
     expect(CONTINUE_ROLE.title).toBe('Senior Software Engineer');
     expect(CONTINUE_ROLE.title).toBe(RoleTitle.SeniorSoftwareEngineer);
     expect(first).toBe(CONTINUE_ROLE);
+  });
+});
+
+describe('the stack of each role (resume I-02, I-04)', () => {
+  it('has one technology at least, and none two times', () => {
+    expect(ROLES.map((role) => [role.company, role.stack.length > 0])).toEqual(
+      ROLES.map((role) => [role.company, true]),
+    );
+    expect(ROLES.flatMap((role) => repeatedTechnologies(role.stack))).toEqual(
+      [],
+    );
+  });
+
+  it('a copy of a stack with a technology two times fails', () => {
+    expect(
+      repeatedTechnologies([...CONTINUE_ROLE.stack, Technology.React]),
+    ).toEqual([Technology.React]);
   });
 });
 
@@ -294,6 +332,7 @@ const roleIn = (country: Country): Role => ({
   start: { year: 2026, month: 7 },
   end: { year: 2026, month: 8 },
   line: RoleLine.Amaze,
+  stack: [Technology.TypeScript],
 });
 
 describe('the regions of the roles abroad (R-03)', () => {

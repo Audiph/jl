@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
+import { repeatedTechnologies } from '../../__test__/helpers/stacks';
 import { insecureOrMalformed } from '../../__test__/helpers/urls';
 import { Company, CONTINUE_ROLE, TEMPO_ROLE } from '../roles';
 import {
@@ -10,8 +11,8 @@ import {
   StudySlug,
   studyHost,
   StudyUrl,
-  Technology,
 } from '../studies';
+import { Technology } from '../technologies';
 
 const MARYS_LAND_FARM_INDEX = 1;
 const RAVEL_INDEX = 2;
@@ -124,6 +125,27 @@ describe('the three studies (R-06)', () => {
       Technology.React,
       Technology.Supabase,
     ]);
+  });
+});
+
+describe('the stack of each study (resume R-13, I-04)', () => {
+  it('is the stack of the Continue role for the Continue study (resume D7)', () => {
+    expect(STUDIES[0]?.stack).toBe(CONTINUE_ROLE.stack);
+  });
+
+  it('has no technology two times', () => {
+    expect(
+      STUDIES.flatMap((study) => repeatedTechnologies(study.stack)),
+    ).toEqual([]);
+  });
+
+  it('a copy of a stack with a technology two times fails', () => {
+    expect(
+      repeatedTechnologies([
+        ...(STUDIES[RAVEL_INDEX]?.stack ?? []),
+        Technology.Sqlite,
+      ]),
+    ).toEqual([Technology.Sqlite]);
   });
 });
 

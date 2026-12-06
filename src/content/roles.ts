@@ -7,6 +7,7 @@ import {
   tooFewYears,
 } from './build-month';
 import { CONTINUE_BRAND_LABEL } from './measures';
+import { type Stack, Technology } from './technologies';
 
 export enum Company {
   Continue = 'Continue Technologies',
@@ -80,6 +81,7 @@ export interface Role {
   readonly start: Month;
   readonly end?: Month;
   readonly line: string;
+  readonly stack: Stack;
 }
 
 export const REGION_OF_COUNTRY: Readonly<Record<Country, Region>> = {
@@ -111,6 +113,19 @@ export const CONTINUE_ROLE: Role = {
   type: RoleType.Software,
   start: { year: 2024, month: 10 },
   line: continueRoleLine(CONTINUE_BRAND_LABEL),
+  stack: [
+    Technology.TypeScript,
+    Technology.NextJs,
+    Technology.React,
+    Technology.Swr,
+    Technology.Mui,
+    Technology.Express,
+    Technology.GraphQl,
+    Technology.MongoDb,
+    Technology.Aws,
+    Technology.Docker,
+    Technology.Kubernetes,
+  ],
 };
 
 export const TEMPO_ROLE: Role = {
@@ -121,6 +136,16 @@ export const TEMPO_ROLE: Role = {
   start: { year: 2026, month: 4 },
   end: { year: 2026, month: 6 },
   line: RoleLine.Tempo,
+  stack: [
+    Technology.TypeScript,
+    Technology.NextJs,
+    Technology.React,
+    Technology.ShadcnUi,
+    Technology.TailwindCss,
+    Technology.Supabase,
+    Technology.Storybook,
+    Technology.Playwright,
+  ],
 };
 
 export const ROLES: ReadonlyArray<Role> = [
@@ -134,6 +159,16 @@ export const ROLES: ReadonlyArray<Role> = [
     start: { year: 2025, month: 8 },
     end: { year: 2025, month: 10 },
     line: RoleLine.ObjectiveLabs,
+    stack: [
+      Technology.TypeScript,
+      Technology.NextJs,
+      Technology.React,
+      Technology.ShadcnUi,
+      Technology.TailwindCss,
+      Technology.Recharts,
+      Technology.Nivo,
+      Technology.Storybook,
+    ],
   },
   {
     company: Company.Amaze,
@@ -143,6 +178,20 @@ export const ROLES: ReadonlyArray<Role> = [
     start: { year: 2023, month: 12 },
     end: { year: 2025, month: 7 },
     line: RoleLine.Amaze,
+    stack: [
+      Technology.TypeScript,
+      Technology.NextJs,
+      Technology.React,
+      Technology.Lit,
+      Technology.PayloadCms,
+      Technology.Fastify,
+      Technology.Prisma,
+      Technology.PostgreSql,
+      Technology.N8n,
+      Technology.Docker,
+      Technology.Kubernetes,
+      Technology.Cloudflare,
+    ],
   },
   {
     company: Company.Umbra,
@@ -152,6 +201,18 @@ export const ROLES: ReadonlyArray<Role> = [
     start: { year: 2024, month: 5 },
     end: { year: 2025, month: 1 },
     line: RoleLine.Umbra,
+    stack: [
+      Technology.TypeScript,
+      Technology.NextJs,
+      Technology.React,
+      Technology.ShadcnUi,
+      Technology.TailwindCss,
+      Technology.Express,
+      Technology.MongoDb,
+      Technology.PostgreSql,
+      Technology.Docker,
+      Technology.DigitalOcean,
+    ],
   },
   {
     company: Company.Koitecc,
@@ -161,6 +222,15 @@ export const ROLES: ReadonlyArray<Role> = [
     start: { year: 2024, month: 4 },
     end: { year: 2024, month: 9 },
     line: RoleLine.Koitecc,
+    stack: [
+      Technology.TypeScript,
+      Technology.Python,
+      Technology.React,
+      Technology.Nx,
+      Technology.FastApi,
+      Technology.Docker,
+      Technology.AzureDevOps,
+    ],
   },
   {
     company: Company.Manulife,
@@ -170,6 +240,21 @@ export const ROLES: ReadonlyArray<Role> = [
     start: { year: 2021, month: 8 },
     end: { year: 2023, month: 8 },
     line: RoleLine.Manulife,
+    stack: [
+      Technology.TypeScript,
+      Technology.React,
+      Technology.AdobeExperienceManager,
+      Technology.NestJs,
+      Technology.GraphQl,
+      Technology.MongoDb,
+      Technology.Jest,
+      Technology.ReactTestingLibrary,
+      Technology.WebdriverIo,
+      Technology.JMeter,
+      Technology.Docker,
+      Technology.Azure,
+      Technology.Kubernetes,
+    ],
   },
   {
     company: Company.Teleperformance,
@@ -179,6 +264,7 @@ export const ROLES: ReadonlyArray<Role> = [
     start: { year: 2019, month: 6 },
     end: { year: 2021, month: 6 },
     line: RoleLine.Teleperformance,
+    stack: [Technology.PowerShell, Technology.Bash],
   },
 ];
 

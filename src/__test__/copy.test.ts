@@ -19,8 +19,8 @@ import {
   StudyKind,
   StudySlug,
   StudyUrl,
-  Technology,
 } from '../content/studies';
+import { Technology } from '../content/technologies';
 import { STUDY_BODIES } from '../content/study-bodies';
 import { formatCount, formatPercentRoundedDown } from '../format';
 import { studyRoute } from '../routes';
