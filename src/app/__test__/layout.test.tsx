@@ -1,4 +1,5 @@
 import { within } from '@testing-library/dom';
+import { usePathname } from 'next/navigation';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,7 @@ import { SITE_URL } from '../../site';
 import { THEME_COLOR } from '../../theme';
 
 vi.mock('next/font/local', () => ({ default: localFontMock }));
-vi.mock('next/navigation', () => ({ usePathname: () => Route.Home }));
+vi.mock('next/navigation', () => ({ usePathname: vi.fn(() => Route.Home) }));
 
 const { default: RootLayout, metadata, viewport } = await import('../layout');
 
@@ -122,6 +123,16 @@ describe('the header (R-03)', () => {
         .getAllByRole('link')
         .filter((link) => link.getAttribute('aria-current') === 'page'),
     ).toEqual([navigation.getByRole('link', { name: LinkLabel.Home })]);
+  });
+
+  it('marks only the link Résumé as current on /resume (resume R-01)', () => {
+    vi.mocked(usePathname).mockReturnValue(Route.Resume);
+    const navigation = navigationOf(renderedDocument());
+    expect(
+      navigation
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page'),
+    ).toEqual([navigation.getByRole('link', { name: LinkLabel.Resume })]);
   });
 
   it('names the home link Jeff Lagarde, with JL shown below xs (tokens-followup R-01)', () => {
