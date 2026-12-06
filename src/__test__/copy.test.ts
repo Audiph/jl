@@ -557,20 +557,30 @@ describe('the top of the résumé (resume R-02)', () => {
   });
 
   it('gives the text of each link from its URL, with no scheme, no first www. and no last slash', () => {
+    expect([
+      `https://www.${urlText(SITE_URL)}`,
+      `https://${urlText(ProfileUrl.GitHub)}`,
+      `https://www.${urlText(ProfileUrl.LinkedIn)}/`,
+    ]).toEqual([SITE_URL, ProfileUrl.GitHub, ProfileUrl.LinkedIn]);
     expect(
-      [SITE_URL, ProfileUrl.GitHub, ProfileUrl.LinkedIn].map(urlText),
-    ).toEqual([
-      'j-l.dev',
-      'github.com/Audiph',
-      'linkedin.com/in/marc-joseph-lagarde-198652172',
-    ]);
+      [SITE_URL, ProfileUrl.GitHub, ProfileUrl.LinkedIn]
+        .map(urlText)
+        .filter(
+          (text) =>
+            text.includes('://') ||
+            text.startsWith('www.') ||
+            text.endsWith('/'),
+        ),
+    ).toEqual([]);
   });
 
   it('removes only the first www. and only the last slash', () => {
     expect(urlText('http://www.www.example.com/a//')).toBe(
       'www.example.com/a/',
     );
-    expect(urlText('mailto:hello@j-l.dev')).toBe('mailto:hello@j-l.dev');
+    expect(urlText('mailto:hello@example.com')).toBe(
+      'mailto:hello@example.com',
+    );
   });
 });
 
