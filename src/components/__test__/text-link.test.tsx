@@ -1,12 +1,23 @@
 import { render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { classesOf } from '../../__test__/helpers/classes';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProfileUrl } from '../../content/profile';
 import { Glyph } from '../../copy';
 import { Route } from '../../routes';
 import { TextLink } from '../text-link';
 
+vi.mock('next/link', async (importOriginal) => {
+  const { default: NextLink } =
+    await importOriginal<typeof import('next/link')>();
+  const MarkedLink = (props: ComponentProps<typeof NextLink>) => (
+    <NextLink data-next-link="" {...props} />
+  );
+  return { default: MarkedLink };
+});
+
 const PLAIN_HTTP = 'http://example.com/';
+const NEXT_LINK_MARK = 'data-next-link';
 
 describe('TextLink (R-08)', () => {
   it('links to a page of the site in the same tab, with no arrow', () => {
@@ -63,5 +74,32 @@ describe('TextLink (R-08)', () => {
         'before:min-w-11',
       ]),
     );
+  });
+
+  it('is a Next.js Link with no download attribute when download is not set', () => {
+    render(<TextLink href={Route.Resume}>Read the résumé</TextLink>);
+    const link = screen.getByRole('link', { name: 'Read the résumé' });
+    expect(link.hasAttribute(NEXT_LINK_MARK)).toBe(true);
+    expect(link.hasAttribute('download')).toBe(false);
+  });
+});
+
+describe('TextLink with download (resume R-07)', () => {
+  it('is a plain a element with the download attribute, not a Next.js Link, with the same classes', () => {
+    render(
+      <>
+        <TextLink href={Route.ResumePdf} download>
+          Download the PDF
+        </TextLink>
+        <TextLink href={Route.Resume}>Read the résumé</TextLink>
+      </>,
+    );
+    const download = screen.getByRole('link', { name: 'Download the PDF' });
+    const page = screen.getByRole('link', { name: 'Read the résumé' });
+    expect(download.tagName).toBe('A');
+    expect(download.getAttribute('href')).toBe(Route.ResumePdf);
+    expect(download.hasAttribute('download')).toBe(true);
+    expect(download.hasAttribute(NEXT_LINK_MARK)).toBe(false);
+    expect(classesOf(download)).toEqual(classesOf(page));
   });
 });
