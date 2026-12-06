@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { countWords, HeroText } from '../../src/copy.ts';
 import { Curve, THEME_COLOR } from '../../src/theme.ts';
 import {
+  SmootherElementId,
   CAPTURE_SECONDS,
   GROUP_SECONDS,
   REDUCED_SECONDS,
@@ -1052,5 +1053,59 @@ describe('the values of the study intro (studies R-07)', () => {
     expect(body).toContain('var(--intro-word-step)');
     expect(body).toContain('var(--intro-line-fraction)');
     expect(body).not.toMatch(/\d+m?s\b/);
+  });
+});
+
+const PRINT_BLOCK = /\n@media print \{\n([\s\S]*?)\n\}\n/;
+
+const printRulesOf = (stylesheet: string): string =>
+  PRINT_BLOCK.exec(stylesheet)?.[1] ?? '';
+
+const declarationsOf = (rules: string, selector: string): string =>
+  new RegExp(`(?:^|\\n)\\s*${selector} \\{([^}]*)\\}`).exec(rules)?.[1] ?? '';
+
+describe('the print style (resume R-08)', () => {
+  it('prints on A4, with a margin of 16mm on each side', () => {
+    expect(declarationsOf(printRulesOf(css), '@page')).toMatch(
+      /^\s*size: A4;\s*margin: 16mm;\s*$/,
+    );
+  });
+
+  it('undoes the inline styles of the smoother on its wrapper, its content and body, each with !important', () => {
+    const rules = printRulesOf(css);
+    expect(
+      [
+        `#${SmootherElementId.Wrapper}`,
+        `#${SmootherElementId.Content}`,
+        'body',
+      ].map((selector) =>
+        declarationsOf(rules, selector)
+          .split(';')
+          .map((declaration) => declaration.trim())
+          .filter((declaration) => declaration !== ''),
+      ),
+    ).toEqual([
+      [
+        'position: static !important',
+        'overflow: visible !important',
+        'height: auto !important',
+      ],
+      ['transform: none !important'],
+      ['height: auto !important'],
+    ]);
+  });
+
+  it('prints no background', () => {
+    expect(declarationsOf(printRulesOf(css), 'html')).toContain(
+      'background-color: transparent;',
+    );
+  });
+
+  it('a copy with the transform of the content left out fails the check', () => {
+    const changed = css.replace('transform: none !important;', '');
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(
+      declarationsOf(printRulesOf(changed), `#${SmootherElementId.Content}`),
+    ).not.toContain('transform');
   });
 });
