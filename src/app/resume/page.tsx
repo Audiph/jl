@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 
 const ResumePage = () => (
   <Container>
-    <div className="flex flex-col gap-12 py-16 print:gap-8 print:py-0">
+    <div className="flex flex-col gap-12 py-16 print:gap-6 print:py-0">
       <div>
         <h1 className="text-title text-balance">{PROFILE.name}</h1>
         <p className="mt-4 text-body-lg">{ResumeText.Role}</p>
@@ -63,17 +63,19 @@ const ResumePage = () => (
         <h2 className="text-heading text-balance print:break-after-avoid">
           {ResumeText.Experience}
         </h2>
-        <ol role="list" className="mt-6 space-y-8 print:space-y-6">
+        <ol role="list" className="mt-6 space-y-8 print:mt-4 print:space-y-4">
           {ROLES.map((role) => (
             <li key={roleKey(role)} className="print:break-inside-avoid">
               <h3 className="text-heading text-balance">{role.title}</h3>
-              <p className="text-body text-muted-foreground">
-                {roleWhere(role, PROFILE.country)}
-              </p>
-              <p className="font-mono text-label text-muted-foreground uppercase tabular-nums">
-                {roleMonths(role)}
-              </p>
-              <p className="mt-2 max-w-prose text-body text-pretty">
+              <div className="flex flex-wrap items-baseline gap-x-4">
+                <p className="text-body text-muted-foreground">
+                  {roleWhere(role, PROFILE.country)}
+                </p>
+                <p className="font-mono text-label text-muted-foreground uppercase tabular-nums">
+                  {roleMonths(role)}
+                </p>
+              </div>
+              <p className="mt-2 max-w-prose text-body text-pretty print:mt-1">
                 {role.line}
               </p>
               <p className="mt-1 max-w-prose text-body text-pretty text-muted-foreground">
@@ -87,7 +89,7 @@ const ResumePage = () => (
         <h2 className="text-heading text-balance print:break-after-avoid">
           {ResumeText.SelectedWork}
         </h2>
-        <ol role="list" className="mt-6 space-y-4">
+        <ol role="list" className="mt-6 space-y-4 print:mt-4 print:space-y-2">
           {STUDIES.map((study) => (
             <li key={study.slug} className="print:break-inside-avoid">
               <p className="text-body">
@@ -104,7 +106,7 @@ const ResumePage = () => (
         <h2 className="text-heading text-balance print:break-after-avoid">
           {ResumeText.Education}
         </h2>
-        <p className="mt-6 text-body">{educationLine(EDUCATION)}</p>
+        <p className="mt-6 text-body print:mt-4">{educationLine(EDUCATION)}</p>
       </section>
     </div>
   </Container>
