@@ -277,15 +277,18 @@ const earliestStart = (roles: ReadonlyArray<Role>): Month | undefined =>
     undefined,
   );
 
+const firstSoftwareMonth = (roles: ReadonlyArray<Role>): Month =>
+  earliestStart(roles.filter((role) => role.type === RoleType.Software)) ??
+  stopBuild(BuildError.NoSoftwareRole);
+
+export const firstSoftwareYear = (roles: ReadonlyArray<Role>): number =>
+  firstSoftwareMonth(roles).year;
+
 export const yearsOfSoftware = (
   roles: ReadonlyArray<Role>,
   buildMonth: Month,
 ): number => {
-  const first = earliestStart(
-    roles.filter((role) => role.type === RoleType.Software),
-  );
-  if (first === undefined) return stopBuild(BuildError.NoSoftwareRole);
-  const years = fullYearsBetween(first, buildMonth);
+  const years = fullYearsBetween(firstSoftwareMonth(roles), buildMonth);
   return years < 1 ? stopBuild(tooFewYears(years)) : years;
 };
 

@@ -23,6 +23,7 @@ import {
   RoleTitle,
   RoleType,
   ROLES,
+  firstSoftwareYear,
   yearsOfSoftware,
 } from '../roles';
 import { Technology } from '../technologies';
@@ -333,6 +334,16 @@ const roleIn = (country: Country): Role => ({
   end: { year: 2026, month: 8 },
   line: RoleLine.Amaze,
   stack: [Technology.TypeScript],
+});
+
+describe('the first year of software work (resume R-03)', () => {
+  it('is 2021, the start of the earliest software role, not 2019 of the desktop role', () => {
+    expect(firstSoftwareYear(ROLES)).toBe(2021);
+  });
+
+  it('stops the build when no role is of the type software', () => {
+    expect(() => firstSoftwareYear([])).toThrow(BuildError.NoSoftwareRole);
+  });
 });
 
 describe('the regions of the roles abroad (R-03)', () => {

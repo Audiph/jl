@@ -11,9 +11,12 @@ import {
   formatCount,
   formatPercentRoundedDown,
 } from './format';
+import type { Education } from './content/education';
 import {
   type Country,
+  firstSoftwareYear,
   type Region,
+  regionsAbroad,
   type Role,
   SHORT_NAME_OF_COUNTRY,
   TEMPO_ROLE,
@@ -26,6 +29,7 @@ import {
   type StudyUrl,
 } from './content/studies';
 import type { Paragraphs, StudyBody } from './content/study-bodies';
+import type { Technology } from './content/technologies';
 
 export enum LinkLabel {
   Home = 'Jeff Lagarde',
@@ -243,6 +247,9 @@ export const roleLocation = (role: Role, home: Country): string => {
     : [place, ExperienceText.Remote].join(LIST_SEPARATOR);
 };
 
+export const stackText = (stack: ReadonlyArray<Technology>): string =>
+  stack.join(LIST_SEPARATOR);
+
 export const roleWhere = (role: Role, home: Country): string =>
   [role.company, roleLocation(role, home)].join(LIST_SEPARATOR);
 
@@ -315,7 +322,7 @@ export const studyFacts = (study: Study): ReadonlyArray<StudyFact> => [
   { label: StudyText.Role, value: studyRole(study) },
   { label: StudyText.Client, value: study.client },
   { label: StudyText.Dates, value: studyDates(study) },
-  { label: StudyText.Stack, value: study.stack.join(LIST_SEPARATOR) },
+  { label: StudyText.Stack, value: stackText(study.stack) },
   ...(study.url === undefined
     ? []
     : [
@@ -326,3 +333,34 @@ export const studyFacts = (study: Study): ReadonlyArray<StudyFact> => [
         },
       ]),
 ];
+
+export enum ResumeText {
+  Role = 'Full stack engineer',
+  DownloadPdf = 'Download the PDF',
+  Experience = ExperienceText.Heading,
+  SelectedWork = 'Selected work',
+  Education = 'Education',
+}
+
+export const resumeSummary = (
+  roles: ReadonlyArray<Role>,
+  home: Country,
+): string =>
+  `I have written production TypeScript since ${firstSoftwareYear(roles)} for remote teams in ${listWithAnd(regionsAbroad(roles, home))}.`;
+
+export const resumeLocation = (profile: Profile): string =>
+  [SHORT_NAME_OF_COUNTRY[profile.country], profile.timeZone].join(
+    LIST_SEPARATOR,
+  );
+
+export const educationLine = (education: Education): string =>
+  [education.degree, education.school, String(education.year)].join(
+    LIST_SEPARATOR,
+  );
+
+const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+const FIRST_WWW = /^www\./;
+const LAST_SLASH = /\/$/;
+
+export const urlText = (url: string): string =>
+  url.replace(URL_SCHEME, '').replace(FIRST_WWW, '').replace(LAST_SLASH, '');

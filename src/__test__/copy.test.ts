@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
+import { RoleType } from '../content/roles';
 import { HERO_BODY } from './helpers/hero';
 import { studyOf } from './helpers/studies';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
@@ -22,6 +23,10 @@ import {
 } from '../content/studies';
 import { Technology } from '../content/technologies';
 import { STUDY_BODIES } from '../content/study-bodies';
+import { EDUCATION } from '../content/education';
+import { BuildError } from '../content/build-month';
+import { ProfileUrl } from '../content/profile';
+import { SITE_URL } from '../site';
 import { formatCount, formatPercentRoundedDown } from '../format';
 import { studyRoute } from '../routes';
 import {
@@ -38,6 +43,7 @@ import {
   rolesCount,
   roleWhere,
   countWords,
+  educationLine,
   FooterText,
   heroBody,
   HeroText,
@@ -46,9 +52,14 @@ import {
   MonthName,
   monthName,
   noMonthName,
+  resumeLocation,
+  resumeSummary,
+  ResumeText,
   roleMonths,
   roleYears,
   splitWords,
+  stackText,
+  urlText,
   valueText,
   wordCountLabel,
   WORK_ENTRY_VALUES,
@@ -503,5 +514,76 @@ describe('the parts of a study, in sequence (studies R-05)', () => {
       ['The problem', 'What I built', 'The result'],
       ['The problem', 'What I built', 'The decision', 'The result'],
     ]);
+  });
+});
+
+const MANULIFE_INDEX = 6;
+
+describe('the summary of the résumé (resume R-03)', () => {
+  it('gives the first year of software work and the regions abroad, from the roles', () => {
+    expect(resumeSummary(ROLES, PROFILE.country)).toBe(
+      'I have written production TypeScript since 2021 for remote teams in the UK, the US, Australia and Europe.',
+    );
+  });
+
+  it('gives 2020 for a copy whose earliest software role starts in 2020', () => {
+    const earlier = ROLES.map((role, index) =>
+      index === MANULIFE_INDEX
+        ? { ...role, start: { year: 2020, month: 3 } }
+        : role,
+    );
+    expect(resumeSummary(earlier, PROFILE.country)).toContain('since 2020 ');
+  });
+
+  it('does not count the desktop role, which starts in 2019', () => {
+    expect(resumeSummary(ROLES, PROFILE.country)).not.toContain('2019');
+  });
+
+  it('stops the build with the error of no software role', () => {
+    const desktopOnly = ROLES.map((role) => ({
+      ...role,
+      type: RoleType.Desktop,
+    }));
+    expect(() => resumeSummary(desktopOnly, PROFILE.country)).toThrow(
+      BuildError.NoSoftwareRole,
+    );
+  });
+});
+
+describe('the top of the résumé (resume R-02)', () => {
+  it('gives the role line and the place with the time zone', () => {
+    expect(ResumeText.Role).toBe('Full stack engineer');
+    expect(resumeLocation(PROFILE)).toBe('Philippines, UTC+8');
+  });
+
+  it('gives the text of each link from its URL, with no scheme, no first www. and no last slash', () => {
+    expect(
+      [SITE_URL, ProfileUrl.GitHub, ProfileUrl.LinkedIn].map(urlText),
+    ).toEqual([
+      'j-l.dev',
+      'github.com/Audiph',
+      'linkedin.com/in/marc-joseph-lagarde-198652172',
+    ]);
+  });
+
+  it('removes only the first www. and only the last slash', () => {
+    expect(urlText('http://www.www.example.com/a//')).toBe(
+      'www.example.com/a/',
+    );
+    expect(urlText('mailto:hello@j-l.dev')).toBe('mailto:hello@j-l.dev');
+  });
+});
+
+describe('the education line and the stack text (resume R-04, R-06)', () => {
+  it('is BS Computer Engineering, AMA Computer College, 2019', () => {
+    expect(educationLine(EDUCATION)).toBe(
+      'BS Computer Engineering, AMA Computer College, 2019',
+    );
+  });
+
+  it('joins a stack with a comma and a space, in its sequence', () => {
+    expect(stackText(CONTINUE_ROLE.stack)).toBe(
+      'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
+    );
   });
 });
