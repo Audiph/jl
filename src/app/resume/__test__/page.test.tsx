@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../../__test__/helpers/classes';
+import { STACKS_OF_THE_TABLE } from '../../../__test__/helpers/stacks';
 import { ProfileUrl } from '../../../content/profile';
 import { ROLES } from '../../../content/roles';
 import { STUDIES } from '../../../content/studies';
@@ -12,17 +13,6 @@ import { CONTACT_ADDRESS, CONTACT_MAILTO, SITE_URL } from '../../../site';
 import ResumePage, { metadata } from '../page';
 
 const MOTION_CLASS = /^(motion|intro)-/;
-
-const STACKS: ReadonlyArray<string> = [
-  'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
-  'TypeScript, Next.js, React, shadcn/ui, Tailwind CSS, Supabase, Storybook, Playwright',
-  'TypeScript, Next.js, React, shadcn/ui, Tailwind CSS, Recharts, Nivo, Storybook',
-  'TypeScript, Next.js, React, Lit, Payload CMS, Fastify, Prisma, PostgreSQL, n8n, Docker, Kubernetes, Cloudflare',
-  'TypeScript, Next.js, React, shadcn/ui, Tailwind CSS, Express, MongoDB, PostgreSQL, Docker, DigitalOcean',
-  'TypeScript, Python, React, Nx, FastAPI, Docker, Azure DevOps',
-  'TypeScript, React, Adobe Experience Manager, NestJS, GraphQL, MongoDB, Jest, React Testing Library, WebdriverIO, JMeter, Docker, Azure, Kubernetes',
-  'PowerShell, Bash',
-];
 
 const renderPage = (): HTMLElement => render(<ResumePage />).container;
 
@@ -92,7 +82,7 @@ describe('Experience (R-04)', () => {
         expect.stringContaining(role.company),
         expect.stringMatching(/\d{4}/),
         role.line,
-        STACKS[index],
+        STACKS_OF_THE_TABLE[index],
       ]),
     );
   });

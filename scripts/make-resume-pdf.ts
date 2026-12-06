@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
+import type { EventEmitter } from 'node:events';
 import {
   existsSync,
   mkdirSync,
@@ -14,11 +15,13 @@ import { createServer, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
+import type { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { formatCount } from '../src/format.ts';
 import { SITE_URL } from '../src/site.ts';
-import { OUT_FOLDER } from './check-script-budget.ts';
+import { HOME_PAGE, OUT_FOLDER } from './check-script-budget.ts';
 import { ExitCode } from './exit-code.ts';
+import { messageOf } from './report.ts';
 import {
   RESUME_HTML,
   RESUME_PAGE,
@@ -39,7 +42,6 @@ const USER_DATA_PREFIX = 'jl-resume-chrome-';
 const LOCAL_HOST = '127.0.0.1';
 const ANY_FREE_PORT = 0;
 const REQUEST_BASE = `http://${LOCAL_HOST}`;
-const INDEX_FILE = 'index.html';
 const HTML_EXTENSION = '.html';
 const MAX_MESSAGE_ID = 2 ** 31 - 1;
 const DEVTOOLS_LINE = /^DevTools listening on (ws:\/\/\S+)$/;
@@ -64,6 +66,9 @@ export const ResumePdfError = {
   NoPort: 'the server has no port',
   NoDevTools: 'Chrome stopped before it gave its DevTools address',
   SocketClosed: 'the DevTools connection closed',
+  NoTarget: 'Chrome gave no target for the page',
+  NoSession: 'Chrome gave no session for the page',
+  NoMessage: 'Chrome gave no message',
   NotAList: 'the page did not return a list of addresses',
   NoPdfData: 'Chrome returned no PDF data',
 } as const;
@@ -71,7 +76,7 @@ export type ResumePdfError =
   (typeof ResumePdfError)[keyof typeof ResumePdfError];
 
 const ContentType = {
-  '.html': 'text/html; charset=utf-8',
+  [HTML_EXTENSION]: 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json',
@@ -82,7 +87,7 @@ const ContentType = {
   '.ico': 'image/x-icon',
 } as const;
 
-const DevTools = {
+export const DevTools = {
   CreateTarget: 'Target.createTarget',
   AttachToTarget: 'Target.attachToTarget',
   EnablePage: 'Page.enable',
@@ -92,13 +97,13 @@ const DevTools = {
   Evaluate: 'Runtime.evaluate',
   PrintToPdf: 'Page.printToPDF',
 } as const;
-type DevTools = (typeof DevTools)[keyof typeof DevTools];
+export type DevTools = (typeof DevTools)[keyof typeof DevTools];
 
 const PRINT_MEDIA = 'print';
 const REDUCED_MOTION = { name: 'prefers-reduced-motion', value: 'reduce' };
 const FONTS_READY = 'document.fonts.ready.then(() => true)';
 
-const PRINT_OPTIONS = {
+export const PRINT_OPTIONS = {
   preferCSSPageSize: true,
   printBackground: false,
   displayHeaderFooter: false,
@@ -124,10 +129,13 @@ export const localLinksFound = (links: ReadonlyArray<string>): string =>
     `the PDF would link to the local server: ${links.join(', ')}`,
   );
 
+export const stampNotRenamed = (message: string): string =>
+  `${RESUME_PDF} is new and ${RESUME_STAMP} is not, so the two disagree: run the script again. ${message}`;
+
 export const pdfWritten = (written: WrittenPdf): string =>
   `Wrote ${written.pdf}, ${formatCount(written.bytes)} bytes, and ${written.stamp}`;
 
-const devToolsFailed = (method: DevTools, message: string): string =>
+export const devToolsFailed = (method: DevTools, message: string): string =>
   `${method} failed: ${message}`;
 
 export interface Stoppable {
@@ -173,12 +181,12 @@ export interface RunProblem {
   readonly problem: string;
 }
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
-const stopAt = (step: Step, message: string): never => {
-  throw new Error(stepStopped(step, message));
+const fail = (message: string): never => {
+  throw new Error(message);
 };
+
+const stopAt = (step: Step, message: string): never =>
+  fail(stepStopped(step, message));
 
 export const within = async <Result>(
   step: Step,
@@ -232,6 +240,14 @@ export const localLinks = (
       URL.canParse(address) && new URL(address).origin === localOrigin,
   );
 
+const renameStamp = (temporary: string, path: string): void => {
+  try {
+    renameSync(temporary, path);
+  } catch (error) {
+    fail(stampNotRenamed(messageOf(error)));
+  }
+};
+
 const writeFiles = (
   root: string,
   pdf: Uint8Array,
@@ -248,7 +264,7 @@ const writeFiles = (
     writeFileSync(pdfTemporary, pdf);
     writeFileSync(stampTemporary, stampJson({ text, pdf: sha256(pdf) }));
     renameSync(pdfTemporary, pdfPath);
-    renameSync(stampTemporary, stampPath);
+    renameStamp(stampTemporary, stampPath);
     return { pdf: RESUME_PDF, stamp: RESUME_STAMP, bytes: pdf.byteLength };
   } catch (error) {
     return stopAt(Step.Write, messageOf(error));
@@ -310,13 +326,22 @@ export const makeResumePdf = async (
   }
 };
 
+const decodedPath = (url: string): string | undefined => {
+  try {
+    return decodeURIComponent(new URL(url, REQUEST_BASE).pathname);
+  } catch {
+    return undefined;
+  }
+};
+
 export const fileOfRequest = (
   folder: string,
   url: string,
 ): string | undefined => {
-  const pathname = decodeURIComponent(new URL(url, REQUEST_BASE).pathname);
+  const pathname = decodedPath(url);
+  if (pathname === undefined) return undefined;
   const withIndex = pathname.endsWith('/')
-    ? `${pathname}${INDEX_FILE}`
+    ? `${pathname}${HOME_PAGE}`
     : pathname;
   const withExtension =
     extname(withIndex) === '' ? `${withIndex}${HTML_EXTENSION}` : withIndex;
@@ -325,7 +350,7 @@ export const fileOfRequest = (
   return file.startsWith(`${root}${sep}`) ? file : undefined;
 };
 
-const contentTypeOf = (file: string): string =>
+export const contentTypeOf = (file: string): string =>
   Object.entries(ContentType).find(
     ([extension]) => extension === extname(file),
   )?.[1] ?? BINARY_TYPE;
@@ -379,13 +404,25 @@ type Message = Readonly<Record<string, unknown>>;
 const isMessage = (value: unknown): value is Message =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const parseMessage = (data: unknown): Message | undefined => {
-  if (typeof data !== 'string') return undefined;
-  const parsed: unknown = JSON.parse(data);
-  return isMessage(parsed) ? parsed : undefined;
+const textOf = (value: unknown): string =>
+  typeof value === 'string' ? value : ResumePdfError.NoMessage;
+
+const parseMessage = (event: Event): Message | undefined => {
+  if (!(event instanceof MessageEvent) || typeof event.data !== 'string')
+    return undefined;
+  try {
+    const parsed: unknown = JSON.parse(event.data);
+    return isMessage(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
-interface DevToolsConnection {
+export interface DevToolsSocket extends EventTarget {
+  readonly send: (data: string) => void;
+}
+
+export interface DevToolsConnection {
   readonly send: (
     method: DevTools,
     params?: Message,
@@ -394,19 +431,21 @@ interface DevToolsConnection {
   readonly waitFor: (method: DevTools, sessionId: string) => Promise<void>;
 }
 
-const connectionOf = (socket: WebSocket): DevToolsConnection => ({
+const closedError = (): Error => new Error(ResumePdfError.SocketClosed);
+
+export const connectionOf = (socket: DevToolsSocket): DevToolsConnection => ({
   send: (method, params = {}, sessionId) =>
     new Promise((resolveCall, rejectCall) => {
       const id = randomInt(MAX_MESSAGE_ID);
-      const onClose = () => rejectCall(new Error(ResumePdfError.SocketClosed));
-      const onMessage = (event: MessageEvent) => {
-        const message = parseMessage(event.data);
+      const onClose = () => rejectCall(closedError());
+      const onMessage = (event: Event) => {
+        const message = parseMessage(event);
         if (message?.id !== id) return;
         socket.removeEventListener('message', onMessage);
         socket.removeEventListener('close', onClose);
         if (isMessage(message.error))
           rejectCall(
-            new Error(devToolsFailed(method, String(message.error.message))),
+            new Error(devToolsFailed(method, textOf(message.error.message))),
           );
         else resolveCall(isMessage(message.result) ? message.result : {});
       };
@@ -422,20 +461,25 @@ const connectionOf = (socket: WebSocket): DevToolsConnection => ({
       );
     }),
   waitFor: (method, sessionId) =>
-    new Promise((resolveEvent) => {
-      const onMessage = (event: MessageEvent) => {
-        const message = parseMessage(event.data);
+    new Promise((resolveEvent, rejectEvent) => {
+      const onClose = () => rejectEvent(closedError());
+      const onMessage = (event: Event) => {
+        const message = parseMessage(event);
         if (message?.method !== method || message.sessionId !== sessionId)
           return;
         socket.removeEventListener('message', onMessage);
+        socket.removeEventListener('close', onClose);
         resolveEvent();
       };
       socket.addEventListener('message', onMessage);
+      socket.addEventListener('close', onClose);
     }),
 });
 
 const hasEnded = (chrome: ChildProcess): boolean =>
-  chrome.exitCode !== null || chrome.signalCode !== null;
+  chrome.pid === undefined ||
+  chrome.exitCode !== null ||
+  chrome.signalCode !== null;
 
 const stopProcess = (chrome: ChildProcess): Promise<void> =>
   hasEnded(chrome)
@@ -445,20 +489,30 @@ const stopProcess = (chrome: ChildProcess): Promise<void> =>
         chrome.kill(KILL_SIGNAL);
       });
 
-const devToolsAddress = (chrome: ChildProcess): Promise<string> =>
+export interface ChromeProcess extends EventEmitter {
+  readonly stderr: Readable | null;
+}
+
+export const devToolsAddress = (chrome: ChromeProcess): Promise<string> =>
   new Promise((resolveAddress, rejectAddress) => {
-    if (chrome.stderr === null) {
+    const { stderr } = chrome;
+    if (stderr === null) {
       rejectAddress(new Error(ResumePdfError.NoDevTools));
       return;
     }
-    const lines = createInterface({ input: chrome.stderr });
+    const lines = createInterface({ input: stderr });
     const onExit = () => rejectAddress(new Error(ResumePdfError.NoDevTools));
+    const onError = (error: unknown) =>
+      rejectAddress(new Error(messageOf(error)));
     chrome.once('exit', onExit);
+    chrome.once('error', onError);
     lines.on('line', (line) => {
       const address = DEVTOOLS_LINE.exec(line)?.[1];
       if (address === undefined) return;
       chrome.off('exit', onExit);
+      chrome.off('error', onError);
       lines.close();
+      stderr.resume();
       resolveAddress(address);
     });
   });
@@ -467,11 +521,9 @@ const openSocket = (address: string): Promise<WebSocket> =>
   new Promise((opened, failed) => {
     const socket = new WebSocket(address);
     socket.addEventListener('open', () => opened(socket), { once: true });
-    socket.addEventListener(
-      'error',
-      () => failed(new Error(ResumePdfError.SocketClosed)),
-      { once: true },
-    );
+    socket.addEventListener('error', () => failed(closedError()), {
+      once: true,
+    });
   });
 
 const rewriteAndReadLinks = (siteUrl: string): ReadonlyArray<string> => {
@@ -486,7 +538,7 @@ const rewriteAndReadLinks = (siteUrl: string): ReadonlyArray<string> => {
 const isAddressList = (value: unknown): value is ReadonlyArray<string> =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-const pageOf = (
+export const pageOf = (
   browser: DevToolsConnection,
   sessionId: string,
   stop: () => Promise<void>,
@@ -500,10 +552,10 @@ const pageOf = (
       returnByValue: true,
     });
     if (isMessage(evaluated.exceptionDetails))
-      throw new Error(
+      fail(
         devToolsFailed(
           DevTools.Evaluate,
-          String(evaluated.exceptionDetails.text),
+          textOf(evaluated.exceptionDetails.text),
         ),
       );
     return isMessage(evaluated.result) ? evaluated.result.value : undefined;
@@ -518,9 +570,7 @@ const pageOf = (
       const loaded = browser.waitFor(DevTools.LoadEventFired, sessionId);
       const navigation = await send(DevTools.Navigate, { url });
       if (typeof navigation.errorText === 'string')
-        throw new Error(
-          devToolsFailed(DevTools.Navigate, navigation.errorText),
-        );
+        fail(devToolsFailed(DevTools.Navigate, navigation.errorText));
       await loaded;
       await evaluate(FONTS_READY);
     },
@@ -528,17 +578,35 @@ const pageOf = (
       const addresses = await evaluate(
         `(${rewriteAndReadLinks.toString()})(${JSON.stringify(siteUrl)})`,
       );
-      if (!isAddressList(addresses)) throw new Error(ResumePdfError.NotAList);
-      return addresses;
+      return isAddressList(addresses)
+        ? addresses
+        : fail(ResumePdfError.NotAList);
     },
     print: async () => {
       const printed = await send(DevTools.PrintToPdf, PRINT_OPTIONS);
-      if (typeof printed.data !== 'string')
-        throw new Error(ResumePdfError.NoPdfData);
-      return Buffer.from(printed.data, BASE64);
+      return typeof printed.data === 'string'
+        ? Buffer.from(printed.data, BASE64)
+        : fail(ResumePdfError.NoPdfData);
     },
     stop,
   };
+};
+
+const attachedPage = async (
+  browser: DevToolsConnection,
+  stop: () => Promise<void>,
+): Promise<ChromePage> => {
+  const target = await browser.send(DevTools.CreateTarget, {
+    url: BLANK_PAGE,
+  });
+  if (typeof target.targetId !== 'string') fail(ResumePdfError.NoTarget);
+  const attached = await browser.send(DevTools.AttachToTarget, {
+    targetId: target.targetId,
+    flatten: true,
+  });
+  return typeof attached.sessionId === 'string'
+    ? pageOf(browser, attached.sessionId, stop)
+    : fail(ResumePdfError.NoSession);
 };
 
 export const startChrome = async (
@@ -561,24 +629,22 @@ export const startChrome = async (
   signal.addEventListener('abort', () => chrome.kill(KILL_SIGNAL), {
     once: true,
   });
-  try {
-    const socket = await openSocket(await devToolsAddress(chrome));
-    const browser = connectionOf(socket);
-    const target = await browser.send(DevTools.CreateTarget, {
-      url: BLANK_PAGE,
-    });
-    const attached = await browser.send(DevTools.AttachToTarget, {
-      targetId: target.targetId,
-      flatten: true,
-    });
-    return pageOf(browser, String(attached.sessionId), async () => {
-      socket.close();
+  const socket = await openSocket(await devToolsAddress(chrome)).catch(
+    async (error: unknown) => {
       await stopProcess(chrome);
-    });
-  } catch (error) {
+      throw error;
+    },
+  );
+  const stop = async () => {
+    socket.close();
     await stopProcess(chrome);
-    throw error;
-  }
+  };
+  return attachedPage(connectionOf(socket), stop).catch(
+    async (error: unknown) => {
+      await stop();
+      throw error;
+    },
+  );
 };
 
 const main = async (): Promise<ExitCode> => {

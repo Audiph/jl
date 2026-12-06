@@ -32,7 +32,7 @@ const ResumePage = () => (
         <p className="text-body text-muted-foreground">
           {resumeLocation(PROFILE)}
         </p>
-        <ul role="list" className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
+        <ul role="list" className="mt-6 flex flex-wrap gap-x-8 gap-y-5">
           <li>
             <TextLink href={CONTACT_MAILTO}>{CONTACT_ADDRESS}</TextLink>
           </li>
@@ -66,7 +66,7 @@ const ResumePage = () => (
         <ol role="list" className="mt-6 space-y-8 print:mt-4 print:space-y-4">
           {ROLES.map((role) => (
             <li key={roleKey(role)} className="print:break-inside-avoid">
-              <h3 className="text-heading text-balance">{role.title}</h3>
+              <h3 className="text-body-lg text-balance">{role.title}</h3>
               <div className="flex flex-wrap items-baseline gap-x-4">
                 <p className="text-body text-muted-foreground">
                   {roleWhere(role, PROFILE.country)}
