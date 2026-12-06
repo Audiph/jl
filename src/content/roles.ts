@@ -84,6 +84,9 @@ export interface Role {
   readonly stack: Stack;
 }
 
+export const roleKey = (role: Role): string =>
+  `${role.company}-${role.start.year}-${role.start.month}`;
+
 export const REGION_OF_COUNTRY: Readonly<Record<Country, Region>> = {
   [Country.UnitedKingdom]: Region.UnitedKingdom,
   [Country.UnitedStates]: Region.UnitedStates,

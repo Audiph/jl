@@ -15,7 +15,12 @@ import { buildMonth } from '../content/build-month';
 import { RAVEL_MEASURES } from '../content/measures';
 import portrait from '../content/portrait.webp';
 import { PROFILE } from '../content/profile';
-import { regionsAbroad, ROLES, yearsOfSoftware } from '../content/roles';
+import {
+  regionsAbroad,
+  roleKey,
+  ROLES,
+  yearsOfSoftware,
+} from '../content/roles';
 import { STUDIES } from '../content/studies';
 import {
   ContactText,
@@ -126,7 +131,7 @@ const HomePage = () => (
           <ol role="list" className="mt-12 flex flex-col gap-10">
             {ROLES.map((role) => (
               <li
-                key={`${role.company}-${role.start.year}-${role.start.month}`}
+                key={roleKey(role)}
                 className="grid gap-y-1 md:grid-cols-2 md:items-baseline md:gap-x-12"
               >
                 <h3 className="text-heading text-balance md:col-start-2">
