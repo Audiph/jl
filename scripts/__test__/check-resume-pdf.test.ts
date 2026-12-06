@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHECK_ID,
   checkResumePdf,
+  compareResume,
   END_OF_TEXT,
   firstDifference,
   MALFORMED_STAMP,
@@ -121,6 +122,23 @@ describe('check-resume-pdf: a missing or broken file (R-12)', () => {
     writeFileSync(join(root, RESUME_STAMP), json);
     expect(checkResumePdf(root)).toEqual([MALFORMED_STAMP]);
     expect(MALFORMED_STAMP).toContain(RESUME_STAMP);
+  });
+});
+
+describe('the comparison, from the three contents', () => {
+  it('needs no file: the page, the stamp and the PDF are passed in', () => {
+    const files = agreeingFiles();
+    const pdf = new TextEncoder().encode(PDF);
+    expect(
+      compareResume(files[RESUME_HTML] ?? '', files[RESUME_STAMP] ?? '', pdf),
+    ).toEqual([]);
+    expect(
+      compareResume(
+        files[RESUME_HTML] ?? '',
+        files[RESUME_STAMP] ?? '',
+        new TextEncoder().encode('another PDF'),
+      ),
+    ).toEqual([PDF_CHANGED]);
   });
 });
 

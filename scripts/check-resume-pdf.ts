@@ -9,13 +9,14 @@ import {
   RESUME_STAMP,
   type ResumeStamp,
   sha256,
+  WORD_SEPARATOR,
 } from './resume-pdf.ts';
+import { errorAnnotation } from './report.ts';
 
 export const CHECK_ID = 'R-12';
 export const END_OF_TEXT = 'the end of the text';
 export const AGREES = `${RESUME_HTML} agrees with ${RESUME_STAMP}, and ${RESUME_PDF} is the PDF it records`;
 
-const WORD_BREAK = ' ';
 const FIX = `Run ${MAKE_COMMAND}, and commit ${RESUME_PDF} and ${RESUME_STAMP}.`;
 
 export const missingFile = (path: string): string =>
@@ -58,8 +59,8 @@ export const firstDifference = (
   stamp: string,
 ): WordDifference | undefined => {
   if (page === stamp) return undefined;
-  const pageWords = page.split(WORD_BREAK);
-  const stampWords = stamp.split(WORD_BREAK);
+  const pageWords = page.split(WORD_SEPARATOR);
+  const stampWords = stamp.split(WORD_SEPARATOR);
   const position = Array.from(
     { length: Math.max(pageWords.length, stampWords.length) },
     (_value, index) => index,
@@ -70,31 +71,38 @@ export const firstDifference = (
   };
 };
 
+export const compareResume = (
+  html: string,
+  stampJson: string,
+  pdf: Uint8Array,
+): ReadonlyArray<string> => {
+  const stamp = parsedStamp(stampJson);
+  if (stamp === undefined) return [MALFORMED_STAMP];
+  const difference = firstDifference(pageText(html), stamp.text);
+  return [
+    ...(difference === undefined
+      ? []
+      : [textChanged(difference.page, difference.stamp)]),
+    ...(sha256(pdf) === stamp.pdf ? [] : [PDF_CHANGED]),
+  ];
+};
+
 export const checkResumePdf = (root: string): ReadonlyArray<string> => {
   const missing = [RESUME_HTML, RESUME_STAMP, RESUME_PDF].filter(
     (path) => !existsSync(join(root, path)),
   );
   if (missing.length > 0) return missing.map(missingFile);
-  const stamp = parsedStamp(readFileSync(join(root, RESUME_STAMP), 'utf8'));
-  if (stamp === undefined) return [MALFORMED_STAMP];
-  const difference = firstDifference(
-    pageText(readFileSync(join(root, RESUME_HTML), 'utf8')),
-    stamp.text,
+  return compareResume(
+    readFileSync(join(root, RESUME_HTML), 'utf8'),
+    readFileSync(join(root, RESUME_STAMP), 'utf8'),
+    readFileSync(join(root, RESUME_PDF)),
   );
-  return [
-    ...(difference === undefined
-      ? []
-      : [textChanged(difference.page, difference.stamp)]),
-    ...(sha256(readFileSync(join(root, RESUME_PDF))) === stamp.pdf
-      ? []
-      : [PDF_CHANGED]),
-  ];
 };
 
 const main = (): ExitCode => {
   const problems = checkResumePdf(process.cwd());
   problems.forEach((problem) =>
-    console.log(`::error title=${CHECK_ID}::${problem}`),
+    console.log(errorAnnotation(CHECK_ID, problem)),
   );
   if (problems.length > 0) return ExitCode.Failure;
   console.log(AGREES);

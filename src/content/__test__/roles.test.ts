@@ -3,6 +3,7 @@ import { monthText } from '../../__test__/helpers/months';
 import {
   repeatedTechnologies,
   STACK_SEPARATOR,
+  STACKS_OF_THE_TABLE,
 } from '../../__test__/helpers/stacks';
 import {
   BuildError,
@@ -26,7 +27,12 @@ import {
   firstSoftwareYear,
   yearsOfSoftware,
 } from '../roles';
-import { Technology } from '../technologies';
+import { type Stack, Technology } from '../technologies';
+
+type Accepts<Target, Candidate> = [Candidate] extends [Target] ? true : false;
+
+const EMPTY_STACK_ACCEPTED: Accepts<Stack, readonly []> = false;
+const ONE_TECHNOLOGY_ACCEPTED: Accepts<Stack, readonly [Technology]> = true;
 
 const DECEMBER_2026: Month = { year: 2026, month: 12 };
 const YEARS_IF_DESKTOP_COUNTED = 7;
@@ -113,7 +119,7 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2024-04',
     last: '2024-09',
     line: 'RiskGuardIQ, a CMMC risk-management tool.',
-    stack: 'TypeScript, Python, React, Nx, FastAPI, Docker, Azure DevOps',
+    stack: STACKS_OF_THE_TABLE[5] ?? '',
   },
   {
     company: 'Manulife',
@@ -134,7 +140,7 @@ const ROLE_TABLE: ReadonlyArray<RoleRow> = [
     first: '2019-06',
     last: '2021-06',
     line: 'PowerShell and Bash automation.',
-    stack: 'PowerShell, Bash',
+    stack: STACKS_OF_THE_TABLE[7] ?? '',
   },
 ];
 
@@ -191,14 +197,18 @@ describe('the eight roles (R-05), with the stacks of resume R-04', () => {
   });
 });
 
-describe('the stack of each role (resume I-02, I-04)', () => {
-  it('has one technology at least, and none two times', () => {
-    expect(ROLES.map((role) => [role.company, role.stack.length > 0])).toEqual(
-      ROLES.map((role) => [role.company, true]),
-    );
+describe('the stack of each role (resume R-04, I-02, I-04)', () => {
+  it('has no technology two times', () => {
     expect(ROLES.flatMap((role) => repeatedTechnologies(role.stack))).toEqual(
       [],
     );
+  });
+
+  it('refuses an empty stack in the type, and accepts one technology (I-02)', () => {
+    expect([EMPTY_STACK_ACCEPTED, ONE_TECHNOLOGY_ACCEPTED]).toEqual([
+      false,
+      true,
+    ]);
   });
 
   it('a copy of a stack with a technology two times fails', () => {

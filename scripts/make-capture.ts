@@ -10,6 +10,7 @@ import {
 } from './capture-limits.ts';
 import { formatCount } from '../src/format.ts';
 import { ExitCode } from './exit-code.ts';
+import { messageOf } from './report.ts';
 
 const WHOLE_NUMBER = /^\d+$/;
 const TEMPORARY_SUFFIX = '.part';
@@ -149,9 +150,6 @@ export const makeCapture = async (
   renameSync(temporary, path);
   return { path, bytes };
 };
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 const main = async (): Promise<ExitCode> => {
   const request = readRequest(process.argv.slice(FIRST_SCRIPT_ARGUMENT));

@@ -23,12 +23,12 @@ const ELEMENT_WITH_CONTENT =
 const COMMENT = /<!--[\s\S]*?-->/g;
 const TAG = /<[^>]+>/g;
 const ENTITY = /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi;
-const SPACES = /\s+/g;
+const WHITESPACE_RUN = /\s+/g;
 const HEX_PREFIX = '#x';
 const DECIMAL_PREFIX = '#';
 const HEX_RADIX = 16;
 const DECIMAL_RADIX = 10;
-const SPACE = ' ';
+export const WORD_SEPARATOR = ' ';
 const HASH_ALGORITHM = 'sha256';
 const HASH_ENCODING = 'hex';
 const JSON_INDENT = 2;
@@ -39,7 +39,7 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: SPACE,
+  nbsp: WORD_SEPARATOR,
 };
 
 const codePointOf = (reference: string): number | undefined => {
@@ -59,16 +59,16 @@ const decodeEntity = (entity: string, reference: string): string => {
 
 const textOf = (markup: string): string =>
   markup
-    .replace(ELEMENT_WITH_CONTENT, SPACE)
+    .replace(ELEMENT_WITH_CONTENT, WORD_SEPARATOR)
     .replace(COMMENT, '')
-    .replace(TAG, SPACE)
+    .replace(TAG, WORD_SEPARATOR)
     .replace(ENTITY, decodeEntity);
 
 export const pageText = (html: string): string =>
   [TITLE.exec(html)?.[1] ?? '', MAIN.exec(html)?.[1] ?? '']
     .map(textOf)
-    .join(SPACE)
-    .replace(SPACES, SPACE)
+    .join(WORD_SEPARATOR)
+    .replace(WHITESPACE_RUN, WORD_SEPARATOR)
     .trim();
 
 export const sha256 = (content: Uint8Array): string =>

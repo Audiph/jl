@@ -64,11 +64,13 @@ describe('TextLink (R-08)', () => {
     );
   });
 
-  it('makes a hit area of at least 44px by 44px around itself (R-11)', () => {
+  it('makes a hit area of at least 44px by 44px around itself, over both lines of a link that wraps (R-11, resume review)', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
     expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
       expect.arrayContaining([
         'relative',
+        'inline-block',
+        'before:size-full',
         'before:absolute',
         'before:min-h-11',
         'before:min-w-11',
@@ -100,6 +102,7 @@ describe('TextLink with download (resume R-07)', () => {
     expect(download.getAttribute('href')).toBe(Route.ResumePdf);
     expect(download.hasAttribute('download')).toBe(true);
     expect(download.hasAttribute(NEXT_LINK_MARK)).toBe(false);
+    expect(page.hasAttribute('download')).toBe(false);
     expect(classesOf(download)).toEqual(classesOf(page));
   });
 });

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 import { ExitCode } from './exit-code.ts';
 import { filesMatching } from './files.ts';
+import { errorAnnotation } from './report.ts';
 
 export const OUT_FOLDER = 'out';
 export const HOME_PAGE = 'index.html';
@@ -175,7 +176,10 @@ const printFiles = (
 const main = (): ExitCode => {
   if (!existsSync(join(OUT_FOLDER, HOME_PAGE))) {
     console.log(
-      `::error title=${Budget.FirstLoad}::${join(OUT_FOLDER, HOME_PAGE)} is missing: run npm run build.`,
+      errorAnnotation(
+        Budget.FirstLoad,
+        `${join(OUT_FOLDER, HOME_PAGE)} is missing: run npm run build.`,
+      ),
     );
     return ExitCode.Failure;
   }
@@ -191,7 +195,7 @@ const main = (): ExitCode => {
     AFTER_HYDRATION_LIMIT_BYTES,
   );
   report.problems.forEach((problem) =>
-    console.log(`::error title=${problem.budget}::${problem.message}`),
+    console.log(errorAnnotation(problem.budget, problem.message)),
   );
   return report.problems.length === 0 ? ExitCode.Success : ExitCode.Failure;
 };
