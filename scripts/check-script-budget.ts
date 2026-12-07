@@ -17,7 +17,7 @@ const SOURCE_ATTRIBUTE = /\ssrc=["']([^"']+)["']/i;
 const NO_MODULE_ATTRIBUTE = /\snomodule(?=[\s=>/])/i;
 const QUERY_OR_FRAGMENT = /[?#].*$/;
 const LEADING_SLASH = /^\/+/;
-const HTML_FILE = /\.html$/;
+export const HTML_FILE = /\.html$/;
 const SCRIPT_FILE = /\.js$/;
 
 export const Budget = {

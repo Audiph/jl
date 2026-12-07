@@ -26,6 +26,7 @@ export const DEFAULT_CHROME_PATH =
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export const CHROME_PATH_VARIABLE = 'CHROME_PATH';
 export const TEMPORARY_SUFFIX = '.tmp';
+export const BASE64 = 'base64';
 
 const USER_DATA_PREFIX = 'jl-chrome-';
 const LOCAL_HOST = '127.0.0.1';

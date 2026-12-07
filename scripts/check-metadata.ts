@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { SITE_URL } from '../src/site.ts';
-import { OUT_FOLDER } from './check-script-budget.ts';
+import { HTML_FILE, OUT_FOLDER } from './check-script-budget.ts';
 import { ExitCode } from './exit-code.ts';
 import { filesMatching } from './files.ts';
+import { MetaFile } from './meta-files.ts';
 import { errorAnnotation } from './report.ts';
 
 export const CheckId = {
@@ -17,13 +18,19 @@ export type CheckId = (typeof CheckId)[keyof typeof CheckId];
 export const ExportFile = {
   Robots: 'robots.txt',
   Sitemap: 'sitemap.xml',
-  ShareImage: 'opengraph-image.png',
-  Favicon: 'favicon.ico',
-  AppleIcon: 'apple-icon.png',
+  ShareImage: MetaFile.ShareImage,
+  Favicon: MetaFile.Favicon,
+  AppleIcon: MetaFile.AppleIcon,
 } as const;
 export type ExportFile = (typeof ExportFile)[keyof typeof ExportFile];
 
-export const NOT_PAGES: ReadonlyArray<string> = ['404.html', '_not-found.html'];
+export const NotPage = {
+  NotFound: '404.html',
+  NextNotFound: '_not-found.html',
+} as const;
+export type NotPage = (typeof NotPage)[keyof typeof NotPage];
+
+const NOT_PAGES: ReadonlyArray<string> = Object.values(NotPage);
 
 export const SocialTag = {
   OpenGraphImage: 'og:image',
@@ -38,7 +45,6 @@ export interface MetadataProblem {
   readonly message: string;
 }
 
-const HTML_FILE = /\.html$/;
 const INDEX_PAGE = /(^|\/)index$/;
 const URL_SEPARATOR = '/';
 const CANONICAL_LINK = /<link\b[^>]*\brel="canonical"[^>]*>/;

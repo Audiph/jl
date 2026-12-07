@@ -30,17 +30,17 @@ import {
   writeInOrder,
 } from '../local-chrome.ts';
 import {
+  LOCAL_ORIGIN,
   methodsOf,
   never,
   SESSION_ID,
+  SHORT_LIMIT_MS,
   tabAnswering,
   temporaryFilesIn,
 } from './helpers/chrome.ts';
 import { folderWith, temporaryFolder } from './helpers/files.ts';
 
 const FOLDER_PREFIX = 'jl-local-chrome-';
-const SHORT_LIMIT_MS = 10;
-const LOCAL_ORIGIN = 'http://127.0.0.1:4000';
 const PAGE_HTML = '<html><body><main>a page</main></body></html>';
 const PDF_TEXT = '%PDF-1.7';
 const STEP = 'step 4, open the page';

@@ -4,6 +4,7 @@ import { formatCount } from '../src/format.ts';
 import { SITE_URL } from '../src/site.ts';
 import { ExitCode } from './exit-code.ts';
 import {
+  BASE64,
   type ChromeParts,
   type ChromeRun,
   type ChromeTab,
@@ -18,10 +19,10 @@ import {
   STEP_TIME_LIMIT_MS,
   startChrome,
   startFolderServer,
-  stepStopped,
-  stopAt,
+  stepStopped as sharedStepStopped,
+  stopAt as sharedStopAt,
   type Stoppable,
-  within,
+  within as sharedWithin,
   withServerAndChrome,
   writeInOrder,
 } from './local-chrome.ts';
@@ -36,8 +37,6 @@ import {
   stampJson,
 } from './resume-pdf.ts';
 
-const BASE64 = 'base64';
-
 export const Step = {
   ...ChromeStep,
   Page: 'step 4, open the page',
@@ -46,6 +45,14 @@ export const Step = {
   Write: 'step 7, write the files',
 } as const;
 export type Step = (typeof Step)[keyof typeof Step];
+
+const stepStopped: (step: Step, message: string) => string = sharedStepStopped;
+const stopAt: (step: Step, message: string) => never = sharedStopAt;
+const within: <Result>(
+  step: Step,
+  limitMs: number,
+  work: Promise<Result>,
+) => Promise<Result> = sharedWithin;
 
 export const ResumePdfError = {
   NotAList: 'the page did not return a list of addresses',
@@ -104,8 +111,6 @@ export const localLinks = (
       URL.canParse(address) && new URL(address).origin === localOrigin,
   );
 
-const FILES_IN_ORDER = [RESUME_PDF, RESUME_STAMP];
-
 const writeFiles = (
   root: string,
   pdf: Uint8Array,
@@ -119,9 +124,7 @@ const writeFiles = (
         { path: RESUME_STAMP, content: stampJson({ text, pdf: sha256(pdf) }) },
       ],
       (left, message) =>
-        left.length === FILES_IN_ORDER.length
-          ? message
-          : stampNotRenamed(message),
+        left.includes(RESUME_PDF) ? message : stampNotRenamed(message),
     );
     return { pdf: RESUME_PDF, stamp: RESUME_STAMP, bytes: pdf.byteLength };
   } catch (error) {

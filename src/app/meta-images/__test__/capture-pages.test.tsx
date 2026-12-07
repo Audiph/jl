@@ -37,6 +37,7 @@ describe('the share page (launch-meta R-04)', () => {
       'font-headline',
       'text-display',
       'font-stretch-condensed',
+      'text-balance',
     ]);
     expect(container.textContent).toBe(`${HeroText.Headline}13 words`);
   });
