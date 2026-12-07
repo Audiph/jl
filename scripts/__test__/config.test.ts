@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import nextConfig from '../../next.config.ts';
+import nextConfig, { pageExtensionsFor } from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
 import { RESUME_STAMP } from '../resume-pdf.ts';
 import { parseBuildMonth } from '../../src/content/build-month.ts';
@@ -239,6 +239,19 @@ describe('the compiler (R-08)', () => {
 describe('the site needs no server (I-03)', () => {
   it('next build writes a static export', () => {
     expect(nextConfig.output).toBe('export');
+  });
+});
+
+describe('the capture pages are in a build with JL_META_IMAGES=1 only (launch-meta R-09)', () => {
+  it('the usual build reads tsx and ts pages, so a page.meta.tsx is not a route', () => {
+    expect(nextConfig.pageExtensions).toEqual(['tsx', 'ts']);
+    expect(pageExtensionsFor(undefined)).toEqual(['tsx', 'ts']);
+  });
+
+  it('JL_META_IMAGES=1 adds meta.tsx, and no other value does', () => {
+    expect(pageExtensionsFor('1')).toEqual(['tsx', 'ts', 'meta.tsx']);
+    expect(pageExtensionsFor('0')).toEqual(['tsx', 'ts']);
+    expect(pageExtensionsFor('true')).toEqual(['tsx', 'ts']);
   });
 });
 
