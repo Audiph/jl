@@ -1,44 +1,35 @@
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { EventEmitter } from 'node:events';
 import { join } from 'node:path';
-import { PassThrough } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import { CONTACT_MAILTO, SITE_URL } from '../../src/site.ts';
 import {
-  type ChromePage,
-  type ChromeProcess,
-  connectionOf,
-  contentTypeOf,
   DevTools,
-  devToolsAddress,
   devToolsFailed,
-  type DevToolsConnection,
-  type DevToolsSocket,
-  fileOfRequest,
+  missingChrome,
+  type PageServer,
+  stepStopped,
+  TEMPORARY_SUFFIX,
+  timedOut,
+} from '../local-chrome.ts';
+import {
+  type ChromePage,
   pageOf,
   PRINT_OPTIONS,
   ResumePdfError,
   stampNotRenamed,
-  startFolderServer,
   localLinks,
   localLinksFound,
   makeResumePdf,
-  missingChrome,
   missingPage,
-  type PageServer,
   type RunOptions,
   type RunParts,
   Step,
-  stepStopped,
-  TEMPORARY_SUFFIX,
-  timedOut,
 } from '../make-resume-pdf.ts';
 import {
   pageText,
@@ -48,6 +39,13 @@ import {
   type ResumeStamp,
   sha256,
 } from '../resume-pdf.ts';
+import {
+  methodsOf,
+  never,
+  SESSION_ID,
+  tabAnswering,
+  temporaryFilesIn,
+} from './helpers/chrome.ts';
 import { filesIn, folderWith, temporaryFolder } from './helpers/files.ts';
 
 const FOLDER_PREFIX = 'jl-resume-pdf-';
@@ -67,8 +65,6 @@ interface Fakes {
   readonly chromeStop: ReturnType<typeof vi.fn>;
   readonly userDataFolders: () => ReadonlyArray<string>;
 }
-
-const never = <Result>(): Promise<Result> => new Promise(() => undefined);
 
 const fakesWith = (chrome: Partial<ChromePage> = {}): Fakes => {
   const serverStop = vi.fn(() => Promise.resolve());
@@ -118,11 +114,6 @@ const optionsFor = (
   timeLimitMs: SHORT_LIMIT_MS,
   ...changes,
 });
-
-const temporaryFilesIn = (root: string): ReadonlyArray<string> =>
-  readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((path) =>
-    path.endsWith(TEMPORARY_SUFFIX),
-  );
 
 const expectNothingChanged = (root: string): void => {
   expect(readFileSync(join(root, RESUME_PDF), 'utf8')).toBe(EARLIER_PDF);
@@ -324,186 +315,15 @@ describe('the links of the PDF (I-03)', () => {
   });
 });
 
-describe('the file of a request to the local server (step 2)', () => {
-  const folder = '/site/out';
-
-  it.each([
-    ['/resume', '/site/out/resume.html'],
-    ['/', '/site/out/index.html'],
-    ['/work/ravel?x=1', '/site/out/work/ravel.html'],
-    ['/_next/static/chunks/a.js', '/site/out/_next/static/chunks/a.js'],
-    ['/jeff-lagarde-resume.pdf', '/site/out/jeff-lagarde-resume.pdf'],
-  ])('gives %s the file %s', (url, file) => {
-    expect(fileOfRequest(folder, url)).toBe(file);
-  });
-
-  it('gives no file for an address outside the folder, or one with a broken escape', () => {
-    expect(fileOfRequest(folder, '/..%2Fsecret')).toBeUndefined();
-    expect(fileOfRequest(folder, '/%E0')).toBeUndefined();
-  });
-});
-
-describe('the local server (step 2)', () => {
-  it('sends a page by its address with no extension, a file with its type, and 404 for a file it does not hold', async () => {
-    const folder = folderWith(FOLDER_PREFIX, {
-      'resume.html': PAGE_HTML,
-      'index.html': '<p>home</p>',
-      'jeff-lagarde-resume.pdf': EARLIER_PDF,
-    });
-    const server = await startFolderServer(
-      folder,
-      new AbortController().signal,
-    );
-    try {
-      const resume = await fetch(`${server.origin}/resume`);
-      expect([resume.status, resume.headers.get('content-type')]).toEqual([
-        200,
-        'text/html; charset=utf-8',
-      ]);
-      expect(await resume.text()).toBe(PAGE_HTML);
-      expect(await (await fetch(`${server.origin}/`)).text()).toBe(
-        '<p>home</p>',
-      );
-      const pdf = await fetch(`${server.origin}/jeff-lagarde-resume.pdf`);
-      expect(pdf.headers.get('content-type')).toBe('application/octet-stream');
-      expect((await fetch(`${server.origin}/missing`)).status).toBe(404);
-      expect((await fetch(`${server.origin}/..%2Fsecret`)).status).toBe(404);
-      expect((await fetch(`${server.origin}/%E0`)).status).toBe(404);
-    } finally {
-      await server.stop();
-    }
-    expect(server.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-  });
-
-  it('gives each file of the export its content type', () => {
-    expect(
-      ['a.html', 'a.css', 'a.js', 'a.woff2', 'a.webp', 'a.txt', 'a.bin'].map(
-        contentTypeOf,
-      ),
-    ).toEqual([
-      'text/html; charset=utf-8',
-      'text/css; charset=utf-8',
-      'text/javascript; charset=utf-8',
-      'font/woff2',
-      'image/webp',
-      'text/plain; charset=utf-8',
-      'application/octet-stream',
-    ]);
-  });
-});
-
-interface SentMessage {
-  readonly id: number;
-  readonly method: string;
-  readonly params: Readonly<Record<string, unknown>>;
-  readonly sessionId?: string;
-}
-
-interface FakeSocket {
-  readonly socket: DevToolsSocket;
-  readonly sent: () => ReadonlyArray<SentMessage>;
-  readonly reply: (message: Readonly<Record<string, unknown>>) => void;
-}
-
-const fakeSocket = (): FakeSocket => {
-  const send = vi.fn((_data: string) => undefined);
-  const target = new EventTarget();
-  return {
-    socket: Object.assign(target, { send }),
-    sent: () =>
-      send.mock.calls.map(([data]) => JSON.parse(data) as SentMessage),
-    reply: (message) =>
-      target.dispatchEvent(
-        new MessageEvent('message', { data: JSON.stringify(message) }),
-      ),
-  };
-};
-
-const lastId = (fake: FakeSocket): number => fake.sent().at(-1)?.id ?? 0;
-
-describe('the DevTools connection (steps 3 to 6)', () => {
-  it('sends the method with its session, and resolves with the result of the answer with its id', async () => {
-    const fake = fakeSocket();
-    const answer = connectionOf(fake.socket).send(
-      DevTools.Navigate,
-      { url: 'http://127.0.0.1:4000/resume' },
-      'session-1',
-    );
-    expect(fake.sent()).toEqual([
-      {
-        id: expect.any(Number),
-        method: 'Page.navigate',
-        params: { url: 'http://127.0.0.1:4000/resume' },
-        sessionId: 'session-1',
-      },
-    ]);
-    fake.reply({ id: lastId(fake) + 1, result: { other: true } });
-    fake.socket.dispatchEvent(
-      new MessageEvent('message', { data: 'not json' }),
-    );
-    fake.reply({ id: lastId(fake), result: { frameId: 'frame' } });
-    expect(await answer).toEqual({ frameId: 'frame' });
-  });
-
-  it('rejects with the method and the message of an error answer', async () => {
-    const fake = fakeSocket();
-    const answer = connectionOf(fake.socket).send(DevTools.PrintToPdf);
-    fake.reply({ id: lastId(fake), error: { message: 'Printing failed' } });
-    await expect(answer).rejects.toThrow(
-      devToolsFailed(DevTools.PrintToPdf, 'Printing failed'),
-    );
-  });
-
-  it('rejects a call and a wait when the connection closes', async () => {
-    const fake = fakeSocket();
-    const connection = connectionOf(fake.socket);
-    const answer = connection.send(DevTools.EnablePage);
-    const loaded = connection.waitFor(DevTools.LoadEventFired, 'session-1');
-    fake.socket.dispatchEvent(new Event('close'));
-    await expect(answer).rejects.toThrow(ResumePdfError.SocketClosed);
-    await expect(loaded).rejects.toThrow(ResumePdfError.SocketClosed);
-  });
-
-  it('waits for the event of its own session', async () => {
-    const fake = fakeSocket();
-    const loaded = vi.fn();
-    connectionOf(fake.socket)
-      .waitFor(DevTools.LoadEventFired, 'session-1')
-      .then(loaded);
-    fake.reply({ method: 'Page.loadEventFired', sessionId: 'session-2' });
-    await Promise.resolve();
-    expect(loaded).not.toHaveBeenCalled();
-    fake.reply({ method: 'Page.loadEventFired', sessionId: 'session-1' });
-    await vi.waitFor(() => expect(loaded).toHaveBeenCalledOnce());
-  });
-});
-
-interface AnsweringConnection extends DevToolsConnection {
-  readonly calls: () => ReadonlyArray<unknown>;
-}
-
-const connectionAnswering = (
-  answers: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
-): AnsweringConnection => {
-  const send = vi.fn((method: DevTools, _params?: unknown) =>
-    Promise.resolve(answers[method] ?? {}),
-  );
-  return {
-    send,
-    waitFor: () => Promise.resolve(),
-    calls: () => send.mock.calls,
-  };
-};
-
 describe('the page in Chrome (steps 4 to 6)', () => {
   it('prints with the options of the spec, and gives the bytes of the PDF', async () => {
-    const connection = connectionAnswering({
+    const tab = tabAnswering({
       [DevTools.PrintToPdf]: { data: Buffer.from('%PDF').toString('base64') },
     });
-    const page = pageOf(connection, 'session-1', () => Promise.resolve());
+    const page = pageOf(tab);
     expect(new TextDecoder().decode(await page.print())).toBe('%PDF');
-    expect(connection.calls()).toEqual([
-      [DevTools.PrintToPdf, PRINT_OPTIONS, 'session-1'],
+    expect(tab.calls()).toEqual([
+      [DevTools.PrintToPdf, PRINT_OPTIONS, SESSION_ID],
     ]);
     expect(PRINT_OPTIONS).toEqual({
       preferCSSPageSize: true,
@@ -515,22 +335,20 @@ describe('the page in Chrome (steps 4 to 6)', () => {
   });
 
   it('stops with a named error when Chrome returns no PDF data', async () => {
-    const page = pageOf(connectionAnswering({}), 's', () => Promise.resolve());
+    const page = pageOf(tabAnswering({}));
     await expect(page.print()).rejects.toThrow(ResumePdfError.NoPdfData);
   });
 
   it('emulates print and reduced motion before it opens the page', async () => {
-    const connection = connectionAnswering({});
-    await pageOf(connection, 's', () => Promise.resolve()).open('http://x/');
-    expect(
-      connection.calls().map((call) => (call as ReadonlyArray<unknown>)[0]),
-    ).toEqual([
+    const tab = tabAnswering({});
+    await pageOf(tab).open('http://x/');
+    expect(methodsOf(tab)).toEqual([
       DevTools.EnablePage,
       DevTools.EmulateMedia,
       DevTools.Navigate,
       DevTools.Evaluate,
     ]);
-    expect((connection.calls()[1] as ReadonlyArray<unknown>)[1]).toEqual({
+    expect(tab.calls()[1]?.[1]).toEqual({
       media: 'print',
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
@@ -538,19 +356,15 @@ describe('the page in Chrome (steps 4 to 6)', () => {
 
   it('stops with the error of a failed navigation, and of a script error in the page', async () => {
     const failedNavigation = pageOf(
-      connectionAnswering({ [DevTools.Navigate]: { errorText: 'net::ERR' } }),
-      's',
-      () => Promise.resolve(),
+      tabAnswering({ [DevTools.Navigate]: { errorText: 'net::ERR' } }),
     );
     await expect(failedNavigation.open('http://x/')).rejects.toThrow(
       devToolsFailed(DevTools.Navigate, 'net::ERR'),
     );
     const scriptError = pageOf(
-      connectionAnswering({
+      tabAnswering({
         [DevTools.Evaluate]: { exceptionDetails: { text: 'Uncaught' } },
       }),
-      's',
-      () => Promise.resolve(),
     );
     await expect(scriptError.linkAddresses(SITE_URL)).rejects.toThrow(
       devToolsFailed(DevTools.Evaluate, 'Uncaught'),
@@ -559,55 +373,16 @@ describe('the page in Chrome (steps 4 to 6)', () => {
 
   it('gives the addresses the page returns, and stops when they are not a list of texts', async () => {
     const addresses = pageOf(
-      connectionAnswering({
+      tabAnswering({
         [DevTools.Evaluate]: { result: { value: [`${SITE_URL}/`] } },
       }),
-      's',
-      () => Promise.resolve(),
     );
     expect(await addresses.linkAddresses(SITE_URL)).toEqual([`${SITE_URL}/`]);
     const notAList = pageOf(
-      connectionAnswering({ [DevTools.Evaluate]: { result: { value: 1 } } }),
-      's',
-      () => Promise.resolve(),
+      tabAnswering({ [DevTools.Evaluate]: { result: { value: 1 } } }),
     );
     await expect(notAList.linkAddresses(SITE_URL)).rejects.toThrow(
       ResumePdfError.NotAList,
     );
-  });
-});
-
-interface FakeChrome extends ChromeProcess {
-  readonly stderr: PassThrough;
-}
-
-const fakeChrome = (): FakeChrome =>
-  Object.assign(new EventEmitter(), { stderr: new PassThrough() });
-
-describe('the DevTools address of Chrome (step 3)', () => {
-  it('reads it from the line Chrome writes, and keeps reading what Chrome writes after it', async () => {
-    const chrome = fakeChrome();
-    const address = devToolsAddress(chrome);
-    chrome.stderr.write('a warning\n');
-    chrome.stderr.write(
-      'DevTools listening on ws://127.0.0.1:9222/devtools/browser/abc\n',
-    );
-    expect(await address).toBe('ws://127.0.0.1:9222/devtools/browser/abc');
-    expect(chrome.stderr.isPaused()).toBe(false);
-    expect(chrome.listenerCount('error')).toBe(0);
-  });
-
-  it('stops when Chrome ends before it writes the line', async () => {
-    const chrome = fakeChrome();
-    const address = devToolsAddress(chrome);
-    chrome.emit('exit', 1);
-    await expect(address).rejects.toThrow(ResumePdfError.NoDevTools);
-  });
-
-  it('stops with the error of a Chrome that cannot start', async () => {
-    const chrome = fakeChrome();
-    const address = devToolsAddress(chrome);
-    chrome.emit('error', new Error('spawn EACCES'));
-    await expect(address).rejects.toThrow('spawn EACCES');
   });
 });
