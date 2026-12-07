@@ -88,13 +88,27 @@ describe('the root layout', () => {
     ).toEqual(['MAIN', 'FOOTER']);
   });
 
-  it('gives the document the title Jeff Lagarde', () => {
-    expect(metadata.title).toBe('Jeff Lagarde');
+  it('gives a page the title template " · Jeff Lagarde", and a page with no title "Jeff Lagarde" (launch-meta R-01)', () => {
+    expect(metadata.title).toEqual({
+      template: '%s · Jeff Lagarde',
+      default: 'Jeff Lagarde',
+    });
+  });
+
+  it('gives each page the site name, the type website and the large card, and no description (launch-meta R-04)', () => {
+    expect(metadata.openGraph).toEqual({
+      siteName: 'Jeff Lagarde',
+      type: 'website',
+    });
+    expect(metadata.twitter).toEqual({ card: 'summary_large_image' });
+    expect(metadata.description).toBeUndefined();
   });
 
   it('shows the name of the profile in the title, the home link and the footer (R-04)', () => {
     const document = renderedDocument();
-    expect(metadata.title).toBe(PROFILE.name);
+    expect(metadata.title).toEqual(
+      expect.objectContaining({ default: PROFILE.name }),
+    );
     expect(
       navigationOf(document).getByRole('link', { name: PROFILE.name }),
     ).toBeTruthy();

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { CAPTURE_FRAME } from '../../../components/capture-frame';
@@ -11,7 +12,7 @@ import {
 import { StudyIntro } from '../../../components/study-intro';
 import { TextLink } from '../../../components/text-link';
 import { CAPTURES } from '../../../content/captures';
-import { nextStudy, STUDIES } from '../../../content/studies';
+import { nextStudy, type Study, STUDIES } from '../../../content/studies';
 import { STUDY_BODIES } from '../../../content/study-bodies';
 import {
   CAPTURE_ALT,
@@ -19,6 +20,7 @@ import {
   countWords,
   StudyText,
   studyFacts,
+  STUDY_DESCRIPTIONS,
   studyParts,
   valueText,
   WORK_ENTRY_VALUES,
@@ -41,10 +43,24 @@ const NEXT_STUDY_LABEL_ID = 'next-study';
 export const generateStaticParams = (): StudyParams[] =>
   STUDIES.map((study) => ({ slug: study.slug }));
 
-const StudyPage = async ({ params }: StudyPageProps) => {
+const studyOf = async (params: Promise<StudyParams>): Promise<Study> => {
   const { slug } = await params;
-  const study = STUDIES.find((candidate) => candidate.slug === slug);
-  if (study === undefined) notFound();
+  return STUDIES.find((candidate) => candidate.slug === slug) ?? notFound();
+};
+
+export const generateMetadata = async ({
+  params,
+}: StudyPageProps): Promise<Metadata> => {
+  const study = await studyOf(params);
+  return {
+    title: study.title,
+    description: STUDY_DESCRIPTIONS[study.slug],
+    alternates: { canonical: studyRoute(study.slug) },
+  };
+};
+
+const StudyPage = async ({ params }: StudyPageProps) => {
+  const study = await studyOf(params);
   const { src, width, height } = CAPTURES[study.slug];
   const next = nextStudy(STUDIES, study);
   return (

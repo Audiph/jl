@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import { Container } from '../components/container';
 import { TextLink } from '../components/text-link';
 import { LinkLabel, NotFoundText } from '../copy';
 import { Route } from '../routes';
+
+export const metadata: Metadata = {
+  title: NotFoundText.Title,
+};
 
 const NotFound = () => (
   <section className="py-24">

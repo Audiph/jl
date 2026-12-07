@@ -28,8 +28,10 @@ import {
   ExperienceText,
   heroBody,
   HeroText,
+  homeDescription,
   HowIWorkText,
   LinkLabel,
+  nameAndRole,
   roleMonths,
   rolesCount,
   roleWhere,
@@ -47,7 +49,9 @@ import { Route, SectionId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/' },
+  title: { absolute: nameAndRole(PROFILE.name) },
+  description: homeDescription(yearsOfSoftware(ROLES, buildMonth())),
+  alternates: { canonical: Route.Home },
 };
 
 const HomePage = () => (

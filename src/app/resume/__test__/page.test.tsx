@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../../__test__/helpers/classes';
+import { SocialKey, socialKeysOf } from '../../../__test__/helpers/metadata';
 import { STACKS_OF_THE_TABLE } from '../../../__test__/helpers/stacks';
 import { ProfileUrl } from '../../../content/profile';
 import { ROLES } from '../../../content/roles';
@@ -180,10 +181,29 @@ describe('the headings (Extra checks)', () => {
   });
 });
 
-describe('the metadata (R-10, D1)', () => {
-  it('gives the canonical link /resume, and no title of its own', () => {
+describe('the metadata (R-10, D1, launch-meta R-01, R-02, I-01)', () => {
+  it('gives the canonical link /resume', () => {
     expect(metadata.alternates?.canonical).toBe('/resume');
-    expect(metadata.title).toBeUndefined();
+  });
+
+  it('has the title "Résumé" and the description of the Pages table', () => {
+    expect(metadata.title).toBe('Résumé');
+    expect(metadata.description).toBe(
+      'The roles, dates and stack of Jeff Lagarde, full stack engineer. Print it or download the PDF.',
+    );
+  });
+
+  it('sets no openGraph and no twitter', () => {
+    expect(socialKeysOf(metadata)).toEqual([]);
+  });
+
+  it('a copy that sets openGraph, even with only its url, is refused', () => {
+    expect(
+      socialKeysOf({ ...metadata, openGraph: { url: '/resume' } }),
+    ).toEqual([SocialKey.OpenGraph]);
+    expect(socialKeysOf({ ...metadata, twitter: { card: 'summary' } })).toEqual(
+      [SocialKey.Twitter],
+    );
   });
 });
 

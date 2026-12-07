@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../../../__test__/helpers/classes';
+import { socialKeysOf } from '../../../../__test__/helpers/metadata';
 import { ExportImages } from '../../../../__test__/helpers/images';
 import { studyOf } from '../../../../__test__/helpers/studies';
 import { wordsByStep } from '../../../../__test__/helpers/words';
@@ -27,7 +29,11 @@ import {
 } from '../../../../motion/settings';
 import { Route } from '../../../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../../../site';
-import StudyPage, { dynamicParams, generateStaticParams } from '../page';
+import StudyPage, {
+  dynamicParams,
+  generateMetadata,
+  generateStaticParams,
+} from '../page';
 
 vi.mock('../../../../motion/use-motion-foundation', () => ({
   useMotionFoundation: () => null,
@@ -48,6 +54,9 @@ interface DigestError {
 
 const pageOf = (slug: string): Promise<ReactNode> =>
   StudyPage({ params: Promise.resolve({ slug }) });
+
+const metadataOf = (slug: string): Promise<Metadata> =>
+  generateMetadata({ params: Promise.resolve({ slug }) });
 
 const renderStudy = async (slug: StudySlug): Promise<HTMLElement> => {
   const page = await pageOf(slug);
@@ -138,6 +147,45 @@ describe('an unknown slug (R-02)', () => {
     );
     expect(refused?.digest).toBe(NOT_FOUND_DIGEST);
   });
+
+  it('calls notFound() for x in generateMetadata too', async () => {
+    const refused = await metadataOf('x').then(
+      () => undefined,
+      (error: DigestError) => error,
+    );
+    expect(refused?.digest).toBe(NOT_FOUND_DIGEST);
+  });
+});
+
+describe('the metadata of each study (launch-meta R-01 to R-03, I-01)', () => {
+  it.each([
+    [
+      StudySlug.Continue,
+      studyOf(StudySlug.Continue).title,
+      'How one e-commerce platform serves more than 40 brands, each with its own look.',
+    ],
+    [
+      StudySlug.MarysLandFarm,
+      'Farm visits, booked and checked in by QR code',
+      'A booking and QR ticket app for Mary’s Land Farm, built at Tempo in 2026.',
+    ],
+    [
+      StudySlug.Ravel,
+      'A Discord music bot that keeps its queue through a restart',
+      'ravel is my own Discord music bot: one player message, and a queue that is still there after a deploy.',
+    ],
+  ])(
+    '%s has its title, its description and the canonical link of its address, and no openGraph or twitter',
+    async (slug, title, description) => {
+      const metadata = await metadataOf(slug);
+      expect(metadata).toEqual({
+        title,
+        description,
+        alternates: { canonical: `/work/${slug}` },
+      });
+      expect(socialKeysOf(metadata)).toEqual([]);
+    },
+  );
 });
 
 describe('the title block (R-03)', () => {
