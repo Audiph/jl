@@ -4,7 +4,7 @@ import { Container } from '../components/container';
 import { NavLink } from '../components/nav-link';
 import { PROFILE } from '../content/profile';
 import { buildMonth } from '../content/build-month';
-import { footerLine, LinkLabel } from '../copy';
+import { footerLine, LinkLabel, titleTemplate } from '../copy';
 import { MotionProvider } from '../motion/motion-provider';
 import { SmootherElementId } from '../motion/settings';
 import { Route } from '../routes';
@@ -34,7 +34,9 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: PROFILE.name,
+  title: { template: titleTemplate(PROFILE.name), default: PROFILE.name },
+  openGraph: { siteName: PROFILE.name, type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

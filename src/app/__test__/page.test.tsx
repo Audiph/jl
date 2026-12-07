@@ -7,6 +7,7 @@ import {
   NEXT_IMAGE_STYLE,
   styleAttributesOf,
 } from '../../__test__/helpers/images';
+import { socialKeysOf } from '../../__test__/helpers/metadata';
 import { wordsByStep } from '../../__test__/helpers/words';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../../content/measures';
@@ -72,6 +73,24 @@ describe('the hero of the home page (R-06)', () => {
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {
     expect(metadata.alternates?.canonical).toBe('/');
+  });
+});
+
+describe('the metadata of the home page (launch-meta R-01, R-02, I-01)', () => {
+  it('has the title "Jeff Lagarde, full stack engineer", with no template', () => {
+    expect(metadata.title).toEqual({
+      absolute: 'Jeff Lagarde, full stack engineer',
+    });
+  });
+
+  it('has the description of the Pages table, with the years of the build month', () => {
+    expect(metadata.description).toBe(
+      'I build web products from the database schema to the last hover state. Five years of production TypeScript for remote teams.',
+    );
+  });
+
+  it('sets no openGraph and no twitter, so the tags of the layout and the share image stay', () => {
+    expect(socialKeysOf(metadata)).toEqual([]);
   });
 });
 

@@ -2,7 +2,15 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LinkLabel, NotFoundText } from '../../copy';
 import { Route } from '../../routes';
-import NotFound from '../not-found';
+import { socialKeysOf } from '../../__test__/helpers/metadata';
+import NotFound, { metadata } from '../not-found';
+
+describe('the metadata of the 404 page (launch-meta R-01, R-02, I-01)', () => {
+  it('sets only the title "Page not found": no description, no openGraph, no twitter', () => {
+    expect(metadata).toEqual({ title: 'Page not found' });
+    expect(socialKeysOf(metadata)).toEqual([]);
+  });
+});
 
 describe('the 404 page (R-13)', () => {
   it('says the page was not found, as its one H1', () => {

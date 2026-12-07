@@ -7,6 +7,8 @@ import { roleKey, ROLES } from '../../content/roles';
 import { STUDIES } from '../../content/studies';
 import {
   educationLine,
+  PageTitle,
+  resumeDescription,
   resumeLocation,
   resumeSummary,
   ResumeText,
@@ -20,6 +22,8 @@ import { Route, studyRoute } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO, SITE_URL } from '../../site';
 
 export const metadata: Metadata = {
+  title: PageTitle.Resume,
+  description: resumeDescription(PROFILE.name),
   alternates: { canonical: Route.Resume },
 };
 
