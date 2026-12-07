@@ -253,6 +253,22 @@ describe('CopyAddress before hydration (home-sections R-10)', () => {
   });
 });
 
+describe('the copy column takes its width from the button (home-sections R-09)', () => {
+  it('starts its column from no width and lets it grow, so the refusal line does not widen it', () => {
+    renderButton();
+    expect(classesOf(buttonOf().parentElement)).toEqual(
+      expect.arrayContaining(['grow', 'basis-0']),
+    );
+  });
+
+  it('keeps the label on one line, so the column is never narrower than the button', () => {
+    renderButton();
+    expect(classesOf(buttonOf().firstElementChild)).toContain(
+      'whitespace-nowrap',
+    );
+  });
+});
+
 describe('the look and the press of the copy button (home-sections R-11)', () => {
   it('is a button of type button, with a 1px edge in --input, its text in --primary, and a minimum height of 44px', () => {
     renderButton();

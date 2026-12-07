@@ -54,14 +54,14 @@ export const CopyAddress = ({
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex grow basis-0 flex-col items-start gap-2">
       <button
         type="button"
         onClick={copy}
         className={`${PRESS} ${hydrated ? 'visible' : 'invisible'}`}
       >
         <span
-          className={`grid border border-input px-4 text-primary group-hover:border-primary-hover group-hover:text-primary-hover motion-reduce:group-active:border-primary-hover motion-reduce:group-active:text-primary-hover ${PRESS_FACE}`}
+          className={`grid border border-input px-4 whitespace-nowrap text-primary group-hover:border-primary-hover group-hover:text-primary-hover motion-reduce:group-active:border-primary-hover motion-reduce:group-active:text-primary-hover ${PRESS_FACE}`}
         >
           <span
             className={`col-start-1 row-start-1${view.copied ? ' invisible' : ''}`}
