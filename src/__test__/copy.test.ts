@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
-import { RoleType } from '../content/roles';
+import { RoleType, yearsOfSoftware } from '../content/roles';
 import { HERO_BODY } from './helpers/hero';
 import { studyOf } from './helpers/studies';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
@@ -43,9 +43,18 @@ import {
   rolesCount,
   roleWhere,
   countWords,
+  continueDescription,
   educationLine,
-  FooterText,
+  footerLine,
   heroBody,
+  homeDescription,
+  IconText,
+  marysLandFarmDescription,
+  nameAndRole,
+  PageTitle,
+  resumeDescription,
+  STUDY_DESCRIPTIONS,
+  titleTemplate,
   HeroText,
   LinkLabel,
   listWithAnd,
@@ -161,23 +170,17 @@ describe('the hero body (R-01, R-02, R-03)', () => {
 });
 
 const membersWithoutTheName = (name: string): ReadonlyArray<string> =>
-  [
-    { member: 'LinkLabel.Home', holdsName: LinkLabel.Home === name },
-    { member: 'FooterText.Line', holdsName: FooterText.Line.includes(name) },
-  ]
+  [{ member: 'LinkLabel.Home', holdsName: LinkLabel.Home === name }]
     .filter((entry) => !entry.holdsName)
     .map((entry) => entry.member);
 
 describe('the name in copy.ts (I-05)', () => {
-  it('LinkLabel.Home is the name of the profile, and FooterText.Line holds it', () => {
+  it('LinkLabel.Home is the name of the profile', () => {
     expect(membersWithoutTheName(PROFILE.name)).toEqual([]);
   });
 
   it('a profile with a different name fails', () => {
-    expect(membersWithoutTheName('Marc Lagarde')).toEqual([
-      'LinkLabel.Home',
-      'FooterText.Line',
-    ]);
+    expect(membersWithoutTheName('Marc Lagarde')).toEqual(['LinkLabel.Home']);
   });
 });
 
@@ -594,6 +597,92 @@ describe('the education line and the stack text (resume R-04, R-06)', () => {
   it('joins a stack with a comma and a space, in its sequence', () => {
     expect(stackText(CONTINUE_ROLE.stack)).toBe(
       'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
+    );
+  });
+});
+
+const BUILD_MONTH_OF_2026 = { year: 2026, month: 12 };
+const BUILD_MONTH_OF_2027 = { year: 2027, month: 12 };
+const FIFTY_BRANDS = 50;
+const YEAR_2026 = 2026;
+const YEAR_2027 = 2027;
+
+describe('the titles of the pages (launch-meta R-01)', () => {
+  it('puts " · Jeff Lagarde" after the title of a page', () => {
+    expect(titleTemplate(PROFILE.name)).toBe('%s · Jeff Lagarde');
+  });
+
+  it('gives / the name and the role, and /resume "Résumé"', () => {
+    expect(nameAndRole(PROFILE.name)).toBe('Jeff Lagarde, full stack engineer');
+    expect(PageTitle.Resume).toBe('Résumé');
+  });
+
+  it('takes the name from the profile', () => {
+    expect(titleTemplate('Marc Lagarde')).toBe('%s · Marc Lagarde');
+    expect(nameAndRole('Marc Lagarde')).toBe(
+      'Marc Lagarde, full stack engineer',
+    );
+  });
+});
+
+describe('the descriptions of the pages (launch-meta R-02)', () => {
+  it('gives / the headline and the years of the hero, from the build month', () => {
+    expect(homeDescription(yearsOfSoftware(ROLES, BUILD_MONTH_OF_2026))).toBe(
+      'I build web products from the database schema to the last hover state. Five years of production TypeScript for remote teams.',
+    );
+  });
+
+  it('says "Six years" in a build of 2027', () => {
+    expect(
+      homeDescription(yearsOfSoftware(ROLES, BUILD_MONTH_OF_2027)),
+    ).toContain('Six years of production TypeScript');
+  });
+
+  it('gives each study its description, with the brand count and the Tempo year from the content', () => {
+    expect(STUDY_DESCRIPTIONS).toEqual({
+      [StudySlug.Continue]:
+        'How one e-commerce platform serves more than 40 brands, each with its own look.',
+      [StudySlug.MarysLandFarm]:
+        'A booking and QR ticket app for Mary’s Land Farm, built at Tempo in 2026.',
+      [StudySlug.Ravel]:
+        'ravel is my own Discord music bot: one player message, and a queue that is still there after a deploy.',
+    });
+  });
+
+  it('follows a brand count of 50, and a Tempo role that starts in another year', () => {
+    expect(continueDescription(FIFTY_BRANDS)).toBe(
+      'How one e-commerce platform serves more than 50 brands, each with its own look.',
+    );
+    expect(
+      marysLandFarmDescription({
+        ...TEMPO_ROLE,
+        start: { year: YEAR_2027, month: 1 },
+      }),
+    ).toBe(
+      'A booking and QR ticket app for Mary’s Land Farm, built at Tempo in 2027.',
+    );
+  });
+
+  it('gives /resume the name and the role', () => {
+    expect(resumeDescription(PROFILE.name)).toBe(
+      'The roles, dates and stack of Jeff Lagarde, full stack engineer. Print it or download the PDF.',
+    );
+  });
+});
+
+describe('the letters of the icon (launch-meta R-05)', () => {
+  it('are "jl"', () => {
+    expect(IconText.Letters).toBe('jl');
+  });
+});
+
+describe('the line of the footer (launch-meta R-11)', () => {
+  it('gives the year it is given, then the name', () => {
+    expect(footerLine(PROFILE.name, YEAR_2026)).toBe(
+      '© 2026 Jeff Lagarde. The code of this site is public to read.',
+    );
+    expect(footerLine(PROFILE.name, YEAR_2027)).toBe(
+      '© 2027 Jeff Lagarde. The code of this site is public to read.',
     );
   });
 });

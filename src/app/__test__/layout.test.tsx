@@ -2,11 +2,11 @@ import { within } from '@testing-library/dom';
 import { usePathname } from 'next/navigation';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { classesOf } from '../../__test__/helpers/classes';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { SmootherElementId } from '../../motion/settings';
 import { PROFILE } from '../../content/profile';
-import { FooterText, LinkLabel } from '../../copy';
+import { LinkLabel } from '../../copy';
 import { Route } from '../../routes';
 import { SITE_URL } from '../../site';
 import { THEME_COLOR } from '../../theme';
@@ -175,11 +175,25 @@ describe('the skip link (R-04)', () => {
   });
 });
 
-describe('the footer (R-05)', () => {
-  it('holds the line of the footer', () => {
-    expect(
-      within(renderedDocument().body).getByRole('contentinfo').textContent,
-    ).toBe(FooterText.Line);
+const footerText = (): string | null =>
+  within(renderedDocument().body).getByRole('contentinfo').textContent;
+
+describe('the footer (R-05, launch-meta R-11)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('holds the line of the footer, with the year of the build month', () => {
+    expect(footerText()).toBe(
+      '© 2026 Jeff Lagarde. The code of this site is public to read.',
+    );
+  });
+
+  it('says 2027 in a build of 2027', () => {
+    vi.stubEnv('BUILD_MONTH', '2027-03');
+    expect(footerText()).toBe(
+      '© 2027 Jeff Lagarde. The code of this site is public to read.',
+    );
   });
 });
 

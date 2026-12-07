@@ -22,6 +22,7 @@ import {
   TEMPO_ROLE,
 } from './content/roles';
 import {
+  Client,
   type Study,
   StudyKind,
   StudySlug,
@@ -75,12 +76,15 @@ export const yearsLabel = (years: number): string =>
 export const listWithAnd = (items: ReadonlyArray<string>): string =>
   LIST_WITH_AND.format(items);
 
+const productionYears = (years: number): string =>
+  `${yearsLabel(years)} years of production TypeScript for remote teams`;
+
 export const heroBody = (
   profile: Profile,
   years: number,
   regions: ReadonlyArray<Region>,
 ): string =>
-  `I’m ${profile.name}, a full stack engineer. ${yearsLabel(years)} years of production TypeScript for remote teams in ${listWithAnd(regions)}. I work from ${profile.country}, ${profile.timeZone}.`;
+  `I’m ${profile.name}, a full stack engineer. ${productionYears(years)} in ${listWithAnd(regions)}. I work from ${profile.country}, ${profile.timeZone}.`;
 
 export enum WorkText {
   Heading = 'Work',
@@ -160,8 +164,11 @@ export enum NotFoundText {
 }
 
 export enum FooterText {
-  Line = '© 2026 Jeff Lagarde. The code of this site is public to read.',
+  PublicCode = 'The code of this site is public to read.',
 }
+
+export const footerLine = (name: string, year: number): string =>
+  `${Glyph.Copyright} ${year} ${name}. ${FooterText.PublicCode}`;
 
 const WORD_BREAK = /\s+/;
 
@@ -178,6 +185,7 @@ export const wordCountLabel = (count: number): string => `${count} words`;
 export enum Glyph {
   ExternalLink = '↗',
   Arrow = '→',
+  Copyright = '©',
 }
 
 export enum MonthName {
@@ -364,3 +372,43 @@ const LAST_SLASH = /\/$/;
 
 export const urlText = (url: string): string =>
   url.replace(URL_SCHEME, '').replace(FIRST_WWW, '').replace(LAST_SLASH, '');
+
+export const TITLE_PLACEHOLDER = '%s';
+
+const TITLE_SEPARATOR = ' · ';
+
+export const titleTemplate = (name: string): string =>
+  `${TITLE_PLACEHOLDER}${TITLE_SEPARATOR}${name}`;
+
+export const nameAndRole = (name: string): string =>
+  `${name}, ${ResumeText.Role.toLowerCase()}`;
+
+export enum PageTitle {
+  Resume = LinkLabel.Resume,
+}
+
+export enum IconText {
+  Letters = 'jl',
+}
+
+export enum StudyDescription {
+  Ravel = 'ravel is my own Discord music bot: one player message, and a queue that is still there after a deploy.',
+}
+
+export const homeDescription = (years: number): string =>
+  `${HeroText.Headline} ${productionYears(years)}.`;
+
+export const resumeDescription = (name: string): string =>
+  `The roles, dates and stack of ${nameAndRole(name)}. Print it or download the PDF.`;
+
+export const continueDescription = (brandCount: number): string =>
+  `How one e-commerce platform serves more than ${formatCount(brandCount)} brands, each with its own look.`;
+
+export const marysLandFarmDescription = (role: Role): string =>
+  `A booking and QR ticket app for ${Client.MarysLandFarm}, ${WorkEntryText.BuiltAt} ${role.company} in ${role.start.year}.`;
+
+export const STUDY_DESCRIPTIONS: Readonly<Record<StudySlug, string>> = {
+  [StudySlug.Continue]: continueDescription(CONTINUE_BRAND_COUNT),
+  [StudySlug.MarysLandFarm]: marysLandFarmDescription(TEMPO_ROLE),
+  [StudySlug.Ravel]: StudyDescription.Ravel,
+};
