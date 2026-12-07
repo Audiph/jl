@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "resume:pdf": "npm run build && node scripts/make-resume-pdf.ts",
+    "meta:images": "JL_META_IMAGES=1 next build && node scripts/make-meta-images.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
