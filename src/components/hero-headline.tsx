@@ -90,8 +90,11 @@ const HeadlineWords = ({ children }: HeroHeadlineProps) => {
   );
 };
 
+export const HEADLINE_TYPE =
+  'font-headline text-display font-stretch-condensed';
+
 export const HeroHeadline = ({ children }: HeroHeadlineProps) => (
-  <h1 className="font-headline text-display font-stretch-condensed text-balance">
+  <h1 className={`${HEADLINE_TYPE} text-balance`}>
     <span className="sr-only select-none">{children}</span>
     <span aria-hidden="true">
       <HeadlineWords>{children}</HeadlineWords>
