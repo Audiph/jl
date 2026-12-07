@@ -77,6 +77,8 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Each page has its canonical link and its social tags, and the sitemap lists the pages and no other address (I-01, I-02 of launch-meta)
+        run: node scripts/check-metadata.ts
       - name: The home page preloads the two font files (R-02)
         run: |
           count=$(grep -o '<link rel="preload" href="[^"]*\.woff2" as="font"' out/index.html | wc -l)

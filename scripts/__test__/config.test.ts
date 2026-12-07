@@ -398,6 +398,13 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
     expect(block).toContain("find out/work -name '*.html' | sort");
   });
 
+  it('checks the metadata of the pages after the build (launch-meta I-01, I-02)', () => {
+    const build = ci.indexOf('run: npm run build');
+    const check = ci.indexOf('run: node scripts/check-metadata.ts');
+    expect(build).toBeGreaterThan(NOT_FOUND);
+    expect(check).toBeGreaterThan(build);
+  });
+
   it('measures the script budget after the build (motion-foundation R-01, R-02)', () => {
     const build = ci.indexOf('run: npm run build');
     const budget = ci.indexOf('run: node scripts/check-script-budget.ts');
