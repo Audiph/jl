@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { Container } from '../components/container';
 import { NavLink } from '../components/nav-link';
 import { PROFILE } from '../content/profile';
-import { FooterText, LinkLabel } from '../copy';
+import { buildMonth } from '../content/build-month';
+import { footerLine, LinkLabel } from '../copy';
 import { MotionProvider } from '../motion/motion-provider';
 import { SmootherElementId } from '../motion/settings';
 import { Route } from '../routes';
@@ -78,7 +79,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
             <footer className="border-t border-border print:hidden">
               <Container>
                 <p className="py-8 text-body text-muted-foreground">
-                  {FooterText.Line}
+                  {footerLine(PROFILE.name, buildMonth().year)}
                 </p>
               </Container>
             </footer>
