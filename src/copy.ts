@@ -373,7 +373,7 @@ const LAST_SLASH = /\/$/;
 export const urlText = (url: string): string =>
   url.replace(URL_SCHEME, '').replace(FIRST_WWW, '').replace(LAST_SLASH, '');
 
-export const TITLE_PLACEHOLDER = '%s';
+const TITLE_PLACEHOLDER = '%s';
 
 const TITLE_SEPARATOR = ' · ';
 

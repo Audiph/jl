@@ -3,6 +3,7 @@ import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import nextConfig, { pageExtensionsFor } from '../../next.config.ts';
 import { PINNED_ACTION_VERSION } from '../check-comments.ts';
+import { FLAG_SETTING } from '../make-meta-images.ts';
 import { RESUME_STAMP } from '../resume-pdf.ts';
 import { parseBuildMonth } from '../../src/content/build-month.ts';
 import {
@@ -36,6 +37,7 @@ interface Engines {
 
 interface Manifest {
   readonly engines: Engines;
+  readonly scripts: Readonly<Record<string, string>>;
   readonly devDependencies: Readonly<Record<string, string>>;
 }
 
@@ -246,6 +248,13 @@ describe('the capture pages are in a build with JL_META_IMAGES=1 only (launch-me
   it('the usual build reads tsx and ts pages, so a page.meta.tsx is not a route', () => {
     expect(nextConfig.pageExtensions).toEqual(['tsx', 'ts']);
     expect(pageExtensionsFor(undefined)).toEqual(['tsx', 'ts']);
+  });
+
+  it('npm run meta:images builds with the flag that next.config.ts reads, then runs the script', () => {
+    expect(manifest.scripts['meta:images']).toBe(
+      `${FLAG_SETTING} next build && node scripts/make-meta-images.ts`,
+    );
+    expect(FLAG_SETTING).toBe('JL_META_IMAGES=1');
   });
 
   it('JL_META_IMAGES=1 adds meta.tsx, and no other value does', () => {

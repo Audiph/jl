@@ -40,17 +40,17 @@ import {
   sha256,
 } from '../resume-pdf.ts';
 import {
+  LOCAL_ORIGIN,
   methodsOf,
   never,
   SESSION_ID,
+  SHORT_LIMIT_MS,
   tabAnswering,
   temporaryFilesIn,
 } from './helpers/chrome.ts';
 import { filesIn, folderWith, temporaryFolder } from './helpers/files.ts';
 
 const FOLDER_PREFIX = 'jl-resume-pdf-';
-const SHORT_LIMIT_MS = 10;
-const LOCAL_ORIGIN = 'http://127.0.0.1:4000';
 const PAGE_HTML =
   '<html><head><title>Jeff Lagarde</title></head><body><main><h1>Jeff Lagarde</h1></main></body></html>';
 const PDF_BYTES = new TextEncoder().encode('%PDF-1.7 a printed résumé');
@@ -247,6 +247,19 @@ describe('make-resume-pdf: a step that fails (R-14)', () => {
     );
     expectAllStopped(fakes);
     expectNothingChanged(root);
+  });
+
+  it('gives the plain error, and not the stamp message, when the first rename fails, and changes nothing', async () => {
+    const root = rootWithEarlierFiles();
+    rmSync(join(root, RESUME_PDF));
+    mkdirSync(join(root, RESUME_PDF));
+    writeFileSync(join(root, RESUME_PDF, 'blocker'), '');
+    const outcome = await makeResumePdf(optionsFor(root), fakesWith().parts);
+    const problem = 'problem' in outcome ? outcome.problem : '';
+    expect(problem).toMatch(new RegExp(`^${Step.Write}: `));
+    expect(problem).not.toContain(stampNotRenamed(''));
+    expect(readFileSync(join(root, RESUME_STAMP), 'utf8')).toBe(EARLIER_STAMP);
+    expect(temporaryFilesIn(root)).toEqual([]);
   });
 
   it('names the PDF as new and the stamp as old when the second rename fails, and tells to run it again', async () => {

@@ -2,10 +2,15 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { formatCount } from '../src/format.ts';
-import { META_IMAGE_ATTRIBUTE } from '../src/meta-images.ts';
+import {
+  META_IMAGE_ATTRIBUTE,
+  META_IMAGES_FLAG,
+  META_IMAGES_ON,
+} from '../src/meta-images.ts';
 import { OUT_FOLDER } from './check-script-budget.ts';
 import { ExitCode } from './exit-code.ts';
 import {
+  BASE64,
   type ChromeParts,
   type ChromeRun,
   ChromeStep,
@@ -21,22 +26,23 @@ import {
   STEP_TIME_LIMIT_MS,
   startChrome,
   startFolderServer,
-  stopAt,
+  stopAt as sharedStopAt,
   type Stoppable,
-  within,
+  within as sharedWithin,
   withServerAndChrome,
   writeInOrder,
 } from './local-chrome.ts';
+import { MetaFile } from './meta-files.ts';
 import { messageOf } from './report.ts';
 
 export const MAKE_COMMAND = 'npm run meta:images';
-export const META_IMAGES_FLAG = 'JL_META_IMAGES=1';
+export const FLAG_SETTING = `${META_IMAGES_FLAG}=${META_IMAGES_ON}`;
 
 const APP_FOLDER = join('src', 'app');
-export const SHARE_IMAGE = join(APP_FOLDER, 'opengraph-image.png');
-export const FAVICON = join(APP_FOLDER, 'favicon.ico');
-export const APPLE_ICON = join(APP_FOLDER, 'apple-icon.png');
-export const SHARE_ALT = join(APP_FOLDER, 'opengraph-image.alt.txt');
+export const SHARE_IMAGE = join(APP_FOLDER, MetaFile.ShareImage);
+export const FAVICON = join(APP_FOLDER, MetaFile.Favicon);
+export const APPLE_ICON = join(APP_FOLDER, MetaFile.AppleIcon);
+export const SHARE_ALT = join(APP_FOLDER, MetaFile.ShareAlt);
 
 export const FAVICON_SIZES: ReadonlyArray<number> = [16, 32, 48];
 
@@ -48,7 +54,7 @@ export const LAPTOP_SCREEN = {
 } as const;
 
 const PNG_FORMAT = 'png';
-const BASE64 = 'base64';
+const HTML_EXTENSION = '.html';
 const CAPTURE_SCALE = 1;
 
 export interface CapturePage {
@@ -58,19 +64,20 @@ export interface CapturePage {
   readonly height: number;
 }
 
-export const SHARE_PAGE: CapturePage = {
-  route: '/meta-images/share',
-  html: join(OUT_FOLDER, 'meta-images', 'share.html'),
-  width: 1200,
-  height: 630,
-};
+const capturePage = (
+  route: string,
+  width: number,
+  height: number,
+): CapturePage => ({
+  route,
+  html: join(OUT_FOLDER, `${route}${HTML_EXTENSION}`),
+  width,
+  height,
+});
 
-export const ICON_PAGE: CapturePage = {
-  route: '/meta-images/icon',
-  html: join(OUT_FOLDER, 'meta-images', 'icon.html'),
-  width: 180,
-  height: 180,
-};
+export const SHARE_PAGE = capturePage('/meta-images/share', 1200, 630);
+
+export const ICON_PAGE = capturePage('/meta-images/icon', 180, 180);
 
 export const Step = {
   ...ChromeStep,
@@ -82,17 +89,25 @@ export const Step = {
 } as const;
 export type Step = (typeof Step)[keyof typeof Step];
 
+const stopAt: (step: Step, message: string) => never = sharedStopAt;
+const within: <Result>(
+  step: Step,
+  limitMs: number,
+  work: Promise<Result>,
+) => Promise<Result> = sharedWithin;
+
 export const MetaImagesError = {
   NotAMeasure: 'the page did not return the measure of its box',
   NoImageData: 'Chrome returned no image data',
   NoBox: `the page has no element with ${META_IMAGE_ATTRIBUTE}`,
+  NoHeadline: 'the box has no h1',
   FaceNotLoaded: 'the display face is not loaded',
 } as const;
 export type MetaImagesError =
   (typeof MetaImagesError)[keyof typeof MetaImagesError];
 
 export const missingCapturePage = (path: string): string =>
-  `${path} is missing: run ${MAKE_COMMAND}, which builds with ${META_IMAGES_FLAG}.`;
+  `${path} is missing: run ${MAKE_COMMAND}, which builds with ${FLAG_SETTING}.`;
 
 export const wrongSize = (page: CapturePage, box: BoxMeasure): string =>
   `${page.route}: the box is ${formatCount(box.width)} by ${formatCount(box.height)}px, not ${formatCount(page.width)} by ${formatCount(page.height)}px`;
@@ -133,9 +148,20 @@ export interface Clip {
   readonly height: number;
 }
 
+export type MeasureMiss =
+  typeof MetaImagesError.NoBox | typeof MetaImagesError.NoHeadline;
+
+const MEASURE_MISSES: ReadonlyArray<unknown> = [
+  MetaImagesError.NoBox,
+  MetaImagesError.NoHeadline,
+];
+
+const isMiss = (value: unknown): value is MeasureMiss =>
+  MEASURE_MISSES.includes(value);
+
 export interface MetaPage extends Stoppable {
   readonly open: (url: string) => Promise<void>;
-  readonly measure: () => Promise<BoxMeasure | undefined>;
+  readonly measure: () => Promise<BoxMeasure | MeasureMiss>;
   readonly capture: (clip: Clip) => Promise<Uint8Array>;
 }
 
@@ -152,8 +178,8 @@ export interface IcoImage {
   readonly png: Uint8Array;
 }
 
-const ICO_HEADER_BYTES = 6;
-const ICO_ENTRY_BYTES = 16;
+export const ICO_HEADER_BYTES = 6;
+export const ICO_ENTRY_BYTES = 16;
 const ICO_TYPE_ICON = 1;
 const ICO_PLANES = 1;
 const ICO_BITS_PER_PIXEL = 32;
@@ -246,9 +272,8 @@ const captureOf = async (
     timeLimitMs,
     page.open(`${server.origin}${capturePage.route}`),
   );
-  const box =
-    (await within(Step.Box, timeLimitMs, page.measure())) ??
-    stopAt(Step.Box, pageProblem(capturePage, MetaImagesError.NoBox));
+  const box = await within(Step.Box, timeLimitMs, page.measure());
+  if (isMiss(box)) return stopAt(Step.Box, pageProblem(capturePage, box));
   const problem = boxProblem(capturePage, box);
   if (problem !== undefined) return stopAt(Step.Box, problem);
   const image = await within(
@@ -308,11 +333,15 @@ export const makeMetaImages = async (
   );
 };
 
-const measureBox = (attribute: string): BoxMeasure | null => {
+export const measureBox = (
+  attribute: string,
+  noBox: MeasureMiss,
+  noHeadline: MeasureMiss,
+): BoxMeasure | MeasureMiss => {
   const box = document.querySelector(`[${attribute}]`);
-  if (box === null) return null;
+  if (box === null) return noBox;
   const headline = box.querySelector('h1');
-  if (headline === null) return null;
+  if (headline === null) return noHeadline;
   const rect = box.getBoundingClientRect();
   const parts = Array.from(box.children, (child) =>
     child.getBoundingClientRect(),
@@ -361,9 +390,15 @@ export const metaPageOf = (tab: ChromeTab): MetaPage => ({
   },
   measure: async () => {
     const measured = await tab.evaluate(
-      `(${measureBox.toString()})(${JSON.stringify(META_IMAGE_ATTRIBUTE)})`,
+      `(${measureBox.toString()})(${[
+        META_IMAGE_ATTRIBUTE,
+        MetaImagesError.NoBox,
+        MetaImagesError.NoHeadline,
+      ]
+        .map((argument) => JSON.stringify(argument))
+        .join(', ')})`,
     );
-    if (measured === null) return undefined;
+    if (isMiss(measured)) return measured;
     return isMeasure(measured) ? measured : fail(MetaImagesError.NotAMeasure);
   },
   capture: async (clip) => {

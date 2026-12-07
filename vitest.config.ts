@@ -8,6 +8,7 @@ import { COVERAGE_EXEMPTIONS } from './scripts/coverage-exemptions.ts';
 const TEST_TIMEOUT_MS = 20_000;
 const COVERAGE_THRESHOLD_PERCENT = 90;
 const TEST_BUILD_MONTH = '2026-12';
+const PAGE_TEST = '.dom.test.ts';
 const STATIC_IMAGE = /\.webp(\?.*)?$/;
 const QUERY = /\?.*$/;
 const STATIC_MEDIA_PATH = '/_next/static/media/';
@@ -59,6 +60,15 @@ export default defineConfig({
           name: 'scripts',
           environment: 'node',
           include: [`scripts/${TEST_FOLDER}/**/*.test.ts`],
+          exclude: [`scripts/${TEST_FOLDER}/**/*${PAGE_TEST}`],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'scripts in a page',
+          environment: 'jsdom',
+          include: [`scripts/${TEST_FOLDER}/**/*${PAGE_TEST}`],
         },
       },
     ],

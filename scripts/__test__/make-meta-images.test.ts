@@ -17,11 +17,14 @@ import {
   type CapturePage,
   FAVICON,
   faviconPngs,
+  ICO_ENTRY_BYTES,
+  ICO_HEADER_BYTES,
   filesNotRenamed,
   ICON_PAGE,
   icoOf,
   LAPTOP_SCREEN,
   MetaImagesError,
+  type MeasureMiss,
   type MetaPage,
   makeMetaImages,
   metaPageOf,
@@ -37,26 +40,25 @@ import {
   wrongSize,
 } from '../make-meta-images.ts';
 import {
+  LOCAL_ORIGIN,
   methodsOf,
   never,
   SESSION_ID,
+  SHORT_LIMIT_MS,
   tabAnswering,
   temporaryFilesIn,
 } from './helpers/chrome.ts';
 import { filesIn, folderWith } from './helpers/files.ts';
+import { icoEntries, RGBA_CHANNELS } from './helpers/ico.ts';
 import { plainImage } from './helpers/images.ts';
 
 const FOLDER_PREFIX = 'jl-meta-images-';
-const SHORT_LIMIT_MS = 10;
-const LOCAL_ORIGIN = 'http://127.0.0.1:4000';
 const PAGE_HTML = '<html><body><main>a capture page</main></body></html>';
 const HEADER_BOTTOM = 56;
 const OLD = 'the file of the run before';
 const PROTOCOL_ERROR = 'Page.captureScreenshot failed: Unable to capture';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
-const ICO_HEADER_BYTES = 6;
-const ICO_ENTRY_BYTES = 16;
-const RGBA_CHANNELS = 4;
+const HALF = 2;
 
 const FOUR_FILES = [SHARE_IMAGE, FAVICON, APPLE_ICON, SHARE_ALT];
 
@@ -75,7 +77,7 @@ const measureOf = (
   y: HEADER_BOTTOM,
   width: page.width,
   height: page.height,
-  textHeight: page.height / 2,
+  textHeight: page.height / HALF,
   headerBottom: HEADER_BOTTOM,
   faceLoaded: true,
   text: page === SHARE_PAGE ? HeroText.Headline : 'jl',
@@ -91,17 +93,16 @@ interface Fakes {
 
 const fakesWith = (
   page: Partial<MetaPage> = {},
-  measures: Readonly<Record<string, BoxMeasure | undefined>> = {},
+  measures: Readonly<Record<string, BoxMeasure | MeasureMiss>> = {},
 ): Fakes => {
   const serverStop = vi.fn(() => Promise.resolve());
   const chromeStop = vi.fn(() => Promise.resolve());
   const open = vi.fn((_url: string) => Promise.resolve());
   const lastRoute = (): string =>
     (open.mock.calls.at(-1)?.[0] ?? '').slice(LOCAL_ORIGIN.length);
-  const measured = (route: string): BoxMeasure | undefined =>
-    route in measures
-      ? measures[route]
-      : measureOf(route === SHARE_PAGE.route ? SHARE_PAGE : ICON_PAGE);
+  const measured = (route: string): BoxMeasure | MeasureMiss =>
+    measures[route] ??
+    measureOf(route === SHARE_PAGE.route ? SHARE_PAGE : ICON_PAGE);
   return {
     parts: {
       startServer: () =>
@@ -152,7 +153,7 @@ const expectNothingChanged = (root: string): void => {
 };
 
 const stoppedAtBox = async (
-  measures: Readonly<Record<string, BoxMeasure | undefined>>,
+  measures: Readonly<Record<string, BoxMeasure | MeasureMiss>>,
 ): Promise<string> => {
   const root = builtRoot();
   const fakes = fakesWith({}, measures);
@@ -161,24 +162,6 @@ const stoppedAtBox = async (
   expect(fakes.chromeStop).toHaveBeenCalledOnce();
   expect(fakes.serverStop).toHaveBeenCalledOnce();
   return 'problem' in outcome ? outcome.problem : '';
-};
-
-interface IcoEntry {
-  readonly size: number;
-  readonly bytes: number;
-  readonly offset: number;
-}
-
-const icoEntries = (ico: Uint8Array): ReadonlyArray<IcoEntry> => {
-  const view = Buffer.from(ico);
-  return Array.from({ length: view.readUInt16LE(4) }, (_entry, index) => {
-    const start = ICO_HEADER_BYTES + ICO_ENTRY_BYTES * index;
-    return {
-      size: view.readUInt8(start),
-      bytes: view.readUInt32LE(start + 8),
-      offset: view.readUInt32LE(start + 12),
-    };
-  });
 };
 
 describe('make-meta-images: a good run (R-08)', () => {
@@ -305,8 +288,18 @@ describe('make-meta-images: a box that is not right (R-08)', () => {
   });
 
   it('stops when the page has no marked box', async () => {
-    expect(await stoppedAtBox({ [SHARE_PAGE.route]: undefined })).toBe(
+    expect(
+      await stoppedAtBox({ [SHARE_PAGE.route]: MetaImagesError.NoBox }),
+    ).toBe(
       stepStopped(Step.Box, pageProblem(SHARE_PAGE, MetaImagesError.NoBox)),
+    );
+  });
+
+  it('stops with its own cause when the box has no h1', async () => {
+    expect(
+      await stoppedAtBox({ [ICON_PAGE.route]: MetaImagesError.NoHeadline }),
+    ).toBe(
+      stepStopped(Step.Box, pageProblem(ICON_PAGE, MetaImagesError.NoHeadline)),
     );
   });
 
@@ -444,7 +437,7 @@ describe('the capture page in Chrome (steps 4 to 6)', () => {
     expect(LAPTOP_SCREEN.deviceScaleFactor).toBe(1);
   });
 
-  it('gives the measure the page returns, none for a page with no box, and stops on anything else', async () => {
+  it('gives the measure or the miss the page returns, and stops on anything else', async () => {
     const box = measureOf(SHARE_PAGE);
     expect(
       await metaPageOf(
@@ -453,9 +446,13 @@ describe('the capture page in Chrome (steps 4 to 6)', () => {
     ).toEqual(box);
     expect(
       await metaPageOf(
-        tabAnswering({ [DevTools.Evaluate]: { result: { value: null } } }),
+        tabAnswering({
+          [DevTools.Evaluate]: {
+            result: { value: MetaImagesError.NoHeadline },
+          },
+        }),
       ).measure(),
-    ).toBeUndefined();
+    ).toBe(MetaImagesError.NoHeadline);
     await expect(
       metaPageOf(
         tabAnswering({
@@ -471,7 +468,12 @@ describe('the capture page in Chrome (steps 4 to 6)', () => {
         data: Buffer.from('png').toString('base64'),
       },
     });
-    const clip = { x: 0, y: 56, width: 180, height: 180 };
+    const clip = {
+      x: 0,
+      y: HEADER_BOTTOM,
+      width: ICON_PAGE.width,
+      height: ICON_PAGE.height,
+    };
     expect(new TextDecoder().decode(await metaPageOf(tab).capture(clip))).toBe(
       'png',
     );

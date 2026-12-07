@@ -10,6 +10,8 @@ import {
 } from '../../local-chrome.ts';
 
 export const SESSION_ID = 'session-1';
+export const SHORT_LIMIT_MS = 10;
+export const LOCAL_ORIGIN = 'http://127.0.0.1:4000';
 
 export type Answers = Readonly<Record<string, Message>>;
 
