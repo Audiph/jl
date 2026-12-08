@@ -8,6 +8,7 @@ import {
   missingChrome,
   stepStopped,
   timedOut,
+  STEP_TIME_LIMIT_MS,
 } from '../local-chrome.ts';
 import {
   APPLE_ICON,
@@ -138,7 +139,7 @@ const optionsFor = (
 ): RunOptions => ({
   root,
   chromePath: process.execPath,
-  timeLimitMs: SHORT_LIMIT_MS,
+  timeLimitMs: STEP_TIME_LIMIT_MS,
   ...changes,
 });
 
@@ -194,7 +195,7 @@ describe('make-meta-images: a good run (R-08)', () => {
       [SHARE_PAGE.html]: PAGE_HTML,
       [ICON_PAGE.html]: PAGE_HTML,
     });
-    await run(root, fakesWith());
+    expect(await run(root, fakesWith())).toEqual({ files: FOUR_FILES });
     expect(filesIn(root).map((path) => path.slice(root.length + 1))).toEqual(
       [
         ICON_PAGE.html,
@@ -318,7 +319,7 @@ describe('make-meta-images: a step that fails (R-08)', () => {
   it('stops with the name of step 4 when it goes past the time limit of 10ms', async () => {
     const root = builtRoot();
     const fakes = fakesWith({ open: never });
-    expect(await run(root, fakes)).toEqual({
+    expect(await run(root, fakes, { timeLimitMs: SHORT_LIMIT_MS })).toEqual({
       problem: stepStopped(Step.Page, timedOut(SHORT_LIMIT_MS)),
     });
     expectNothingChanged(root);
