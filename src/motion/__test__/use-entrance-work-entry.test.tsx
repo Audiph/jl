@@ -41,6 +41,7 @@ import {
   triggerOf,
   VIEWPORT_HEIGHT,
 } from './helpers/fake-gsap';
+import { runFramesAtOnce } from './helpers/frames';
 import { fakeMediaQueries } from './helpers/media-queries';
 
 const NUMBER_WIDTH = 37;
@@ -129,6 +130,7 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
       }),
     });
     vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    runFramesAtOnce();
   });
 
   afterEach(() => {
@@ -331,6 +333,15 @@ describe('useEntrance, the form of a work entry (work R-08, R-09, R-10)', () => 
       expect(number?.textContent).toBe(formatCount(COUNT.count));
     });
 
+    it('a print before the play puts the number back at its end and reverts the start state', () => {
+      placeAt(VIEWPORT_HEIGHT);
+      render(<Entry motion={asModules(state.core)} />);
+      expect(numberOf()?.textContent).toBe('0');
+      window.dispatchEvent(new Event('beforeprint'));
+      expect(numberOf()?.textContent).toBe(formatCount(COUNT.count));
+      expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
+    });
+
     it('a cleanup during the count puts the number at its end, not where the count stopped', () => {
       placeAt(VIEWPORT_HEIGHT, NUMBER_WIDTH);
       const modules = asModules(state.core, true);
@@ -366,6 +377,7 @@ describe('each part moves only with the entrance of its own container (work R-12
       [MediaQuery.ReducedMotion]: false,
     });
     vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    runFramesAtOnce();
   });
 
   afterEach(() => {

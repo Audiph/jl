@@ -31,6 +31,7 @@ import {
   triggerOf,
   VIEWPORT_HEIGHT,
 } from './helpers/fake-gsap';
+import { holdFrames, runFramesAtOnce } from './helpers/frames';
 import { fakeMediaQueries } from './helpers/media-queries';
 
 interface SectionProps {
@@ -73,6 +74,7 @@ describe('useEntrance (motion-foundation)', () => {
       }),
     });
     vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    runFramesAtOnce();
   });
 
   afterEach(() => {
@@ -263,6 +265,60 @@ describe('useEntrance (motion-foundation)', () => {
       expect(contextsOf(state.core).map((context) => context.revert)).toEqual([
         expect.any(Function),
       ]);
+      expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
+    });
+
+    it('an unmount before the next frame cancels the frame, so nothing is hidden', () => {
+      const frames = holdFrames();
+      placeAt(VIEWPORT_HEIGHT);
+      const { unmount } = render(<Section motion={asModules(state.core)} />);
+      unmount();
+      frames.run();
+      expect(frames.cancel).toHaveBeenCalledTimes(1);
+      expect(state.core.gsap.context).not.toHaveBeenCalled();
+      expect(state.core.gsap.set).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the position is read one frame after GSAP is ready', () => {
+    it('a section the browser scrolls into view in that frame, as on Back, keeps its final state', () => {
+      const frames = holdFrames();
+      placeAt(VIEWPORT_HEIGHT);
+      render(<Section motion={asModules(state.core)} />);
+      expect(state.core.gsap.set).not.toHaveBeenCalled();
+      placeAt(0);
+      frames.run();
+      expect(state.core.gsap.context).not.toHaveBeenCalled();
+      expect(state.core.gsap.set).not.toHaveBeenCalled();
+      expect(state.core.ScrollTrigger.create).not.toHaveBeenCalled();
+    });
+
+    it('a section still below the screen in that frame gets its start state and its trigger', () => {
+      const frames = holdFrames();
+      placeAt(0);
+      render(<Section motion={asModules(state.core)} />);
+      placeAt(VIEWPORT_HEIGHT);
+      frames.run();
+      expect(state.core.gsap.context).toHaveBeenCalledTimes(1);
+      expect(state.core.ScrollTrigger.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('print', () => {
+    it('before a print, a section that has not played shows its final state and does not play later', () => {
+      placeAt(VIEWPORT_HEIGHT);
+      const { rerender } = render(<Section motion={asModules(state.core)} />);
+      window.dispatchEvent(new Event('beforeprint'));
+      expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
+      rerender(<Section motion={{ ...asModules(state.core) }} />);
+      expect(state.core.gsap.context).toHaveBeenCalledTimes(1);
+    });
+
+    it('after an unmount, a print does nothing more', () => {
+      placeAt(VIEWPORT_HEIGHT);
+      const { unmount } = render(<Section motion={asModules(state.core)} />);
+      unmount();
+      window.dispatchEvent(new Event('beforeprint'));
       expect(contextsOf(state.core)[0]?.revert).toHaveBeenCalledTimes(1);
     });
   });
