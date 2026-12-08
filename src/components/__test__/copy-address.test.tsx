@@ -269,6 +269,13 @@ describe('the copy column takes its width from the button (home-sections R-09)',
   });
 });
 
+describe('a long press on the copy button', () => {
+  it('cannot have its label selected, so a long press on a phone presses the button', () => {
+    renderButton();
+    expect(classesOf(buttonOf())).toContain('select-none');
+  });
+});
+
 describe('the look and the press of the copy button (home-sections R-11)', () => {
   it('is a button of type button, with a 1px edge in --input, its text in --primary, and a minimum height of 44px', () => {
     renderButton();
