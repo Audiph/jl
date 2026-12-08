@@ -34,6 +34,8 @@ const scrollPadding = (): number =>
 
 const topAt = (padding: number): string => `top ${padding}px`;
 
+const KEYBOARD_FOCUS = ':focus-visible';
+
 const smootherWanted = (): boolean =>
   SMOOTHER_ENABLED && window.matchMedia(MediaQuery.Smoother).matches;
 
@@ -62,6 +64,7 @@ export const followHashLink = (smoother: Smoother, event: MouseEvent): void => {
 export const bringIntoView = (smoother: Smoother, event: Event): boolean => {
   if (!(event.target instanceof HTMLElement)) return true;
   if (!smoother.content().contains(event.target)) return false;
+  if (!event.target.matches(KEYBOARD_FOCUS)) return false;
   const padding = scrollPadding();
   const move = focusMoveOf(
     event.target.getBoundingClientRect(),
