@@ -257,24 +257,40 @@ export const useEntrance = (
   useEffect(() => {
     const container = ref.current;
     if (motion === null || container === null || played.current) return;
-    const { top } = container.getBoundingClientRect();
-    if (!isBelowScreen(top, window.innerHeight)) return;
-    const entrance = FORMS[form](motion, container);
-    const context = motion.gsap.context(() => {
-      entrance.hide();
-      motion.ScrollTrigger.create({
-        trigger: container,
-        start: ENTRANCE_START,
-        once: true,
-        onEnter: () => {
+    const lifetime = new AbortController();
+    const frame = requestAnimationFrame(() => {
+      const { top } = container.getBoundingClientRect();
+      if (!isBelowScreen(top, window.innerHeight)) return;
+      const entrance = FORMS[form](motion, container);
+      const context = motion.gsap.context(() => {
+        entrance.hide();
+        motion.ScrollTrigger.create({
+          trigger: container,
+          start: ENTRANCE_START,
+          once: true,
+          onEnter: () => {
+            played.current = true;
+            entrance.play(window.matchMedia(MediaQuery.ReducedMotion).matches);
+          },
+        });
+      }, container);
+      const show = () => {
+        context.revert();
+        entrance.restore();
+      };
+      window.addEventListener(
+        'beforeprint',
+        () => {
           played.current = true;
-          entrance.play(window.matchMedia(MediaQuery.ReducedMotion).matches);
+          show();
         },
-      });
-    }, container);
+        { signal: lifetime.signal },
+      );
+      lifetime.signal.addEventListener('abort', show);
+    });
     return () => {
-      context.revert();
-      entrance.restore();
+      cancelAnimationFrame(frame);
+      lifetime.abort();
     };
   }, [motion, ref, form]);
 };

@@ -38,6 +38,7 @@ import {
   triggerOf,
   VIEWPORT_HEIGHT,
 } from './helpers/fake-gsap';
+import { runFramesAtOnce } from './helpers/frames';
 import { fakeMediaQueries } from './helpers/media-queries';
 
 const NUMBER_WIDTH = 9;
@@ -87,6 +88,7 @@ describe('the section form with a dimension line (home-sections R-06, R-12)', ()
       }),
     });
     vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    runFramesAtOnce();
   });
 
   afterEach(() => {
@@ -220,6 +222,7 @@ describe('a count with no line around it (home-sections R-06)', () => {
       [MediaQuery.ReducedMotion]: false,
     });
     vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    runFramesAtOnce();
   });
 
   afterEach(() => {

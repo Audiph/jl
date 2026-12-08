@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { MotionContext } from '../../motion/motion-context';
 import { asModules, fakeCore } from '../../motion/__test__/helpers/fake-gsap';
+import { runFramesAtOnce } from '../../motion/__test__/helpers/frames';
 import { EntranceElement, EntranceForm } from '../../motion/settings';
 import { SectionId } from '../../routes';
 import { Entrance } from '../entrance';
@@ -62,6 +63,7 @@ describe('Entrance (motion-foundation R-03, R-15)', () => {
 
   it('gives that section an entrance when it is below the screen and GSAP is ready', () => {
     vi.stubGlobal('innerHeight', VIEWPORT_HEIGHT);
+    runFramesAtOnce();
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       top: VIEWPORT_HEIGHT,
     } as DOMRect);
