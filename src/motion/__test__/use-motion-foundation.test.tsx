@@ -648,8 +648,10 @@ describe('useMotionFoundation (motion-foundation)', () => {
 
     const focusOn = (top: number, bottom: number) => {
       const element = document.createElement('a');
+      element.href = '/';
       document.body.innerHTML = `<div id="${SmootherElementId.Content}"></div>`;
       document.getElementById(SmootherElementId.Content)?.append(element);
+      element.focus();
       vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
         top,
         bottom,
@@ -677,6 +679,15 @@ describe('useMotionFoundation (motion-foundation)', () => {
           position,
         );
       }
+    });
+
+    it('a focus that does not match :focus-visible, as a mouse click on the text of main gives, does not move the page', () => {
+      const smoothers = fakeSmootherClass();
+      const { element, event } = focusOn(0, 2000);
+      vi.spyOn(element, 'matches').mockReturnValue(false);
+      expect(bringIntoView(asSmoother(smoothers.smoother), event)).toBe(false);
+      expect(element.matches).toHaveBeenCalledWith(':focus-visible');
+      expect(smoothers.smoother.scrollTo).not.toHaveBeenCalled();
     });
 
     it('an element outside the content, such as a link of the fixed header, does not move the page', () => {
