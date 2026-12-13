@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,7 +9,6 @@ import {
   checkBudget,
   fileOfSource,
   FIRST_LOAD_LIMIT_BYTES,
-  GSAP_MARKER,
   HOME_PAGE,
   scriptsNamedBy,
 } from '../check-script-budget.ts';
@@ -20,7 +19,8 @@ const SCRIPT = resolve('scripts/check-script-budget.ts');
 const FOLDER_PREFIX = 'jl-budget-';
 const SMALL_BYTES = 2_000;
 const CHUNKS = '/_next/static/chunks';
-const GSAP_CORE = 'node_modules/gsap/dist/gsap.min.js';
+const UNDER_TEN_KB = 9_000;
+const OVER_TEN_KB = 11_000;
 
 interface Fixture {
   readonly pages: Readonly<Record<string, string>>;
@@ -111,21 +111,6 @@ describe('the first load of index.html (motion-foundation R-01)', () => {
     ]);
   });
 
-  it('fails when a script that index.html names holds GSAP', () => {
-    const problems = problemsOf({
-      pages: { [HOME_PAGE]: tag(`${CHUNKS}/a.js`) },
-      scripts: {
-        [`${CHUNKS}/a.js`]: `var t=function(e){T("${GSAP_MARKER}"+e+" not found.")};`,
-      },
-    });
-    expect(problems).toEqual([
-      {
-        budget: Budget.FirstLoad,
-        message: expect.stringContaining('holds GSAP'),
-      },
-    ]);
-  });
-
   it('fails when an HTML file names a script that is not in the export', () => {
     expect(
       problemsOf({
@@ -138,10 +123,6 @@ describe('the first load of index.html (motion-foundation R-01)', () => {
         message: expect.stringContaining('gone.js'),
       },
     ]);
-  });
-
-  it('the marker is a string of the GSAP core of the installed package', () => {
-    expect(readFileSync(GSAP_CORE, 'utf8')).toContain(GSAP_MARKER);
   });
 });
 
@@ -182,7 +163,7 @@ describe('the scripts loaded after hydration (motion-foundation R-02)', () => {
     ]);
   });
 
-  it('fails over 60,000 bytes, and names each file', () => {
+  it('fails over 10,000 bytes, and names each file', () => {
     const problems = problemsOf({
       pages: { [HOME_PAGE]: tag(`${CHUNKS}/a.js`) },
       scripts: {
@@ -201,6 +182,23 @@ describe('the scripts loaded after hydration (motion-foundation R-02)', () => {
     expect(problems[0]?.message).toContain('late-one.js');
     expect(problems[0]?.message).toContain('late-two.js');
   });
+
+  it.each([
+    [UNDER_TEN_KB, []],
+    [OVER_TEN_KB, [Budget.AfterHydration]],
+  ])(
+    'with a late script of %i bytes in Brotli, the problems are %j: the limit is 10 KB',
+    (bytes, budgets) => {
+      const problems = problemsOf({
+        pages: { [HOME_PAGE]: tag(`${CHUNKS}/a.js`) },
+        scripts: {
+          [`${CHUNKS}/a.js`]: incompressible(SMALL_BYTES),
+          [`${CHUNKS}/late.js`]: incompressible(bytes),
+        },
+      });
+      expect(problems.map((problem) => problem.budget)).toEqual(budgets);
+    },
+  );
 });
 
 describe('the CI step', () => {
@@ -215,7 +213,7 @@ describe('the CI step', () => {
     const run = runIn(root);
     expect(run.status).toBe(ExitCode.Success);
     expect(run.stdout).toMatch(/First load of index\.html.*of 200000/);
-    expect(run.stdout).toMatch(/After hydration.*of 60000/);
+    expect(run.stdout).toMatch(/After hydration.*of 10000/);
     expect(run.stdout).toContain('a.js');
     expect(run.stdout).toContain('late.js');
   });
