@@ -3,7 +3,11 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { classesOf } from '../../../../__test__/helpers/classes';
+import {
+  classesOf,
+  introClassesOf,
+  isIntroClass,
+} from '../../../../__test__/helpers/classes';
 import { socialKeysOf } from '../../../../__test__/helpers/metadata';
 import { ExportImages } from '../../../../__test__/helpers/images';
 import { studyOf } from '../../../../__test__/helpers/studies';
@@ -20,7 +24,7 @@ import {
   WORK_ENTRY_VALUES,
 } from '../../../../copy';
 import { MotionProvider } from '../../../../motion/motion-provider';
-import { IntroClass } from '../../../../motion/settings';
+import { IntroClass, introWordsClass } from '../../../../motion/settings';
 import { Route } from '../../../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../../../site';
 import StudyPage, {
@@ -255,6 +259,24 @@ describe('the Site links (R-04)', () => {
   });
 });
 
+describe('the sections after the title block (R-05, R-06)', () => {
+  it('the parts, Next study and the contact block each have the hairline at the top and 32px or 48px above and below their content', async () => {
+    const container = await renderStudy(StudySlug.Ravel);
+    expect(
+      [PageSection.Parts, PageSection.Next, PageSection.Contact].map(
+        (section) => classesOf(sectionOf(container, section)),
+      ),
+    ).toEqual(
+      [PageSection.Parts, PageSection.Next, PageSection.Contact].map(() => [
+        'border-t',
+        'border-border',
+        'py-8',
+        'md:py-12',
+      ]),
+    );
+  });
+});
+
 describe('the parts (R-05)', () => {
   it.each(SLUGS)(
     '%s has its h2 headings in sequence, each with the paragraphs of STUDY_BODIES',
@@ -377,9 +399,9 @@ describe('the study intro (R-07)', () => {
     async (slug) => {
       const container = await renderStudy(slug);
       const title = sectionOf(container, PageSection.Title);
-      expect(classesOf(title)).toContain(`intro-words-${WORD_COUNTS[slug]}`);
-      const intro = Array.from(title.querySelectorAll('*')).filter((element) =>
-        classesOf(element).some((name) => name.startsWith('intro-')),
+      expect(classesOf(title)).toContain(introWordsClass(WORD_COUNTS[slug]));
+      const intro = Array.from(title.querySelectorAll('*')).filter(
+        (element) => introClassesOf(element).length > 0,
       );
       expect(intro.map((element) => element.textContent)).toEqual([
         valueText(WORK_ENTRY_VALUES[slug]),
@@ -399,8 +421,8 @@ describe('nothing else on a study page moves (R-08)', () => {
           .parseFromString(html, 'text/html')
           .querySelectorAll('*'),
       ).flatMap((element) => classesOf(element));
-      expect(classes.filter((name) => name.startsWith('intro-'))).toEqual([
-        `intro-words-${WORD_COUNTS[slug]}`,
+      expect(classes.filter(isIntroClass)).toEqual([
+        introWordsClass(WORD_COUNTS[slug]),
         IntroClass.Play,
         IntroClass.Line,
       ]);
@@ -414,9 +436,7 @@ describe('nothing else on a study page moves (R-08)', () => {
         (section) =>
           Array.from(
             sectionOf(container, section).querySelectorAll('*'),
-          ).flatMap((element) =>
-            classesOf(element).filter((name) => name.startsWith('intro-')),
-          ),
+          ).flatMap((element) => introClassesOf(element)),
       ),
     ).toEqual([]);
   });

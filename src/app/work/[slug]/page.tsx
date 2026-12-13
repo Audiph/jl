@@ -23,7 +23,6 @@ import {
   studyFacts,
   STUDY_DESCRIPTIONS,
   studyParts,
-  valueText,
   WORK_ENTRY_VALUES,
 } from '../../../copy';
 import { IntroClass } from '../../../motion/settings';
@@ -94,9 +93,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
                 ))}
               </dl>
               <div className={`mt-8 ${IntroClass.Line}`}>
-                <DimensionLine
-                  value={valueText(WORK_ENTRY_VALUES[study.slug])}
-                />
+                <DimensionLine value={WORK_ENTRY_VALUES[study.slug]} />
               </div>
             </div>
             <div className={CAPTURE_FRAME}>
