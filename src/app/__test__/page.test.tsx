@@ -1,6 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { classesOf, introClassesOf } from '../../__test__/helpers/classes';
+import {
+  classesOf,
+  introClassesOf,
+  isIntroClass,
+} from '../../__test__/helpers/classes';
 import { HERO_BODY } from '../../__test__/helpers/hero';
 import {
   ExportImages,
@@ -205,6 +209,12 @@ const renderSection = (section: HomeSection): HTMLElement => {
 };
 
 describe('the hero intro (hero R-01, R-02)', () => {
+  it('every intro class starts with the prefix that the checks of this file read', () => {
+    expect(Object.values(IntroClass).filter(isIntroClass)).toEqual(
+      Object.values(IntroClass),
+    );
+  });
+
   it('the hero section has intro-play on a full load', () => {
     const { container } = render(<HomePage />);
     expect(classesOf(heroOf(container))).toContain(IntroClass.Play);
