@@ -21,14 +21,13 @@ const BUILT_PAGE = [
   '<link rel="canonical" href="https://www.j-l.dev/resume"/>',
   '<script src="/_next/static/chunks/build-id-abc.js" async=""></script>',
   '</head><body><header><nav><a href="/">Jeff Lagarde</a></nav></header>',
-  '<div id="smooth-wrapper"><div id="smooth-content">',
   '<main id="content" tabindex="-1"><h1 class="text-title">Jeff Lagarde</h1>',
   '<p>Mary&#x27;s Land Farm<!-- -->, <!-- -->built at Tempo &amp; more</p>',
   '<style>.hidden{display:none}</style>',
   '<template data-dgst="NEXT">a hidden fallback</template>',
   '<p>\n   two   lines\n</p>',
   '<script>self.__next_f.push([1,"build 2026-12"])</script></main>',
-  '<footer><p>© 2026 Jeff Lagarde.</p></footer></div></div></body></html>',
+  '<footer><p>© 2026 Jeff Lagarde.</p></footer></body></html>',
 ].join('');
 
 describe('the two file names (I-05)', () => {

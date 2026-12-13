@@ -408,6 +408,28 @@ describe('the default curve refers to --ease-standard (tokens-followup I-04)', (
   });
 });
 
+const EASE_TOKEN = /--ease-([\w-]+):\s*([^;]+);/gm;
+const MOTION_TABLE_CURVES: Readonly<Record<string, string>> = {
+  out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  'out-expo': 'cubic-bezier(0.19, 1, 0.22, 1)',
+  standard: 'ease',
+};
+
+describe('the curves of @theme are those of the Motion table (motion-foundation I-04, hero R-04)', () => {
+  it('--ease-out, --ease-out-expo and --ease-standard hold their values, and no other curve is a token', () => {
+    expect(tokensOf(css, EASE_TOKEN)).toEqual(MOTION_TABLE_CURVES);
+  });
+
+  it('a copy whose --ease-standard is no longer ease fails the check', () => {
+    const changed = css.replace(
+      '--ease-standard: ease;',
+      '--ease-standard: ease-out;',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(tokensOf(changed, EASE_TOKEN)).not.toEqual(MOTION_TABLE_CURVES);
+  });
+});
+
 describe('the colour pairs meet WCAG 2 AA (I-02)', () => {
   it.each(PAIRS)('$foreground on $background is $minimum:1 or more', (pair) => {
     expect(ratioOf(css, pair)).toBeGreaterThanOrEqual(pair.minimum);

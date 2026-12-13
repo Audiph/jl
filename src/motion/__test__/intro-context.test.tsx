@@ -1,5 +1,5 @@
 import { act, render, renderHook } from '@testing-library/react';
-import { type ReactNode, useContext } from 'react';
+import { useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { StudySlug } from '../../content/studies';
 import { type IntroRoute, Route, studyRoute } from '../../routes';
@@ -9,17 +9,10 @@ import {
   useIntroFlag,
   useIntroPlay,
 } from '../intro-context';
+import { MotionProvider } from '../motion-provider';
 
 const STUDY_ROUTE = studyRoute(StudySlug.Ravel);
 const OTHER_STUDY_ROUTE = studyRoute(StudySlug.Continue);
-
-interface ProviderProps {
-  readonly children: ReactNode;
-}
-
-const Provider = ({ children }: ProviderProps) => (
-  <IntroContext value={useIntroFlag()}>{children}</IntroContext>
-);
 
 interface RoutesProps {
   readonly routes: ReadonlyArray<IntroRoute>;
@@ -34,11 +27,11 @@ const Intro = ({ route }: IntroProps) => (
 );
 
 const Routes = ({ routes }: RoutesProps) => (
-  <Provider>
+  <MotionProvider>
     {routes.map((route) => (
       <Intro key={route} route={route} />
     ))}
-  </Provider>
+  </MotionProvider>
 );
 
 const playsOf = (container: HTMLElement): ReadonlyArray<string> =>

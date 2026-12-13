@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { classesOf } from '../../__test__/helpers/classes';
+import { classesOf, introClassesOf } from '../../__test__/helpers/classes';
 import { HERO_BODY } from '../../__test__/helpers/hero';
 import {
   ExportImages,
@@ -203,11 +203,6 @@ const renderSection = (section: HomeSection): HTMLElement => {
   const { container } = render(<HomePage />, { wrapper: ExportImages });
   return sectionsOf(container)[section] as HTMLElement;
 };
-
-const introClassesOf = (element: Element): ReadonlyArray<string> =>
-  classesOf(element).filter((name) =>
-    Object.values(IntroClass).some((introClass) => name.startsWith(introClass)),
-  );
 
 describe('the hero intro (hero R-01, R-02)', () => {
   it('the hero section has intro-play on a full load', () => {
