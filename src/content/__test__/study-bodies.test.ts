@@ -15,7 +15,6 @@ const BODIES_FILE = join('src', 'content', 'study-bodies.ts');
 const DIGIT = /\d/g;
 const STYLESHEET = readFileSync(join('src', 'app', 'globals.css'), 'utf8');
 const WORDS_SAFELIST = /@source inline\("intro-words-\{1\.\.(\d+)\}"\);/;
-const STEP_SAFELIST = /@source inline\("intro-step-\{0\.\.(\d+)\}"\);/;
 const MOST_TITLE_WORDS = 23;
 const TITLE_OF_24_WORDS = Array.from(
   { length: MOST_TITLE_WORDS + 1 },
@@ -192,10 +191,7 @@ describe('a number in a study body comes from measures.ts (I-03)', () => {
 });
 
 const mostWordsOf = (css: string): number =>
-  Math.min(
-    Number(WORDS_SAFELIST.exec(css)?.[1] ?? 0),
-    Number(STEP_SAFELIST.exec(css)?.[1] ?? -1) + 1,
-  );
+  Number(WORDS_SAFELIST.exec(css)?.[1] ?? 0);
 
 const titlesTooLong = (
   titles: ReadonlyArray<string>,
@@ -203,8 +199,8 @@ const titlesTooLong = (
 ): ReadonlyArray<string> =>
   titles.filter((title) => countWords(title) > mostWordsOf(css));
 
-describe('each study title has a step class and a line class (I-06)', () => {
-  it('the safelists cover 23 words: intro-words-1 to 23, and intro-step-0 to 23', () => {
+describe('each study title has a line class (I-06)', () => {
+  it('the safelist covers 23 words: intro-words-1 to 23', () => {
     expect(mostWordsOf(STYLESHEET)).toBe(MOST_TITLE_WORDS);
   });
 

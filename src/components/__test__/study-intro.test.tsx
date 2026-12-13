@@ -10,10 +10,6 @@ import { type IntroRoute, Route, studyRoute } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 import { StudyIntro } from '../study-intro';
 
-vi.mock('../../motion/use-motion-foundation', () => ({
-  useMotionFoundation: () => null,
-}));
-
 const ROUTE = studyRoute(StudySlug.Ravel);
 const OTHER_ROUTE = studyRoute(StudySlug.Continue);
 const WORDS = 11;

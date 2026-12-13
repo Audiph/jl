@@ -5,6 +5,7 @@ import { CAPTURE_FRAME } from '../../../components/capture-frame';
 import { ContactBlock } from '../../../components/contact-block';
 import { Container } from '../../../components/container';
 import { DimensionLine } from '../../../components/dimension-line';
+import { SECTION_BAND } from '../../../components/section-band';
 import {
   HeadingLevel,
   SectionHeading,
@@ -76,7 +77,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
               <SectionHeading level={HeadingLevel.Page}>
                 {study.title}
               </SectionHeading>
-              <dl className={`mt-8 flex flex-col gap-4 ${IntroClass.Actions}`}>
+              <dl className="mt-8 flex flex-col gap-4">
                 {studyFacts(study).map((fact) => (
                   <div key={fact.label}>
                     <dt className="font-mono text-label text-muted-foreground uppercase">
@@ -98,7 +99,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
                 />
               </div>
             </div>
-            <div className={`${CAPTURE_FRAME} ${IntroClass.Capture}`}>
+            <div className={CAPTURE_FRAME}>
               <Image
                 src={src}
                 width={width}
@@ -112,7 +113,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
           </div>
         </Container>
       </StudyIntro>
-      <section className="border-t border-border py-8 md:py-12">
+      <section className={SECTION_BAND}>
         <Container>
           <div className="flex flex-col gap-12">
             {studyParts(STUDY_BODIES[study.slug]).map((part, partIndex) => (
@@ -131,7 +132,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
           </div>
         </Container>
       </section>
-      <section className="border-t border-border py-8 md:py-12">
+      <section className={SECTION_BAND}>
         <Container>
           <nav aria-labelledby={NEXT_STUDY_LABEL_ID}>
             <p
@@ -146,7 +147,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
           </nav>
         </Container>
       </section>
-      <section className="border-t border-border py-8 md:py-12">
+      <section className={SECTION_BAND}>
         <Container>
           <h2 className="text-heading text-balance">{ContactText.Heading}</h2>
           <div className="mt-6">

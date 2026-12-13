@@ -1,16 +1,8 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countWords, HeroText } from '../../src/copy.ts';
-import { Curve, THEME_COLOR } from '../../src/theme.ts';
-import {
-  SmootherElementId,
-  CAPTURE_SECONDS,
-  GROUP_SECONDS,
-  REDUCED_SECONDS,
-  WORD_START_PERCENT,
-  WORD_STEP_SECONDS,
-} from '../../src/motion/settings.ts';
+import { HeroText } from '../../src/copy.ts';
+import { THEME_COLOR } from '../../src/theme.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
 import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
 import { contrastRatio, parseOklch, toHex } from './helpers/oklch.ts';
@@ -83,8 +75,6 @@ const PROSE_CLEAR = '--max-width-prose: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
 const CONTAINER_TOKEN = /--container-([\w-]+):\s*([^;]+);/gm;
 const BREAKPOINT_TOKEN = /--breakpoint-([\w-]+):\s*([^;]+);/gm;
-const EASE_TOKEN = /--ease-([\w-]+):\s*([^;]+);/gm;
-const CUBIC_BEZIER = /^cubic-bezier\(([^)]+)\)$/;
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
@@ -93,7 +83,6 @@ const SCROLL_PADDING = 'calc(var(--spacing-header) + --spacing(2))';
 const DEFAULT_CURVE = 'var(--ease-standard)';
 const REM_VALUE = /^\d+(\.\d+)?rem$/;
 const XS_BREAKPOINT = '23rem';
-const CUBIC_BEZIER_NUMBERS = 4;
 
 const PAIRS: ReadonlyArray<ColourPair> = [
   ...[Role.Foreground, Role.MutedForeground, Role.Primary].map(
@@ -471,124 +460,6 @@ describe('THEME_COLOR is the paper colour (I-05)', () => {
   });
 });
 
-const CURVE_TOKENS: Readonly<Record<keyof typeof Curve, string>> = {
-  Out: 'out',
-  OutExpo: 'out-expo',
-  Standard: 'standard',
-};
-
-const EASE_KEYWORD = 'ease';
-const EASE_KEYWORD_NUMBERS = '0.25, 0.1, 0.25, 1';
-
-const curveNumbersOf = (value: string): string | undefined =>
-  CUBIC_BEZIER.exec(value)?.[1] ??
-  (value === EASE_KEYWORD ? EASE_KEYWORD_NUMBERS : undefined);
-
-const numbersOf = (curve: string): ReadonlyArray<number> =>
-  curve.split(',').map((number) => Number(number.trim()));
-
-const curveProblems = (text: string): ReadonlyArray<string> => {
-  const eases = tokensOf(text, EASE_TOKEN);
-  return Object.entries(CURVE_TOKENS)
-    .filter(([member, token]) => {
-      const value = eases[token];
-      const css = value === undefined ? undefined : curveNumbersOf(value);
-      const code = Curve[member as keyof typeof Curve];
-      return (
-        css === undefined ||
-        numbersOf(css).join() !== numbersOf(code).join() ||
-        numbersOf(code).length !== CUBIC_BEZIER_NUMBERS
-      );
-    })
-    .map(([, token]) => `--ease-${token}`);
-};
-
-describe('Curve agrees with the curves of @theme (motion-foundation I-04)', () => {
-  it('each member has the four numbers of its --ease-* token', () => {
-    expect(curveProblems(css)).toEqual([]);
-  });
-
-  it('names each member of Curve', () => {
-    expect(Object.keys(CURVE_TOKENS).toSorted()).toEqual(
-      Object.keys(Curve).toSorted(),
-    );
-  });
-
-  it('finds a copy with one changed number', () => {
-    expect(
-      curveProblems(
-        css.replace(
-          'cubic-bezier(0.19, 1, 0.22, 1)',
-          'cubic-bezier(0.19, 1, 0.23, 1)',
-        ),
-      ),
-    ).toEqual(['--ease-out-expo']);
-  });
-
-  it('reads the built-in ease of --ease-standard as its four numbers (hero R-04)', () => {
-    expect(curveNumbersOf('ease')).toBe(Curve.Standard);
-  });
-
-  it('finds a --ease-standard that is no longer ease', () => {
-    expect(
-      curveProblems(
-        css.replace('--ease-standard: ease;', '--ease-standard: ease-out;'),
-      ),
-    ).toEqual(['--ease-standard']);
-  });
-
-  it('finds a token that is gone', () => {
-    expect(curveProblems(css.replace(/\s*--ease-out:[^;]+;/, ''))).toEqual([
-      '--ease-out',
-    ]);
-  });
-});
-
-const STEP_SAFELIST = /@source inline\("intro-step-\{0\.\.(\d+)\}"\);/;
-const HEADLINE_STEP_POSITIONS = 24;
-const TOO_LONG_HEADLINE = Array.from(
-  { length: HEADLINE_STEP_POSITIONS + 1 },
-  (_word, index) => `word${index}`,
-).join(' ');
-
-const stepPositionsOf = (text: string): number => {
-  const last = STEP_SAFELIST.exec(text)?.[1];
-  return last === undefined ? 0 : Number(last) + 1;
-};
-
-const stepRangeProblems = (
-  text: string,
-  headline: string,
-): ReadonlyArray<string> => {
-  const words = countWords(headline);
-  const positions = stepPositionsOf(text);
-  return words <= positions
-    ? []
-    : [`the headline has ${words} words, and intro-step- has ${positions}`];
-};
-
-describe('the step range has a position for each word of the headline (hero I-04)', () => {
-  it('the safelist of globals.css makes intro-step-0 to intro-step-23, 24 positions', () => {
-    expect(stepPositionsOf(css)).toBe(HEADLINE_STEP_POSITIONS);
-  });
-
-  it('the headline of the copy fits the range', () => {
-    expect(stepRangeProblems(css, HeroText.Headline)).toEqual([]);
-  });
-
-  it('a headline of 25 words fails the check', () => {
-    expect(stepRangeProblems(css, TOO_LONG_HEADLINE)).toEqual([
-      'the headline has 25 words, and intro-step- has 24',
-    ]);
-  });
-
-  it('a stylesheet with no safelist fails the check', () => {
-    const changed = css.replace(STEP_SAFELIST, '');
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(stepRangeProblems(changed, HeroText.Headline)).toHaveLength(1);
-  });
-});
-
 const HOVER_LINE_RULE = /(?:^|\n)\s*\.hover-line\s*\{([^}]*)\}/;
 const HOVER_LINE_TRANSITION =
   /transition:\s*clip-path\s+var\((--[\w-]+)\)\s+var\(--([\w-]+)\);/;
@@ -638,43 +509,7 @@ describe('the value of the hover line is its own transition (hero I-03)', () => 
   });
 });
 
-enum Unit {
-  Milliseconds = 'ms',
-  Pixels = 'px',
-  Percent = '%',
-}
-
-interface SharedValue {
-  readonly property: string;
-  readonly unit: Unit;
-  readonly code: number;
-}
-
-const MS_PER_SECOND = 1000;
 const INTRO_PROPERTY = /(--intro-[\w-]+):\s*([^;]+);/g;
-
-const SHARED_VALUES: ReadonlyArray<SharedValue> = [
-  {
-    property: '--intro-word-step',
-    unit: Unit.Milliseconds,
-    code: WORD_STEP_SECONDS,
-  },
-  {
-    property: '--intro-support-duration',
-    unit: Unit.Milliseconds,
-    code: GROUP_SECONDS,
-  },
-  {
-    property: '--intro-reduced-duration',
-    unit: Unit.Milliseconds,
-    code: REDUCED_SECONDS,
-  },
-  {
-    property: '--intro-word-start',
-    unit: Unit.Percent,
-    code: WORD_START_PERCENT,
-  },
-];
 
 const introPropertiesOf = (text: string): Readonly<Record<string, string>> =>
   Object.fromEntries(
@@ -683,59 +518,18 @@ const introPropertiesOf = (text: string): Readonly<Record<string, string>> =>
     ),
   );
 
-const cssNumberOf = (value: string | undefined, unit: Unit): number => {
-  if (value === undefined || !value.endsWith(unit)) return Number.NaN;
-  const number = Number(value.slice(0, -unit.length));
-  return unit === Unit.Milliseconds ? number / MS_PER_SECOND : number;
-};
+const ROOT_RULE = /:root\s*\{([^}]*)\}/;
 
-const sharedValueProblems = (text: string): ReadonlyArray<string> => {
-  const properties = introPropertiesOf(text);
-  return SHARED_VALUES.filter(
-    ({ property, unit, code }) =>
-      cssNumberOf(properties[property], unit) !== code,
-  ).map(({ property }) => property);
-};
-
-describe('the four values shared by the CSS intro and the GSAP entrance agree (hero I-02)', () => {
-  it('the word step, the support time, the reduced fade and the start distance are the same in globals.css and settings.ts', () => {
-    expect(sharedValueProblems(css)).toEqual([]);
-  });
-
-  it('the values are those of the Motion table and of the measured mask', () => {
-    expect(introPropertiesOf(css)).toMatchObject({
+describe('the values of the intro in :root are those of the line, and only those', () => {
+  it('holds the line, its delay on a study, and its reduced fade, and no value of the words, the actions or the capture', () => {
+    expect(introPropertiesOf(ROOT_RULE.exec(css)?.[1] ?? '')).toEqual({
+      '--intro-word-duration': '700ms',
       '--intro-word-step': '45ms',
-      '--intro-support-duration': '600ms',
+      '--intro-line-delay': '950ms',
+      '--intro-line-duration': '500ms',
+      '--intro-line-fraction': '0.75',
       '--intro-reduced-duration': '300ms',
-      '--intro-word-start': '107%',
     });
-  });
-
-  it.each([
-    [
-      '--intro-word-step: 45ms;',
-      '--intro-word-step: 50ms;',
-      '--intro-word-step',
-    ],
-    [
-      '--intro-support-duration: 600ms;',
-      '--intro-support-duration: 0.6s;',
-      '--intro-support-duration',
-    ],
-    [
-      '--intro-reduced-duration: 300ms;',
-      '--intro-reduced-duration: 200ms;',
-      '--intro-reduced-duration',
-    ],
-    [
-      '--intro-word-start: 107%;',
-      '--intro-word-start: 100%;',
-      '--intro-word-start',
-    ],
-  ])('a copy with %s changed to %s fails the check', (from, to, property) => {
-    const changed = css.replace(from, to);
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(sharedValueProblems(changed)).toEqual([property]);
   });
 });
 
@@ -773,14 +567,14 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
   });
 
   it.each([
-    ['opacity', '.intro-word {\n    opacity: 0;\n  }'],
-    ['an animation', '.intro-word {\n    animation: intro-fade 1s both;\n  }'],
-    ['a transform', '.intro-actions {\n    transform: translateY(6px);\n  }'],
+    ['opacity', '.intro-line {\n    opacity: 0;\n  }'],
+    ['an animation', '.intro-line {\n    animation: intro-fade 1s both;\n  }'],
+    ['a transform', '.intro-line {\n    transform: translateY(6px);\n  }'],
     [
       'a hidden clip-path',
       '.intro-line {\n    clip-path: inset(0 100% 0 0);\n  }',
     ],
-    ['a translate', '.intro-step-0 {\n    translate: 0 10px;\n  }'],
+    ['a translate', '.intro-words-6 {\n    translate: 0 10px;\n  }'],
   ])(
     'a copy with %s on an intro class outside .intro-play fails the check',
     (_name, rule) => {
@@ -792,13 +586,6 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
       expect(introRulesOutsidePlay(changed)).toHaveLength(1);
     },
   );
-
-  it('the step utility sets only a custom property, and the hover line is the one exception, without an intro class', () => {
-    expect(css).toMatch(
-      /@utility intro-step-\* \{\s*--intro-step: --value\(integer\);\s*\}/,
-    );
-    expect(introRulesOutsidePlay(css)).toEqual([]);
-  });
 });
 
 const HOVER_ONLY_BLOCK =
@@ -947,96 +734,31 @@ describe('the dimension line extends from its left end, a clip-path from inset t
   });
 });
 
-const FOCUS_RULE = /\.intro-play \.intro-actions:focus-within\s*\{([^}]*)\}/;
-const ANIMATION_NAME_CHANGE = /animation(?:-name)?\s*:/;
-
-const focusRuleProblems = (text: string): ReadonlyArray<string> => {
-  const body = FOCUS_RULE.exec(text)?.[1];
-  if (body === undefined) return ['no rule for an action that takes focus'];
-  return [
-    ...(ANIMATION_NAME_CHANGE.test(body)
-      ? ['the rule changes the animation, which restarts it on blur']
-      : []),
-    ...(/animation-delay:\s*0m?s;/.test(body) &&
-    /animation-duration:\s*0m?s;/.test(body)
-      ? []
-      : ['the rule does not end the animation at once']),
-  ];
-};
-
-describe('an action that takes focus shows at once, and does not replay on blur (hero R-09)', () => {
-  it('the focus rule sets the delay and the duration to 0, and keeps the animation', () => {
-    expect(focusRuleProblems(css)).toEqual([]);
-  });
-
-  it('a copy with animation: none fails the check', () => {
-    const changed = css.replace(
-      'animation-delay: 0ms;\n    animation-duration: 0ms;',
-      'animation: none;',
-    );
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(focusRuleProblems(changed)).toHaveLength(2);
-  });
-});
-
-const CAPTURE_KEYFRAMES =
-  /@keyframes intro-capture\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
-const REDUCED_GROUP =
-  /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.intro-play\s*:is\(([^)]*)\)/;
+const REDUCED_RULE =
+  /@media \(prefers-reduced-motion: reduce\)\s*\{\s*([^{]+?)\s*\{([^}]*)\}/;
 const WORDS_SAFELIST = /@source inline\("intro-words-\{(\d+)\.\.(\d+)\}"\);/;
 const WORDS_RULE = /\[class\*='intro-words-'\]\s*\{([^}]*)\}/;
 
-const captureKeyframesOf = (text: string): Readonly<Record<string, string>> =>
-  Object.fromEntries(
-    Array.from(
-      (CAPTURE_KEYFRAMES.exec(text)?.[1] ?? '').matchAll(KEYFRAME_STEP),
-    ).map(([, step = '', value = '']) => [step, value.trim()]),
-  );
-
-const reducedGroupOf = (text: string): ReadonlyArray<string> =>
-  (REDUCED_GROUP.exec(text)?.[1] ?? '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter((name) => name !== '');
+const reducedSelectorOf = (text: string): string | undefined =>
+  REDUCED_RULE.exec(text)?.[1];
 
 describe('the values of the study intro (studies R-07)', () => {
-  it('the capture starts at 350ms and continues for 800ms, and the line starts at three quarters of the title', () => {
-    expect(introPropertiesOf(css)).toMatchObject({
-      '--intro-capture-delay': '350ms',
-      '--intro-capture-duration': '800ms',
-      '--intro-line-fraction': '0.75',
-    });
+  it('the line starts at three quarters of the title', () => {
+    expect(introPropertiesOf(css)['--intro-line-fraction']).toBe('0.75');
   });
 
-  it('the capture of the study intro takes as long as the capture of a work entry', () => {
-    expect(
-      cssNumberOf(
-        introPropertiesOf(css)['--intro-capture-duration'],
-        Unit.Milliseconds,
-      ),
-    ).toBe(CAPTURE_SECONDS);
+  it('the reduced-motion rule fades the line alone', () => {
+    expect(reducedSelectorOf(css)).toBe('.intro-play .intro-line');
+    expect(REDUCED_RULE.exec(css)?.[2]).toContain('intro-fade');
   });
 
-  it('the keyframes of intro-capture go from inset(0 0 100% 0) to inset(0), with an end keyframe', () => {
-    expect(captureKeyframesOf(css)).toEqual({
-      from: 'inset(0 0 100% 0)',
-      to: 'inset(0)',
-    });
-  });
-
-  it('the capture is in the reduced-motion group, with the words, the actions and the line', () => {
-    expect(reducedGroupOf(css)).toEqual([
-      '.intro-word',
-      '.intro-actions',
-      '.intro-line',
-      '.intro-capture',
-    ]);
-  });
-
-  it('a copy with the capture out of the reduced-motion group fails the check', () => {
-    const changed = css.replace(', .intro-capture)', ')');
+  it('a copy with another selector in the reduced-motion rule fails the check', () => {
+    const changed = css.replace(
+      '@media (prefers-reduced-motion: reduce) {\n    .intro-play .intro-line {',
+      '@media (prefers-reduced-motion: reduce) {\n    .intro-play .intro-capture {',
+    );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(reducedGroupOf(changed)).not.toContain('.intro-capture');
+    expect(reducedSelectorOf(changed)).not.toBe('.intro-play .intro-line');
   });
 
   it('the safelist makes intro-words-1 to intro-words-23, and the utility sets only the word count', () => {
@@ -1071,41 +793,9 @@ describe('the print style (resume R-08)', () => {
     );
   });
 
-  it('undoes the inline styles of the smoother on its wrapper, its content and body, each with !important', () => {
-    const rules = printRulesOf(css);
-    expect(
-      [
-        `#${SmootherElementId.Wrapper}`,
-        `#${SmootherElementId.Content}`,
-        'body',
-      ].map((selector) =>
-        declarationsOf(rules, selector)
-          .split(';')
-          .map((declaration) => declaration.trim())
-          .filter((declaration) => declaration !== ''),
-      ),
-    ).toEqual([
-      [
-        'position: static !important',
-        'overflow: visible !important',
-        'height: auto !important',
-      ],
-      ['transform: none !important'],
-      ['height: auto !important'],
-    ]);
-  });
-
   it('prints no background', () => {
     expect(declarationsOf(printRulesOf(css), 'html')).toContain(
       'background-color: transparent;',
     );
-  });
-
-  it('a copy with the transform of the content left out fails the check', () => {
-    const changed = css.replace('transform: none !important;', '');
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(
-      declarationsOf(printRulesOf(changed), `#${SmootherElementId.Content}`),
-    ).not.toContain('transform');
   });
 });

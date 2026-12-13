@@ -4,10 +4,8 @@ import { CAPTURES } from '../content/captures';
 import { CAPTURE_FRAME } from './capture-frame';
 import type { Study, StudySlug } from '../content/studies';
 import { Glyph, WORK_ENTRY_VALUES, workMetaLine } from '../copy';
-import { EntranceElement, EntranceForm, MotionClass } from '../motion/settings';
 import { SectionId, studyRoute } from '../routes';
 import { DimensionLine } from './dimension-line';
-import { Entrance } from './entrance';
 import { HeadingLevel, SectionHeading } from './section-heading';
 
 export enum EntryPart {
@@ -26,14 +24,14 @@ interface WorkEntryProps {
 export const WorkEntry = ({ study }: WorkEntryProps) => {
   const { src, width, height } = CAPTURES[study.slug];
   return (
-    <Entrance form={EntranceForm.WorkEntry} element={EntranceElement.ListItem}>
+    <li>
       <Link
         href={studyRoute(study.slug)}
         aria-labelledby={entryId(study.slug, EntryPart.Title)}
         aria-describedby={`${entryId(study.slug, EntryPart.Meta)} ${entryId(study.slug, EntryPart.Value)}`}
         className="group grid gap-6 md:grid-cols-2 md:items-center md:gap-12"
       >
-        <div className={`${CAPTURE_FRAME} ${MotionClass.Frame}`}>
+        <div className={CAPTURE_FRAME}>
           <Image
             src={src}
             width={width}
@@ -51,12 +49,12 @@ export const WorkEntry = ({ study }: WorkEntryProps) => {
           </SectionHeading>
           <p
             id={entryId(study.slug, EntryPart.Meta)}
-            className={`mt-2 text-body text-muted-foreground ${MotionClass.Meta}`}
+            className="mt-2 text-body text-muted-foreground"
           >
             {workMetaLine(study)}
           </p>
           <div className="mt-6 flex items-center gap-4">
-            <div className={`flex-1 ${MotionClass.Line}`}>
+            <div className="flex-1">
               <DimensionLine
                 value={WORK_ENTRY_VALUES[study.slug]}
                 id={entryId(study.slug, EntryPart.Value)}
@@ -71,6 +69,6 @@ export const WorkEntry = ({ study }: WorkEntryProps) => {
           </div>
         </div>
       </Link>
-    </Entrance>
+    </li>
   );
 };

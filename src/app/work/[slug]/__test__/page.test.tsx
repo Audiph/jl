@@ -2,12 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../../../__test__/helpers/classes';
 import { socialKeysOf } from '../../../../__test__/helpers/metadata';
 import { ExportImages } from '../../../../__test__/helpers/images';
 import { studyOf } from '../../../../__test__/helpers/studies';
-import { wordsByStep } from '../../../../__test__/helpers/words';
 import { ProfileUrl } from '../../../../content/profile';
 import { StudySlug, StudyUrl } from '../../../../content/studies';
 import { STUDY_BODIES } from '../../../../content/study-bodies';
@@ -15,18 +14,13 @@ import {
   CAPTURE_ALT,
   ContactText,
   LinkLabel,
-  splitWords,
   studyParts,
   StudyText,
   valueText,
   WORK_ENTRY_VALUES,
 } from '../../../../copy';
 import { MotionProvider } from '../../../../motion/motion-provider';
-import {
-  ENTRANCE_ATTRIBUTE,
-  IntroClass,
-  MotionClass,
-} from '../../../../motion/settings';
+import { IntroClass } from '../../../../motion/settings';
 import { Route } from '../../../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../../../site';
 import StudyPage, {
@@ -34,10 +28,6 @@ import StudyPage, {
   generateMetadata,
   generateStaticParams,
 } from '../page';
-
-vi.mock('../../../../motion/use-motion-foundation', () => ({
-  useMotionFoundation: () => null,
-}));
 
 enum PageSection {
   Title = 0,
@@ -197,9 +187,9 @@ describe('the title block (R-03)', () => {
       expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
         screen.getByRole('heading', { level: 1, name: studyOf(slug).title }),
       ]);
-      expect(title.querySelector('h1 .sr-only')?.textContent).toBe(
-        studyOf(slug).title,
-      );
+      const heading = title.querySelector('h1');
+      expect(heading?.textContent).toBe(studyOf(slug).title);
+      expect(heading?.children).toHaveLength(0);
       expect(factsOf(title)).toEqual(FACTS[slug]);
       expect(title.querySelector(`.${IntroClass.Line}`)?.textContent).toBe(
         valueText(WORK_ENTRY_VALUES[slug]),
@@ -316,7 +306,7 @@ describe('the parts (R-05)', () => {
     );
   });
 
-  it('the headings of the parts are plain h2 headings in text-heading, with no word masks', async () => {
+  it('the headings of the parts are plain h2 headings in text-heading', async () => {
     const container = await renderStudy(StudySlug.Ravel);
     const headings = Array.from(
       sectionOf(container, PageSection.Parts).querySelectorAll('h2'),
@@ -324,9 +314,6 @@ describe('the parts (R-05)', () => {
     expect(headings.map((heading) => classesOf(heading))).toEqual(
       headings.map(() => ['text-heading', 'text-balance']),
     );
-    expect(
-      sectionOf(container, PageSection.Parts).querySelector('.word-mask'),
-    ).toBeNull();
   });
 });
 
@@ -386,36 +373,39 @@ describe('the study intro (R-07)', () => {
   );
 
   it.each(SLUGS)(
-    '%s gives each word its step, intro-actions to the facts, intro-capture to the frame, and intro-words-N to the block',
+    '%s gives intro-words-N to the block and an intro class to the line alone: the title, the facts and the capture are at rest',
     async (slug) => {
       const container = await renderStudy(slug);
       const title = sectionOf(container, PageSection.Title);
-      expect(wordsByStep(title)).toEqual(splitWords(studyOf(slug).title));
-      expect(classesOf(title.querySelector('dl'))).toContain(
-        IntroClass.Actions,
-      );
-      expect(classesOf(title.querySelector('img')?.parentElement)).toContain(
-        IntroClass.Capture,
-      );
       expect(classesOf(title)).toContain(`intro-words-${WORD_COUNTS[slug]}`);
+      const intro = Array.from(title.querySelectorAll('*')).filter((element) =>
+        classesOf(element).some((name) => name.startsWith('intro-')),
+      );
+      expect(intro.map((element) => element.textContent)).toEqual([
+        valueText(WORK_ENTRY_VALUES[slug]),
+      ]);
+      expect(classesOf(intro[0])).toContain(IntroClass.Line);
     },
   );
 });
 
 describe('nothing else on a study page moves (R-08)', () => {
-  it.each(SLUGS)('%s holds no entrance and no class of GSAP', async (slug) => {
-    const html = await htmlOf(slug);
-    expect(html).not.toContain(ENTRANCE_ATTRIBUTE);
-    const classes = Array.from(
-      new DOMParser().parseFromString(html, 'text/html').querySelectorAll('*'),
-    ).flatMap((element) => classesOf(element));
-    expect(classes).toContain(IntroClass.Play);
-    expect(
-      classes.filter((name) =>
-        (Object.values(MotionClass) as ReadonlyArray<string>).includes(name),
-      ),
-    ).toEqual([]);
-  });
+  it.each(SLUGS)(
+    '%s holds the three intro classes of its block and its line, and no other',
+    async (slug) => {
+      const html = await htmlOf(slug);
+      const classes = Array.from(
+        new DOMParser()
+          .parseFromString(html, 'text/html')
+          .querySelectorAll('*'),
+      ).flatMap((element) => classesOf(element));
+      expect(classes.filter((name) => name.startsWith('intro-'))).toEqual([
+        `intro-words-${WORD_COUNTS[slug]}`,
+        IntroClass.Play,
+        IntroClass.Line,
+      ]);
+    },
+  );
 
   it('the parts, the next study and the contact block have no intro class', async () => {
     const container = await renderStudy(StudySlug.Continue);
