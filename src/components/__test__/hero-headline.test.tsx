@@ -9,6 +9,7 @@ const NO_PHRASE = 'I build web products from the database schema to the end.';
 const PHRASE_FIRST = 'hover state, then the rest';
 const PHRASE_LAST = 'the rest, then hover state';
 const WORDS_APART = 'a hover and a state';
+const HOVER_LAST = 'a state and a hover';
 const SPACED = '  I build   web products to the last hover state.  ';
 
 const headlineOf = (container: HTMLElement): HTMLHeadingElement | null =>
@@ -172,8 +173,12 @@ describe('the hover line (hero R-05, R-06)', () => {
     expect(textWithoutLineOf(container)).toBe(PHRASE_LAST);
   });
 
-  it('does not take "hover" alone, or "hover" followed by another word', () => {
-    const { container } = render(<HeroHeadline>{WORDS_APART}</HeroHeadline>);
-    expect(hoverLinesOf(container)).toHaveLength(0);
-  });
+  it.each([WORDS_APART, HOVER_LAST])(
+    'does not take "hover" alone, or "hover" followed by another word: %s',
+    (headline) => {
+      const { container } = render(<HeroHeadline>{headline}</HeroHeadline>);
+      expect(hoverLinesOf(container)).toHaveLength(0);
+      expect(textWithoutLineOf(container)).toBe(headline);
+    },
+  );
 });
