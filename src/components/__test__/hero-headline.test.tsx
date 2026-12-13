@@ -96,19 +96,14 @@ describe('a copy of the headline gives its words once (hero R-11)', () => {
 });
 
 describe('the hover line (hero R-05, R-06)', () => {
-  it('holds the words "hover state" in one wrapper, so the phrase does not break, and puts the full stop after it', () => {
+  it('holds the words "hover state" in one inline wrapper, so the phrase does not break and its name has no space before the full stop, and puts the full stop after it', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
     const phrases = container.getElementsByClassName(HoverLineClass.Phrase);
     expect(phrases).toHaveLength(1);
     const phrase = phrases[0];
-    expect(classesOf(phrase)).toEqual([
-      HoverLineClass.Phrase,
-      'relative',
-      'inline-block',
-      'align-top',
-    ]);
+    expect(classesOf(phrase)).toEqual([HoverLineClass.Phrase, 'relative']);
     expect(phrase?.firstChild?.textContent).toBe(HeroText.HoverPhrase);
     const nowrap = phrase?.parentElement;
     expect(classesOf(nowrap)).toEqual(['whitespace-nowrap']);

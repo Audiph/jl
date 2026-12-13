@@ -38,9 +38,7 @@ const HeadlineText = ({ children }: HeroHeadlineProps) => {
     <>
       {before.length === 0 ? null : `${before.join(WORD_SPACE)}${WORD_SPACE}`}
       <span className="whitespace-nowrap">
-        <span
-          className={`${HoverLineClass.Phrase} relative inline-block align-top`}
-        >
+        <span className={`${HoverLineClass.Phrase} relative`}>
           {[...words.slice(start, end - 1), bareWord(lastWord)].join(
             WORD_SPACE,
           )}
