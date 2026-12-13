@@ -8,7 +8,6 @@ import {
   styleAttributesOf,
 } from '../../__test__/helpers/images';
 import { socialKeysOf } from '../../__test__/helpers/metadata';
-import { wordsByStep } from '../../__test__/helpers/words';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../../content/measures';
 import { ProfileUrl } from '../../content/profile';
@@ -20,14 +19,13 @@ import {
   HeroText,
   HowIWorkText,
   LinkLabel,
-  splitWords,
   testingLine,
   valueText,
   WORK_ENTRY_VALUES,
   WorkText,
   workMetaLine,
 } from '../../copy';
-import { IntroClass, MotionClass } from '../../motion/settings';
+import { IntroClass } from '../../motion/settings';
 import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../site';
 import HomePage, { metadata } from '../page';
@@ -170,12 +168,6 @@ describe('the Work section (motion-foundation R-15)', () => {
       'md:py-12',
     ]);
   });
-
-  it('puts the body in the group that moves after the heading', () => {
-    render(<HomePage />);
-    const body = screen.getByText(WorkText.Body);
-    expect(classesOf(body.parentElement)).toContain(MotionClass.Group);
-  });
 });
 
 describe('the home page with no script (motion-foundation R-11)', () => {
@@ -188,124 +180,6 @@ describe('the home page with no script (motion-foundation R-11)', () => {
       Array.from({ length: STUDIES.length + 1 }, () => NEXT_IMAGE_STYLE),
     );
     expect(html).not.toMatch(/\shidden[\s=>]/);
-  });
-});
-
-describe('the hero intro (hero R-01, R-02)', () => {
-  it('the hero section has intro-play on a full load, and each word its step', () => {
-    const { container } = render(<HomePage />);
-    const hero = heroOf(container);
-    expect(classesOf(hero)).toContain(IntroClass.Play);
-    expect(wordsByStep(hero)).toEqual(splitWords(HeroText.Headline));
-  });
-
-  it('marks the dimension line and the group of the two actions as parts of the intro', () => {
-    const { container } = render(<HomePage />);
-    const hero = heroOf(container);
-    expect(
-      classesOf(screen.getByText('13 words').closest(`.${IntroClass.Line}`)),
-    ).toContain(IntroClass.Line);
-    const actions = hero?.getElementsByClassName(IntroClass.Actions) ?? [];
-    expect(actions).toHaveLength(1);
-    expect(
-      Array.from(actions[0]?.querySelectorAll('a') ?? []).map(
-        (link) => link.textContent,
-      ),
-    ).toEqual([LinkLabel.WriteToMe, LinkLabel.ReadResume]);
-  });
-
-  it('leaves the body out of the intro: neither it nor a wrapper inside the hero has an intro class', () => {
-    const { container } = render(<HomePage />);
-    const hero = heroOf(container);
-    const body = screen.getByText(HERO_BODY);
-    const wrappers = (element: Element | null): ReadonlyArray<Element> =>
-      element === null || element === hero
-        ? []
-        : [element, ...wrappers(element.parentElement)];
-    expect(
-      wrappers(body).flatMap((element) =>
-        classesOf(element).filter((name) =>
-          Object.values(IntroClass).some((introClass) =>
-            name.startsWith(introClass),
-          ),
-        ),
-      ),
-    ).toEqual([]);
-  });
-
-  it('holds intro-play in the static HTML, with no style attribute (R-02)', () => {
-    const html = renderToStaticMarkup(<HomePage />);
-    expect(html.match(/<section[^>]*>/)?.[0]).toContain(IntroClass.Play);
-    expect(html.match(HERO_HTML)?.[0]).not.toContain('style=');
-  });
-});
-
-describe('CSS and GSAP never control the same element (hero I-01)', () => {
-  it('the hero has no motion-word or motion-group class, and is in no Entrance', () => {
-    const { container } = render(<HomePage />);
-    const hero = heroOf(container);
-    Object.values(MotionClass).forEach((motionClass) =>
-      expect(hero?.getElementsByClassName(motionClass)).toHaveLength(0),
-    );
-    expect(hero?.tagName).toBe('SECTION');
-    expect(hero?.id).toBe('');
-    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toBe(
-      hero,
-    );
-  });
-
-  it('the Work section has no intro class', () => {
-    render(<HomePage />);
-    const work = document.getElementById(SectionId.Work);
-    expect(
-      Array.from(work?.querySelectorAll('*') ?? []).filter((element) =>
-        classesOf(element).some((name) =>
-          Object.values(IntroClass).some((introClass) =>
-            name.startsWith(introClass),
-          ),
-        ),
-      ),
-    ).toEqual([]);
-  });
-});
-
-describe('the entries of the Work section (work R-01, R-02, R-11)', () => {
-  it('are three items of an ol after the body, in the sequence of STUDIES, each with an image, an h3, its meta line and its value', () => {
-    render(<HomePage />, { wrapper: ExportImages });
-    const work = document.getElementById(SectionId.Work);
-    const list = work?.querySelector('ol');
-    expect(list?.previousElementSibling?.textContent).toBe(WorkText.Body);
-    expect(list?.getAttribute('role')).toBe('list');
-    const items = Array.from(list?.children ?? []);
-    expect(items.map((item) => item.tagName)).toEqual(['LI', 'LI', 'LI']);
-    expect(
-      items.map((item) => [
-        item.querySelectorAll('img').length,
-        item.querySelector('h3 .sr-only')?.textContent,
-        item.querySelector('h3 + p')?.textContent,
-      ]),
-    ).toEqual(STUDIES.map((study) => [1, study.title, workMetaLine(study)]));
-    expect(
-      STUDIES.map((study) =>
-        within(work as HTMLElement)
-          .getByRole('link', { name: study.title })
-          .getAttribute('href'),
-      ),
-    ).toEqual(['/work/continue', '/work/marys-land-farm', '/work/ravel']);
-  });
-
-  it('holds each value at its end in the HTML, before any script (R-11)', () => {
-    const html = renderToStaticMarkup(
-      <ExportImages>
-        <HomePage />
-      </ExportImages>,
-    );
-    Object.values(WORK_ENTRY_VALUES).forEach((value) =>
-      expect(html).toContain(valueText(value)),
-    );
-    expect(html).toContain(
-      `data-count="${CONTINUE_BRAND_COUNT}">${CONTINUE_BRAND_COUNT}<`,
-    );
   });
 });
 
@@ -330,18 +204,97 @@ const renderSection = (section: HomeSection): HTMLElement => {
   return sectionsOf(container)[section] as HTMLElement;
 };
 
-const motionClassesUpTo = (
-  element: Element | null,
-  top: Element,
-): ReadonlyArray<string> =>
-  element === null || element === top
-    ? []
-    : [
-        ...classesOf(element).filter((name) =>
-          (Object.values(MotionClass) as ReadonlyArray<string>).includes(name),
+const introClassesOf = (element: Element): ReadonlyArray<string> =>
+  classesOf(element).filter((name) =>
+    Object.values(IntroClass).some((introClass) => name.startsWith(introClass)),
+  );
+
+describe('the hero intro (hero R-01, R-02)', () => {
+  it('the hero section has intro-play on a full load', () => {
+    const { container } = render(<HomePage />);
+    expect(classesOf(heroOf(container))).toContain(IntroClass.Play);
+  });
+
+  it('marks only the dimension line under the headline and the hover line as parts of the intro: the words, the body and the actions are at rest', () => {
+    const { container } = render(<HomePage />);
+    const hero = heroOf(container);
+    const lines = Array.from(hero?.querySelectorAll('*') ?? []).filter(
+      (element) => introClassesOf(element).length > 0,
+    );
+    expect(lines.map(introClassesOf)).toEqual([
+      [IntroClass.Line],
+      [IntroClass.Line],
+    ]);
+    expect(lines[0]?.textContent).toBe(HeroText.HoverValue);
+    expect(lines[1]?.contains(screen.getByText('13 words'))).toBe(true);
+  });
+
+  it('holds intro-play in the static HTML, with no style attribute (R-02)', () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    expect(html.match(/<section[^>]*>/)?.[0]).toContain(IntroClass.Play);
+    expect(html.match(HERO_HTML)?.[0]).not.toContain('style=');
+  });
+
+  it('the hero is a section with no id, which holds the h1', () => {
+    const { container } = render(<HomePage />);
+    const hero = heroOf(container);
+    expect(hero?.tagName).toBe('SECTION');
+    expect(hero?.id).toBe('');
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toBe(
+      hero,
+    );
+  });
+
+  it('the sections after the hero have no intro class', () => {
+    const { container } = render(<HomePage />, { wrapper: ExportImages });
+    expect(
+      sectionsOf(container)
+        .slice(HomeSection.Work)
+        .flatMap((section) =>
+          Array.from(section.querySelectorAll('*')).flatMap(introClassesOf),
         ),
-        ...motionClassesUpTo(element.parentElement, top),
-      ];
+    ).toEqual([]);
+  });
+});
+
+describe('the entries of the Work section (work R-01, R-02, R-11)', () => {
+  it('are three items of an ol after the body, in the sequence of STUDIES, each with an image, an h3, its meta line and its value', () => {
+    render(<HomePage />, { wrapper: ExportImages });
+    const work = document.getElementById(SectionId.Work);
+    const list = work?.querySelector('ol');
+    expect(list?.previousElementSibling?.textContent).toBe(WorkText.Body);
+    expect(list?.getAttribute('role')).toBe('list');
+    const items = Array.from(list?.children ?? []);
+    expect(items.map((item) => item.tagName)).toEqual(['LI', 'LI', 'LI']);
+    expect(items.map((item) => item.getAttributeNames())).toEqual([[], [], []]);
+    expect(
+      items.map((item) => [
+        item.querySelectorAll('img').length,
+        item.querySelector('h3')?.textContent,
+        item.querySelector('h3 + p')?.textContent,
+      ]),
+    ).toEqual(STUDIES.map((study) => [1, study.title, workMetaLine(study)]));
+    expect(
+      STUDIES.map((study) =>
+        within(work as HTMLElement)
+          .getByRole('link', { name: study.title })
+          .getAttribute('href'),
+      ),
+    ).toEqual(['/work/continue', '/work/marys-land-farm', '/work/ravel']);
+  });
+
+  it('holds each value at its end in the HTML, before any script (R-11)', () => {
+    const html = renderToStaticMarkup(
+      <ExportImages>
+        <HomePage />
+      </ExportImages>,
+    );
+    Object.values(WORK_ENTRY_VALUES).forEach((value) =>
+      expect(html).toContain(valueText(value)),
+    );
+    expect(html).toContain(`${CONTINUE_BRAND_COUNT}+ brands`);
+  });
+});
 
 const ROLE_ROWS: ReadonlyArray<ReadonlyArray<string>> = [
   [
@@ -384,7 +337,7 @@ describe('the sections after Work (home-sections R-13)', () => {
         .slice(HomeSection.Work)
         .map((section) => [
           section.tagName,
-          section.querySelector('h2 .sr-only')?.textContent,
+          section.querySelector('h2')?.textContent,
           classesOf(section),
         ]),
     ).toEqual(
@@ -466,50 +419,6 @@ describe('the photograph (home-sections R-14, R-16)', () => {
   });
 });
 
-describe('the parts that move (home-sections R-12)', () => {
-  it('the photograph and the list of Experience move only with their group', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
-    const sections = sectionsOf(container);
-    const photograph = sections[HomeSection.HowIWork]?.querySelector('img');
-    const roles = sections[HomeSection.Experience]?.querySelector('ol');
-    expect(
-      motionClassesUpTo(
-        photograph ?? null,
-        sections[HomeSection.HowIWork] as HTMLElement,
-      ),
-    ).toEqual([MotionClass.Group]);
-    expect(
-      motionClassesUpTo(
-        roles ?? null,
-        sections[HomeSection.Experience] as HTMLElement,
-      ),
-    ).toEqual([MotionClass.Group]);
-    expect(
-      Array.from(roles?.querySelectorAll('*') ?? []).flatMap((element) =>
-        classesOf(element).filter((name) =>
-          (Object.values(MotionClass) as ReadonlyArray<string>).includes(name),
-        ),
-      ),
-    ).toEqual([]);
-  });
-
-  it('Experience has the one line of the three sections, outside its group, and How I work and Contact have none', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
-    const sections = sectionsOf(container);
-    expect(
-      [HomeSection.HowIWork, HomeSection.Experience, HomeSection.Contact].map(
-        (section) =>
-          sections[section]?.getElementsByClassName(MotionClass.Line).length,
-      ),
-    ).toEqual([0, 1, 0]);
-    expect(
-      sections[HomeSection.Experience]
-        ?.querySelector(`.${MotionClass.Line}`)
-        ?.closest(`.${MotionClass.Group}`),
-    ).toBeNull();
-  });
-});
-
 describe('Experience (home-sections R-04, R-05, R-06)', () => {
   it('has its heading, the line with 8 roles, the note, and the link to the full résumé', () => {
     const section = renderSection(HomeSection.Experience);
@@ -529,14 +438,10 @@ describe('Experience (home-sections R-04, R-05, R-06)', () => {
     ).toBe(true);
   });
 
-  it('gives a screen reader only 8 roles, and hides the number that counts', () => {
-    const line = renderSection(HomeSection.Experience).querySelector(
-      `.${MotionClass.Line}`,
-    );
-    expect(line?.querySelector('.sr-only')?.textContent).toBe('8 roles');
-    const counted = line?.querySelector(`.${MotionClass.Count}`)?.parentElement;
-    expect(counted?.getAttribute('aria-hidden')).toBe('true');
-    expect(counted?.textContent).toBe('8 roles');
+  it('measures the roles with the one dimension line of the section, as one text: 8 roles', () => {
+    const section = renderSection(HomeSection.Experience);
+    const value = within(section).getByText('8 roles');
+    expect(value.children).toHaveLength(0);
   });
 
   it('lists the eight roles in an ol, in the sequence of ROLES, each with its title, company, location, months and line, in that reading order', () => {
@@ -629,7 +534,7 @@ describe('the address in the HTML (home-sections I-03, R-10, R-15)', () => {
     ).toEqual([]);
   });
 
-  it('the server render hides the copy button and shows 8 as the count of the roles', () => {
+  it('the server render hides the copy button and shows 8 roles', () => {
     const html = renderToStaticMarkup(
       <ExportImages>
         <HomePage />
@@ -638,7 +543,6 @@ describe('the address in the HTML (home-sections I-03, R-10, R-15)', () => {
     expect(
       html.match(/<button[^>]*class="([^"]*)"/)?.[1]?.split(' '),
     ).toContain('invisible');
-    expect(html).toContain(`data-count="${ROLE_COUNT}">${ROLE_COUNT}<`);
     expect(html).toContain(valueText({ count: ROLES.length, after: ' roles' }));
   });
 });

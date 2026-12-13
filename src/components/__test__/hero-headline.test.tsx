@@ -1,38 +1,31 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
-import { wordsByStep } from '../../__test__/helpers/words';
-import { HeroText, splitWords } from '../../copy';
-import {
-  HoverLineClass,
-  INTRO_STEP_PREFIX,
-  IntroClass,
-  introStepClass,
-} from '../../motion/settings';
+import { HeroText } from '../../copy';
+import { HoverLineClass, IntroClass } from '../../motion/settings';
 import { HeroHeadline } from '../hero-headline';
-
-const STEP_CLASS = new RegExp(`^${INTRO_STEP_PREFIX}\\d+$`);
 
 const NO_PHRASE = 'I build web products from the database schema to the end.';
 const PHRASE_FIRST = 'hover state, then the rest';
+const PHRASE_LAST = 'the rest, then hover state';
 const WORDS_APART = 'a hover and a state';
+const SPACED = '  I build   web products to the last hover state.  ';
 
-const wordsOf = (container: HTMLElement): ReadonlyArray<Element> =>
-  Array.from(container.getElementsByClassName(IntroClass.Word));
+const headlineOf = (container: HTMLElement): HTMLHeadingElement | null =>
+  container.querySelector('h1');
 
 const hoverLinesOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.getElementsByClassName(HoverLineClass.Line));
 
-const hiddenPartOf = (container: HTMLElement): Element | undefined =>
-  container.querySelector('h1')?.children[1];
-
 const allElementsOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.querySelectorAll('*'));
 
-const visibleTextOf = (container: HTMLElement): string =>
-  wordsByStep(container).join(' ');
+const textWithoutLineOf = (container: HTMLElement): string => {
+  const line = hoverLinesOf(container)[0]?.textContent ?? '';
+  return (headlineOf(container)?.textContent ?? '').replace(line, '');
+};
 
-describe('HeroHeadline (hero R-07, R-08)', () => {
+describe('HeroHeadline (hero R-07)', () => {
   it('is one h1 whose accessible name is the full headline', () => {
     render(<HeroHeadline>{HeroText.Headline}</HeroHeadline>);
     expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
@@ -40,24 +33,22 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
     ]);
   });
 
-  it('holds the headline once for a screen reader, and hides the words and the hover line from it', () => {
+  it('holds the headline once, as text with no copy for a screen reader, and hides the hover line from it', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
-    const [fullText, words] = Array.from(
-      container.querySelector('h1')?.children ?? [],
+    expect(container.getElementsByClassName('sr-only')).toHaveLength(0);
+    expect(textWithoutLineOf(container)).toBe(HeroText.Headline);
+    expect(hoverLinesOf(container)[0]?.getAttribute('aria-hidden')).toBe(
+      'true',
     );
-    expect(fullText?.textContent).toBe(HeroText.Headline);
-    expect(classesOf(fullText)).toContain('sr-only');
-    expect(words?.getAttribute('aria-hidden')).toBe('true');
-    expect(words?.contains(hoverLinesOf(container)[0] ?? null)).toBe(true);
   });
 
   it('keeps the display style and the narrow width of the headline, in the headline font stack (hero R-10)', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
-    expect(classesOf(container.querySelector('h1'))).toEqual([
+    expect(classesOf(headlineOf(container))).toEqual([
       'font-headline',
       'text-display',
       'font-stretch-condensed',
@@ -65,29 +56,10 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
     ]);
   });
 
-  it('puts each word in the word mask, with the step of its position', () => {
-    const { container } = render(
-      <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
-    );
-    expect(wordsByStep(container)).toEqual(splitWords(HeroText.Headline));
-    wordsOf(container).forEach((word) => {
-      expect(classesOf(word)).toEqual([
-        'inline-block',
-        IntroClass.Word,
-        expect.stringMatching(STEP_CLASS),
-      ]);
-      expect(classesOf(word.parentElement)).toEqual(['word-mask']);
-    });
-  });
-
-  it('keeps one space between each two words', () => {
-    const { container } = render(
-      <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
-    );
-    const hidden = hiddenPartOf(container);
-    const line = hidden?.getElementsByClassName(HoverLineClass.Line)[0];
-    expect(hidden?.textContent?.replace(line?.textContent ?? '', '')).toBe(
-      HeroText.Headline,
+  it('keeps one space between each two words, from a headline with more space', () => {
+    const { container } = render(<HeroHeadline>{SPACED}</HeroHeadline>);
+    expect(textWithoutLineOf(container)).toBe(
+      'I build web products to the last hover state.',
     );
   });
 
@@ -104,34 +76,27 @@ describe('HeroHeadline (hero R-07, R-08)', () => {
 });
 
 describe('a copy of the headline gives its words once (hero R-11)', () => {
-  it('the text for a screen reader and the hover line cannot be selected', () => {
+  it('the hover line cannot be selected', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
-    const [fullText] = Array.from(
-      container.querySelector('h1')?.children ?? [],
-    );
-    const [line] = hoverLinesOf(container);
-    expect(classesOf(fullText)).toContain('select-none');
-    expect(classesOf(line)).toContain('select-none');
+    expect(classesOf(hoverLinesOf(container)[0])).toContain('select-none');
   });
 
-  it('leaves the visible words selectable', () => {
+  it('leaves every word selectable: only the hover line is select-none', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
     expect(
-      allElementsOf(container)
-        .filter((element) => classesOf(element).includes('select-none'))
-        .flatMap((element) =>
-          Array.from(element.getElementsByClassName(IntroClass.Word)),
-        ),
-    ).toEqual([]);
+      allElementsOf(container).filter((element) =>
+        classesOf(element).includes('select-none'),
+      ),
+    ).toEqual(hoverLinesOf(container));
   });
 });
 
 describe('the hover line (hero R-05, R-06)', () => {
-  it('holds the words "hover state" in one wrapper, so the phrase does not break, and puts the full stop after it with the step of "state"', () => {
+  it('holds the words "hover state" in one wrapper, so the phrase does not break, and puts the full stop after it', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
@@ -144,19 +109,14 @@ describe('the hover line (hero R-05, R-06)', () => {
       'inline-block',
       'align-top',
     ]);
-    expect(
-      Array.from(phrase?.getElementsByClassName(IntroClass.Word) ?? []).map(
-        (word) => word.textContent,
-      ),
-    ).toEqual(['hover', 'state']);
-    expect(classesOf(phrase?.parentElement)).toEqual(['whitespace-nowrap']);
-    const stop = phrase?.nextElementSibling;
-    expect(classesOf(stop)).toEqual(['word-mask']);
-    expect(stop?.textContent).toBe('.');
-    expect(classesOf(stop?.firstElementChild)).toContain(introStepClass(12));
+    expect(phrase?.firstChild?.textContent).toBe(HeroText.HoverPhrase);
+    const nowrap = phrase?.parentElement;
+    expect(classesOf(nowrap)).toEqual(['whitespace-nowrap']);
+    expect(nowrap?.lastChild?.textContent).toBe('.');
+    expect(nowrap?.lastChild?.nodeType).toBe(Node.TEXT_NODE);
   });
 
-  it('is a dimension line in a span after the two masks, absolute, with the value of its transition', () => {
+  it('is a dimension line in a span after the phrase, absolute, with the value of its transition', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
@@ -189,26 +149,32 @@ describe('the hover line (hero R-05, R-06)', () => {
     ).toEqual([]);
   });
 
-  it('a headline with no "hover state" has no wrapper and no line, and its words and steps are whole', () => {
+  it('a headline with no "hover state" has no wrapper and no line, and is one text', () => {
     const { container } = render(<HeroHeadline>{NO_PHRASE}</HeroHeadline>);
     expect(hoverLinesOf(container)).toHaveLength(0);
     expect(
       container.getElementsByClassName(HoverLineClass.Phrase),
     ).toHaveLength(0);
-    expect(visibleTextOf(container)).toBe(NO_PHRASE);
+    expect(headlineOf(container)?.children).toHaveLength(0);
     expect(
       screen.getByRole('heading', { level: 1, name: NO_PHRASE }),
     ).toBeTruthy();
   });
 
-  it('a headline that starts with the phrase puts no space before it, and counts the steps across the wrapper', () => {
+  it('a headline that starts with the phrase puts no text before it', () => {
     const { container } = render(<HeroHeadline>{PHRASE_FIRST}</HeroHeadline>);
-    const hidden = hiddenPartOf(container);
-    expect(hidden?.firstElementChild?.firstElementChild).toBe(
-      container.getElementsByClassName(HoverLineClass.Phrase)[0],
+    expect(headlineOf(container)?.firstChild).toBe(
+      container.getElementsByClassName(HoverLineClass.Phrase)[0]?.parentElement,
     );
-    expect(visibleTextOf(container)).toBe(PHRASE_FIRST);
-    expect(wordsByStep(container)).toEqual(splitWords(PHRASE_FIRST));
+    expect(textWithoutLineOf(container)).toBe(PHRASE_FIRST);
+  });
+
+  it('a headline that ends with the phrase puts no text after it', () => {
+    const { container } = render(<HeroHeadline>{PHRASE_LAST}</HeroHeadline>);
+    expect(headlineOf(container)?.lastChild).toBe(
+      container.getElementsByClassName(HoverLineClass.Phrase)[0]?.parentElement,
+    );
+    expect(textWithoutLineOf(container)).toBe(PHRASE_LAST);
   });
 
   it('does not take "hover" alone, or "hover" followed by another word', () => {

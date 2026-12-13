@@ -8,7 +8,6 @@ import { ProfileUrl } from '../../../content/profile';
 import { ROLES } from '../../../content/roles';
 import { STUDIES } from '../../../content/studies';
 import { Glyph, urlText } from '../../../copy';
-import { ENTRANCE_ATTRIBUTE } from '../../../motion/settings';
 import { Route } from '../../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO, SITE_URL } from '../../../site';
 import ResumePage, { metadata } from '../page';
@@ -208,9 +207,8 @@ describe('the metadata (R-10, D1, launch-meta R-01, R-02, I-01)', () => {
 });
 
 describe('nothing moves (R-11)', () => {
-  it('holds no entrance, no motion class and no intro class', () => {
+  it('holds no motion class and no intro class', () => {
     const html = renderToStaticMarkup(<ResumePage />);
-    expect(html).not.toContain(ENTRANCE_ATTRIBUTE);
     expect(
       Array.from(
         new DOMParser()

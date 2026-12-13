@@ -5,9 +5,9 @@ import { CAPTURE_FRAME } from '../components/capture-frame';
 import { Container } from '../components/container';
 import { ContactBlock } from '../components/contact-block';
 import { DimensionLine } from '../components/dimension-line';
-import { Entrance } from '../components/entrance';
 import { HeroHeadline } from '../components/hero-headline';
 import { HeroIntro } from '../components/hero-intro';
+import { SECTION_BAND } from '../components/section-band';
 import { SectionHeading } from '../components/section-heading';
 import { TextLink } from '../components/text-link';
 import { WorkEntry } from '../components/work-entry';
@@ -39,12 +39,7 @@ import {
   WorkText,
   wordCountLabel,
 } from '../copy';
-import {
-  EntranceElement,
-  EntranceForm,
-  IntroClass,
-  MotionClass,
-} from '../motion/settings';
+import { IntroClass } from '../motion/settings';
 import { Route, SectionId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
 
@@ -72,38 +67,30 @@ const HomePage = () => (
               regionsAbroad(ROLES, PROFILE.country),
             )}
           </p>
-          <div
-            className={`mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 ${IntroClass.Actions}`}
-          >
+          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Button href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</Button>
             <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
           </div>
         </div>
       </Container>
     </HeroIntro>
-    <Entrance
-      form={EntranceForm.Section}
-      element={EntranceElement.Section}
-      id={SectionId.Work}
-    >
+    <section id={SectionId.Work} className={SECTION_BAND}>
       <Container>
         <SectionHeading>{WorkText.Heading}</SectionHeading>
-        <div className={`mt-6 ${MotionClass.Group}`}>
-          <p className="max-w-prose text-body text-pretty">{WorkText.Body}</p>
-        </div>
+        <p className="mt-6 max-w-prose text-body text-pretty">
+          {WorkText.Body}
+        </p>
         <ol role="list" className="mt-12 flex flex-col gap-16">
           {STUDIES.map((study) => (
             <WorkEntry key={study.slug} study={study} />
           ))}
         </ol>
       </Container>
-    </Entrance>
-    <Entrance form={EntranceForm.Section} element={EntranceElement.Section}>
+    </section>
+    <section className={SECTION_BAND}>
       <Container>
         <SectionHeading>{HowIWorkText.Heading}</SectionHeading>
-        <div
-          className={`mt-12 grid gap-8 md:grid-cols-2 md:items-start md:gap-12 ${MotionClass.Group}`}
-        >
+        <div className="mt-12 grid gap-8 md:grid-cols-2 md:items-start md:gap-12">
           <div className={CAPTURE_FRAME}>
             <Image
               src={portrait.src}
@@ -121,14 +108,14 @@ const HomePage = () => (
           </ul>
         </div>
       </Container>
-    </Entrance>
-    <Entrance form={EntranceForm.Section} element={EntranceElement.Section}>
+    </section>
+    <section className={SECTION_BAND}>
       <Container>
         <SectionHeading>{ExperienceText.Heading}</SectionHeading>
-        <div className={`mt-6 ${MotionClass.Line}`}>
+        <div className="mt-6">
           <DimensionLine value={rolesCount(ROLES)} />
         </div>
-        <div className={`mt-6 ${MotionClass.Group}`}>
+        <div className="mt-6">
           <p className="max-w-prose text-body text-pretty">
             {ExperienceText.Note}
           </p>
@@ -158,19 +145,15 @@ const HomePage = () => (
           </p>
         </div>
       </Container>
-    </Entrance>
-    <Entrance
-      form={EntranceForm.Section}
-      element={EntranceElement.Section}
-      id={SectionId.Contact}
-    >
+    </section>
+    <section id={SectionId.Contact} className={SECTION_BAND}>
       <Container>
         <SectionHeading>{ContactText.Heading}</SectionHeading>
-        <div className={`mt-6 ${MotionClass.Group}`}>
+        <div className="mt-6">
           <ContactBlock />
         </div>
       </Container>
-    </Entrance>
+    </section>
   </>
 );
 

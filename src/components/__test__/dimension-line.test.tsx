@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
-import { MotionClass } from '../../motion/settings';
 import { DimensionLine, LineElement } from '../dimension-line';
 
 const TESTS = { count: 2048, after: ' tests' };
@@ -76,36 +75,27 @@ describe('DimensionLine (R-09)', () => {
 });
 
 describe('DimensionLine with a count (work R-04, R-09)', () => {
-  it('shows the number and the words after it, in capitals by CSS', () => {
-    const { container } = render(<DimensionLine value={TESTS} />);
-    const shown = container.getElementsByClassName(MotionClass.Count)[0]
-      ?.parentElement;
-    expect(shown?.textContent).toBe('2,048 tests');
-    expect(classesOf(shown?.parentElement)).toEqual(
-      expect.arrayContaining(['font-mono', 'text-label', 'uppercase']),
-    );
-  });
-
-  it('gives a screen reader only the full value, once, from a text that is not selected', () => {
+  it('shows the number and the words after it as one text, in capitals by CSS', () => {
     render(<DimensionLine value={TESTS} id="work-ravel-value" />);
-    const full = document.getElementById('work-ravel-value');
-    expect(full?.textContent).toBe('2,048 tests');
-    expect(classesOf(full)).toEqual(['sr-only', 'select-none']);
-    expect(full?.nextElementSibling?.getAttribute('aria-hidden')).toBe('true');
+    const value = document.getElementById('work-ravel-value');
+    expect(value?.textContent).toBe('2,048 tests');
+    expect(value?.children).toHaveLength(0);
+    expect(classesOf(value)).toEqual([
+      'font-mono',
+      'text-label',
+      'uppercase',
+      'tabular-nums',
+    ]);
   });
 
-  it('holds the number in its own span, which the count moves, with its end value and the value to count to', () => {
+  it('gives a screen reader the full value once', () => {
     const { container } = render(<DimensionLine value={TESTS} />);
-    const number = container.getElementsByClassName(MotionClass.Count)[0];
-    expect(number?.textContent).toBe('2,048');
-    expect(number?.getAttribute('data-count')).toBe('2048');
-    expect(classesOf(number)).toEqual(
-      expect.arrayContaining(['inline-block', 'text-right']),
+    const line = container.firstElementChild;
+    const visibleToReaders = Array.from(line?.children ?? []).filter(
+      (child) => child.getAttribute('aria-hidden') !== 'true',
     );
-  });
-
-  it('a text value has no number to count', () => {
-    const { container } = render(<DimensionLine value="Apr to Jun 2026" />);
-    expect(container.getElementsByClassName(MotionClass.Count)).toHaveLength(0);
+    expect(visibleToReaders.map((child) => child.textContent)).toEqual([
+      '2,048 tests',
+    ]);
   });
 });

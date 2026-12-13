@@ -8,10 +8,6 @@ import { IntroClass } from '../../motion/settings';
 import { type IntroRoute, Route } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 
-vi.mock('../../motion/use-motion-foundation', () => ({
-  useMotionFoundation: () => null,
-}));
-
 const HERO_CLASSES = [
   '-mt-header',
   'flex',

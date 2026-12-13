@@ -6,7 +6,6 @@ import { PROFILE } from '../content/profile';
 import { buildMonth } from '../content/build-month';
 import { footerLine, LinkLabel, titleTemplate } from '../copy';
 import { MotionProvider } from '../motion/motion-provider';
-import { SmootherElementId } from '../motion/settings';
 import { Route } from '../routes';
 import { SITE_URL } from '../site';
 import { THEME_COLOR } from '../theme';
@@ -69,24 +68,20 @@ const RootLayout = ({ children }: RootLayoutProps) => (
         </Container>
       </header>
       <MotionProvider>
-        <div id={SmootherElementId.Wrapper}>
-          <div id={SmootherElementId.Content}>
-            <main
-              id={MAIN_ID}
-              tabIndex={-1}
-              className="pt-header focus:outline-none print:pt-0"
-            >
-              {children}
-            </main>
-            <footer className="border-t border-border print:hidden">
-              <Container>
-                <p className="py-8 text-body text-muted-foreground">
-                  {footerLine(PROFILE.name, buildMonth().year)}
-                </p>
-              </Container>
-            </footer>
-          </div>
-        </div>
+        <main
+          id={MAIN_ID}
+          tabIndex={-1}
+          className="pt-header focus:outline-none print:pt-0"
+        >
+          {children}
+        </main>
+        <footer className="border-t border-border print:hidden">
+          <Container>
+            <p className="py-8 text-body text-muted-foreground">
+              {footerLine(PROFILE.name, buildMonth().year)}
+            </p>
+          </Container>
+        </footer>
       </MotionProvider>
     </body>
   </html>

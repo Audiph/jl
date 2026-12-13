@@ -8,18 +8,10 @@ import {
   styleAttributesOf,
 } from '../../__test__/helpers/images';
 import { STUDIES, StudySlug } from '../../content/studies';
-import {
-  countWords,
-  Glyph,
-  valueText,
-  WORK_ENTRY_VALUES,
-  workMetaLine,
-} from '../../copy';
-import { MotionClass } from '../../motion/settings';
+import { Glyph, valueText, WORK_ENTRY_VALUES, workMetaLine } from '../../copy';
 import { EntryPart, entryId, WorkEntry } from '../work-entry';
 
 const CAPTURE_SIDE = '960';
-const TRANSFORM_TRANSITION = 'transition-transform';
 
 const ravel = STUDIES.find((study) => study.slug === StudySlug.Ravel);
 if (ravel === undefined) throw new Error('no ravel study');
@@ -30,11 +22,6 @@ const renderEntry = () =>
       <WorkEntry study={ravel} />
     </ol>,
     { wrapper: ExportImages },
-  );
-
-const motionClassesOf = (element: Element): ReadonlyArray<string> =>
-  classesOf(element).filter((name) =>
-    (Object.values(MotionClass) as ReadonlyArray<string>).includes(name),
   );
 
 describe('a work entry (work R-01, R-02)', () => {
@@ -107,7 +94,6 @@ describe('the capture of an entry (work R-05)', () => {
         'after:outline-1',
         'after:-outline-offset-1',
         'after:outline-image-edge',
-        MotionClass.Frame,
       ]),
     );
     expect(
@@ -157,30 +143,14 @@ describe('the hover of an entry (work R-06)', () => {
   });
 });
 
-describe('no element has a CSS transition of transform and a part that GSAP moves (work I-04)', () => {
-  it('holds for each element of the entry', () => {
+describe('a work entry is a plain list item', () => {
+  it('is an li with no class and no attribute, around its one link', () => {
     const { container } = renderEntry();
-    const both = Array.from(container.querySelectorAll('*')).filter(
-      (element) =>
-        classesOf(element).some((name) =>
-          name.endsWith(TRANSFORM_TRANSITION),
-        ) && motionClassesOf(element).length > 0,
-    );
-    expect(both).toEqual([]);
+    const item = container.querySelector('li');
+    expect(item?.getAttributeNames()).toEqual([]);
     expect(
-      Array.from(container.querySelectorAll('*')).filter((element) =>
-        classesOf(element).some((name) => name.endsWith(TRANSFORM_TRANSITION)),
-      ),
-    ).toHaveLength(2);
-  });
-
-  it('GSAP gets the frame, the title words, the meta line, the line and the number, each once', () => {
-    const { container } = renderEntry();
-    expect(
-      Object.values(MotionClass).map(
-        (part) => container.getElementsByClassName(part).length,
-      ),
-    ).toEqual([countWords(ravel.title), 0, 1, 1, 1, 1]);
+      Array.from(item?.children ?? []).map((child) => child.tagName),
+    ).toEqual(['A']);
   });
 });
 
