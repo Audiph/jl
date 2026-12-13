@@ -9,8 +9,7 @@ export const OUT_FOLDER = 'out';
 export const HOME_PAGE = 'index.html';
 export const STATIC_FOLDER = join('_next', 'static');
 export const FIRST_LOAD_LIMIT_BYTES = 200_000;
-export const AFTER_HYDRATION_LIMIT_BYTES = 60_000;
-export const GSAP_MARKER = 'GSAP target ';
+export const AFTER_HYDRATION_LIMIT_BYTES = 10_000;
 
 const SCRIPT_TAG = /<script\b[^>]*>/gi;
 const SOURCE_ATTRIBUTE = /\ssrc=["']([^"']+)["']/i;
@@ -98,19 +97,6 @@ const missingProblems = (
       message: `${path} is named by an HTML file and is not in the export`,
     }));
 
-const gsapProblems = (
-  paths: ReadonlyArray<string>,
-): ReadonlyArray<BudgetProblem> =>
-  paths
-    .filter(
-      (path) =>
-        existsSync(path) && readFileSync(path, 'utf8').includes(GSAP_MARKER),
-    )
-    .map((path) => ({
-      budget: Budget.FirstLoad,
-      message: `${path} is named by ${HOME_PAGE} and holds GSAP`,
-    }));
-
 const measured = (paths: ReadonlyArray<string>): ReadonlyArray<MeasuredFile> =>
   paths
     .filter((path) => existsSync(path))
@@ -119,9 +105,6 @@ const measured = (paths: ReadonlyArray<string>): ReadonlyArray<MeasuredFile> =>
 export const checkBudget = (outFolder: string): BudgetReport => {
   const homeScripts = scriptsNamedBy(
     readFileSync(join(outFolder, HOME_PAGE), 'utf8'),
-  );
-  const homeFiles = unique(
-    homeScripts.map((script) => fileOfSource(outFolder, script.src)),
   );
   const firstLoad = measured(
     unique(
@@ -147,7 +130,6 @@ export const checkBudget = (outFolder: string): BudgetReport => {
     afterHydration,
     problems: [
       ...missingProblems(Array.from(namedFiles)),
-      ...gsapProblems(homeFiles),
       ...overLimit(
         Budget.FirstLoad,
         firstLoad,

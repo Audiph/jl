@@ -89,7 +89,7 @@ jobs:
             echo "::error title=R-02::out/index.html preloads $count font files, not 2"
             exit 1
           fi
-      - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02 of motion-foundation)
+      - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02)
         run: node scripts/check-script-budget.ts
       - name: The PDF of the résumé was made from the text of the built page, and is the PDF its stamp records (I-01 and R-12 of resume)
         run: node scripts/check-resume-pdf.ts
