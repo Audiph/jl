@@ -1,10 +1,11 @@
 import { act, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { StudySlug } from '../../content/studies';
 import { type IntroRoute, Route, studyRoute } from '../../routes';
-import { InViewLine } from '../in-view-line';
+import { InViewLine, shouldHide } from '../in-view-line';
 import { IntroContext } from '../intro-context';
 import { MotionProvider } from '../motion-provider';
 import {
@@ -34,13 +35,17 @@ const SCROLLED = 1_000;
 const LINE_TEXT = '8 roles';
 const SCROLL_HEIGHT = 'scrollHeight';
 
-const created = vi.fn<(observer: FakeObserver) => void>();
+interface ObserverMade {
+  (observer: FakeObserver): void;
+}
+
+const created = vi.fn<ObserverMade>();
 
 class FakeObserver {
   readonly callback: IntersectionObserverCallback;
   readonly options: IntersectionObserverInit | undefined;
-  readonly observe = vi.fn<(target: Element) => void>();
-  readonly disconnect = vi.fn<() => void>();
+  readonly observe = vi.fn();
+  readonly disconnect = vi.fn();
 
   constructor(
     callback: IntersectionObserverCallback,
@@ -92,12 +97,9 @@ const atTop = (top: number): Geometry => ({
 });
 
 const motionOf = (reduced: boolean) =>
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn<(query: string) => MediaAnswer>((query) => ({
-      matches: reduced && query === REDUCED_MOTION_QUERY,
-    })),
-  );
+  vi.stubGlobal('matchMedia', (query: string): MediaAnswer => ({
+    matches: reduced && query === REDUCED_MOTION_QUERY,
+  }));
 
 const renderLine = (route: IntroRoute = Route.Home) =>
   render(
@@ -161,10 +163,28 @@ describe('InViewLine (look-home R-07, I-02)', () => {
     expect(observersMade()).toHaveLength(1);
   });
 
-  it('stops observing when it unmounts', () => {
-    const { unmount } = renderLine();
+  it('stops observing when it unmounts, and leaves no hidden line behind its cleanup', () => {
+    const { container, unmount } = renderLine();
+    const line = lineOf(container);
     unmount();
     expect(onlyObserver().disconnect).toHaveBeenCalledTimes(1);
+    expect(classesOf(line)).toEqual([]);
+  });
+
+  it('in strict mode, which runs the effect twice, ends with one hidden line and one live observer', () => {
+    const { container } = render(
+      <StrictMode>
+        <MotionProvider>
+          <InViewLine route={Route.Home}>{LINE_TEXT}</InViewLine>
+        </MotionProvider>
+      </StrictMode>,
+    );
+    expect(classesOf(lineOf(container))).toEqual([LineClass.Pending]);
+    expect(
+      observersMade().filter(
+        (observer) => observer.disconnect.mock.calls.length === 0,
+      ),
+    ).toHaveLength(1);
   });
 
   it.each([
@@ -184,10 +204,11 @@ describe('InViewLine (look-home R-07, I-02)', () => {
     expect(classesOf(lineOf(container))).toEqual([LineClass.Pending]);
   });
 
-  it('reads the top in the document from the scroll position', () => {
-    placeLine({ ...atTop(BELOW_SCREEN), scrollY: SCROLLED });
+  it('reads the top in the document from the scroll position: scrolled down, a line at the same place on the screen is in the last 10% of the page', () => {
+    placeLine({ ...atTop(BELOW_SCREEN), scrollY: PAGE_HEIGHT - BELOW_SCREEN });
     const { container } = renderLine();
-    expect(classesOf(lineOf(container))).toEqual([LineClass.Pending]);
+    expect(classesOf(lineOf(container))).toEqual([]);
+    expect(observersMade()).toEqual([]);
   });
 
   it('leaves the line complete with less motion', () => {
@@ -288,5 +309,37 @@ describe('the HTML of the server holds no class of a line (look-home I-01)', () 
       </MotionProvider>,
     );
     expect(html).toBe(`<div>${LINE_TEXT}</div>`);
+  });
+});
+
+describe('shouldHide, the decision of InViewLine from the top of a line and the viewport (look-home R-07, I-05)', () => {
+  const viewport = {
+    innerHeight: SCREEN_HEIGHT,
+    scrollY: 0,
+    scrollHeight: PAGE_HEIGHT,
+  };
+  const lastTop = PAGE_HEIGHT - SCREEN_HEIGHT * LINE_VIEW_INSET;
+
+  it.each([
+    ['fully below the screen', BELOW_SCREEN, true],
+    ['at the bottom edge of the screen', SCREEN_HEIGHT, true],
+    ['a pixel in view', SCREEN_HEIGHT - 1, false],
+    ['above the screen', ABOVE_SCREEN, false],
+    ['at the last top that can reach 90% of the screen', lastTop, true],
+    ['a pixel lower than that', lastTop + 1, false],
+  ])('a line %s: %s', (_name, top, hidden) => {
+    expect(shouldHide(top, viewport)).toBe(hidden);
+  });
+
+  it('adds the scroll position to the top on the screen', () => {
+    expect(shouldHide(BELOW_SCREEN, { ...viewport, scrollY: SCROLLED })).toBe(
+      true,
+    );
+    expect(
+      shouldHide(BELOW_SCREEN, {
+        ...viewport,
+        scrollY: PAGE_HEIGHT - BELOW_SCREEN,
+      }),
+    ).toBe(false);
   });
 });

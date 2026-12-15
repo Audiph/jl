@@ -14,6 +14,8 @@ const SHA_LENGTH = 40;
 
 export const NOT_FOUND = -1;
 
+export const GENERATED_BUTTON = join('src', 'components', 'ui', 'button.tsx');
+
 export const shaOf = (character: string): string =>
   character.repeat(SHA_LENGTH);
 
