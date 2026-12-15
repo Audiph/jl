@@ -13,6 +13,7 @@ import { classesOf } from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
 import { COPIED_MS, CopyAddress } from '../copy-address';
+import { COPY_BUTTON } from '../contact-block';
 import { buttonVariants } from '../ui/button';
 
 const ONE_SECOND_MS = 1_000;
@@ -49,6 +50,7 @@ const renderButton = () =>
       copyLabel={ContactText.CopyAddress}
       copiedLabel={ContactText.Copied}
       refusedLine={ContactText.CopyRefused}
+      buttonClass={COPY_BUTTON}
     />,
   );
 
@@ -240,6 +242,7 @@ describe('CopyAddress before hydration (home-sections R-10)', () => {
         copyLabel={ContactText.CopyAddress}
         copiedLabel={ContactText.Copied}
         refusedLine={ContactText.CopyRefused}
+        buttonClass={COPY_BUTTON}
       />,
     );
     const buttonClasses = (
@@ -280,7 +283,28 @@ describe('a long press on the copy button', () => {
 });
 
 describe('the look and the press of the copy button (look-home R-05, D1)', () => {
-  it('is the generated Button of the outline variant in the default size, a button of type button with the slot of the rules with no layer', () => {
+  it('COPY_BUTTON is the outline variant with border-input in place of the generated edges', () => {
+    expect(COPY_BUTTON.split(' ')).toEqual(
+      buttonVariants({ variant: 'outline', size: 'default' })
+        .split(' ')
+        .filter((name) => !REPLACED_EDGES.includes(name))
+        .concat('border-input'),
+    );
+  });
+
+  it('writes the class it is given before its hydration class', () => {
+    render(
+      <CopyAddress
+        copyLabel={ContactText.CopyAddress}
+        copiedLabel={ContactText.Copied}
+        refusedLine={ContactText.CopyRefused}
+        buttonClass="a-class"
+      />,
+    );
+    expect(classesOf(buttonOf())).toEqual(['a-class', 'visible']);
+  });
+
+  it('has the classes of the generated outline variant in the default size, and is a native button of type button with the slot of the rules with no layer, with the class that ContactBlock computes on the server (look-home D1)', () => {
     renderButton();
     expect(buttonOf().getAttribute('type')).toBe('button');
     expect(buttonOf().getAttribute('data-slot')).toBe('button');

@@ -1269,7 +1269,7 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
 
 const TRANSITION_SELECTOR = `${SLOT_SELECTOR} {\n  transition-property`;
 const OUTLINE_PUSH_SELECTOR = `${SLOT_SELECTOR}.bg-input\\/30:active`;
-const BUTTON_TRANSITION = 'color, background-color, border-color, translate';
+const BUTTON_TRANSITION = 'color, background-color, translate';
 
 const transitionOfButtons = (text: string): string | undefined =>
   new RegExp(
@@ -1277,7 +1277,7 @@ const transitionOfButtons = (text: string): string | undefined =>
   ).exec(text)?.[1];
 
 describe('a button shows its focus outline at once, and the outline variant has its push with less motion (look-home R-05, R-10, D4)', () => {
-  it('one rule with no layer limits the transition of a button to its colours and its push, so the outline does not grow from 3px', () => {
+  it('one rule with no layer limits the transition of a button to its text, its fill and its push, so the outline does not grow from 3px and the border of focus-visible does not fade', () => {
     expect(transitionOfButtons(css)).toBe(BUTTON_TRANSITION);
   });
 
@@ -1301,12 +1301,17 @@ describe('a button shows its focus outline at once, and the outline variant has 
   it.each([
     [
       'the outline in the transition',
+      'transition-property: color, background-color, translate;',
+      'transition-property: color, background-color, translate, outline;',
+    ],
+    [
+      'the border in the transition',
+      'transition-property: color, background-color, translate;',
       'transition-property: color, background-color, border-color, translate;',
-      'transition-property: color, background-color, border-color, translate, outline;',
     ],
     [
       'all the properties',
-      'transition-property: color, background-color, border-color, translate;',
+      'transition-property: color, background-color, translate;',
       'transition-property: all;',
     ],
   ])('a copy with %s fails the check', (_name, from, to) => {

@@ -1,9 +1,16 @@
+import { cn } from 'cn';
 import { ProfileUrl } from '../content/profile';
 import { ContactText, LinkLabel } from '../copy';
 import { Route } from '../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../site';
 import { CopyAddress } from './copy-address';
 import { TextLink } from './text-link';
+import { buttonVariants } from './ui/button';
+
+export const COPY_BUTTON = cn(
+  buttonVariants({ variant: 'outline', size: 'default' }),
+  'border-input',
+);
 
 export const ContactBlock = () => (
   <>
@@ -18,6 +25,7 @@ export const ContactBlock = () => (
         copyLabel={ContactText.CopyAddress}
         copiedLabel={ContactText.Copied}
         refusedLine={ContactText.CopyRefused}
+        buttonClass={COPY_BUTTON}
       />
     </div>
     <ul role="list" className="mt-6 flex flex-wrap gap-6">

@@ -279,7 +279,7 @@
 }
 
 [data-slot='button'] {
-  transition-property: color, background-color, border-color, translate;
+  transition-property: color, background-color, translate;
 }
 
 @media (prefers-reduced-motion: reduce) {

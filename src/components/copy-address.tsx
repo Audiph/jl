@@ -12,7 +12,6 @@ import {
   settled,
   started,
 } from './copy-steps';
-import { Button } from './ui/button';
 
 export const COPIED_MS = 2_000;
 
@@ -20,6 +19,7 @@ interface CopyAddressProps {
   readonly copyLabel: ContactText;
   readonly copiedLabel: ContactText;
   readonly refusedLine: ContactText;
+  readonly buttonClass: string;
 }
 
 const subscribeToNothing = (): (() => void) => () => undefined;
@@ -35,6 +35,7 @@ export const CopyAddress = ({
   copyLabel,
   copiedLabel,
   refusedLine,
+  buttonClass,
 }: CopyAddressProps) => {
   const hydrated = useHydrated();
   const [view, setView] = useState<CopyView>(FIRST_VIEW);
@@ -55,11 +56,11 @@ export const CopyAddress = ({
 
   return (
     <div className="flex grow basis-0 flex-col items-start gap-2">
-      <Button
-        variant="outline"
-        size="default"
+      <button
+        type="button"
+        data-slot="button"
         onClick={copy}
-        className={`border-input ${hydrated ? 'visible' : 'invisible'}`}
+        className={`${buttonClass} ${hydrated ? 'visible' : 'invisible'}`}
       >
         <span className="grid">
           <span
@@ -73,7 +74,7 @@ export const CopyAddress = ({
             {copiedLabel}
           </span>
         </span>
-      </Button>
+      </button>
       <p role="status" className="type-body text-muted-foreground">
         {view.status === CopyStatus.Copied ? (
           <span key={view.attempt} className="sr-only">
