@@ -7,9 +7,11 @@ import { TextLink } from './text-link';
 
 export const ContactBlock = () => (
   <>
-    <p className="max-w-prose text-body text-pretty">{ContactText.Body}</p>
-    <div className="mt-10 flex flex-wrap items-baseline gap-x-6 gap-y-4">
-      <p className="text-heading wrap-anywhere">
+    <p className="max-w-lead type-lead text-pretty text-muted-foreground">
+      {ContactText.Body}
+    </p>
+    <div className="mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-3">
+      <p className="type-heading wrap-anywhere">
         <TextLink href={CONTACT_MAILTO}>{CONTACT_ADDRESS}</TextLink>
       </p>
       <CopyAddress
@@ -18,7 +20,7 @@ export const ContactBlock = () => (
         refusedLine={ContactText.CopyRefused}
       />
     </div>
-    <ul role="list" className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
+    <ul role="list" className="mt-6 flex flex-wrap gap-6">
       <li>
         <TextLink href={ProfileUrl.GitHub}>{LinkLabel.GitHub}</TextLink>
       </li>

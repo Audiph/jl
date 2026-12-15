@@ -39,6 +39,7 @@ import {
   WorkText,
   wordCountLabel,
 } from '../copy';
+import { InViewLine } from '../motion/in-view-line';
 import { IntroClass } from '../motion/settings';
 import { Route, SectionId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
@@ -75,10 +76,10 @@ const HomePage = () => (
     <section id={SectionId.Work} className={SECTION_BAND}>
       <Container>
         <SectionHeading>{WorkText.Heading}</SectionHeading>
-        <p className="mt-6 max-w-prose text-body text-pretty">
+        <p className="mt-4 max-w-lead type-lead text-pretty text-muted-foreground">
           {WorkText.Body}
         </p>
-        <ol role="list" className="mt-12 flex flex-col gap-16">
+        <ol role="list" className="mt-16 flex flex-col gap-24">
           {STUDIES.map((study) => (
             <WorkEntry key={study.slug} study={study} />
           ))}
@@ -88,7 +89,7 @@ const HomePage = () => (
     <section className={SECTION_BAND}>
       <Container>
         <SectionHeading>{HowIWorkText.Heading}</SectionHeading>
-        <div className="mt-12 grid gap-8 md:grid-cols-2 md:items-start md:gap-12">
+        <div className="mt-16 grid gap-6 md:grid-cols-2 md:items-center md:gap-12">
           <div className={CAPTURE_FRAME}>
             <Image
               src={portrait.src}
@@ -98,7 +99,7 @@ const HomePage = () => (
               className="size-full"
             />
           </div>
-          <ul role="list" className="flex max-w-prose flex-col gap-6 text-body">
+          <ul role="list" className="flex max-w-body flex-col gap-6 type-body">
             <li>{HowIWorkText.Spec}</li>
             <li>{testingLine(RAVEL_MEASURES)}</li>
             <li>{HowIWorkText.Hours}</li>
@@ -110,44 +111,44 @@ const HomePage = () => (
     <section className={SECTION_BAND}>
       <Container>
         <SectionHeading>{ExperienceText.Heading}</SectionHeading>
-        <div className="mt-6">
-          <DimensionLine value={rolesCount(ROLES)} />
+        <div className="mt-8">
+          <InViewLine route={Route.Home}>
+            <DimensionLine value={rolesCount(ROLES)} />
+          </InViewLine>
         </div>
-        <div className="mt-6">
-          <p className="max-w-prose text-body text-pretty">
-            {ExperienceText.Note}
-          </p>
-          <ol role="list" className="mt-12 flex flex-col gap-10">
-            {ROLES.map((role) => (
-              <li
-                key={roleKey(role)}
-                className="grid gap-y-1 md:grid-cols-2 md:items-baseline md:gap-x-12"
-              >
-                <h3 className="text-heading text-balance md:col-start-2">
-                  {role.title}
-                </h3>
-                <p className="text-body text-muted-foreground md:col-start-2">
-                  {roleWhere(role, PROFILE.country)}
-                </p>
-                <p className="font-mono text-label text-muted-foreground uppercase tabular-nums md:col-start-1 md:row-start-1">
-                  {roleMonths(role)}
-                </p>
-                <p className="mt-1 max-w-prose text-body text-pretty md:col-start-2">
-                  {role.line}
-                </p>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-12">
-            <TextLink href={Route.Resume}>{ExperienceText.FullResume}</TextLink>
-          </p>
-        </div>
+        <p className="mt-8 max-w-lead type-lead text-pretty text-muted-foreground">
+          {ExperienceText.Note}
+        </p>
+        <ol role="list" className="mt-16 flex flex-col gap-10">
+          {ROLES.map((role) => (
+            <li
+              key={roleKey(role)}
+              className="grid gap-y-1 md:grid-cols-2 md:items-baseline md:gap-x-12"
+            >
+              <h3 className="type-heading text-balance md:col-start-2">
+                {role.title}
+              </h3>
+              <p className="type-body text-muted-foreground md:col-start-2">
+                {roleWhere(role, PROFILE.country)}
+              </p>
+              <p className="type-label text-muted-foreground md:col-start-1 md:row-start-1">
+                {roleMonths(role)}
+              </p>
+              <p className="mt-1 max-w-body type-body text-pretty md:col-start-2">
+                {role.line}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-12">
+          <TextLink href={Route.Resume}>{ExperienceText.FullResume}</TextLink>
+        </p>
       </Container>
     </section>
     <section id={SectionId.Contact} className={SECTION_BAND}>
       <Container>
         <SectionHeading>{ContactText.Heading}</SectionHeading>
-        <div className="mt-6">
+        <div className="mt-4">
           <ContactBlock />
         </div>
       </Container>
