@@ -45,7 +45,7 @@ export const viewport: Viewport = {
 
 const RootLayout = ({ children }: RootLayoutProps) => (
   <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
-    <body className="text-body">
+    <body className="type-body">
       <header className="fixed inset-x-0 top-0 z-header flex h-header items-center bg-background/80 backdrop-blur-header print:hidden solid-header:border-b solid-header:border-border solid-header:bg-background solid-header:backdrop-blur-none">
         <a
           href={`#${MAIN_ID}`}

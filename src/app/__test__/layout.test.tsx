@@ -78,6 +78,15 @@ describe('the root layout', () => {
     expect(body.getByRole('main').textContent).toBe(PAGE_TEXT);
   });
 
+  it('sets a text with no type class of its own in type-body, 16px on 24px (look-home R-02)', () => {
+    const html = renderToStaticMarkup(
+      <RootLayout>
+        <p>{PAGE_TEXT}</p>
+      </RootLayout>,
+    );
+    expect(/<body class="([^"]*)"/.exec(html)?.[1]).toBe('type-body');
+  });
+
   it('puts the header, main and the footer straight in body, with no wrapper of a smooth scroll', () => {
     const body = renderedDocument().body;
     expect(Array.from(body.children).map((child) => child.tagName)).toEqual([

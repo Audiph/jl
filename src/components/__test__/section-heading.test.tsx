@@ -33,10 +33,10 @@ describe('SectionHeading', () => {
 });
 
 describe('SectionHeading as the title of a work entry (work R-01, R-02)', () => {
-  it('is an h2 in the title step by default, as each section heading of today, with no id', () => {
+  it('is an h2 in type-title by default, with no id (look-home R-02)', () => {
     const { container } = render(<SectionHeading>Work</SectionHeading>);
     expect(classesOf(container.querySelector('h2'))).toEqual([
-      'text-title',
+      'type-title',
       'text-balance',
     ]);
     expect(
@@ -46,7 +46,7 @@ describe('SectionHeading as the title of a work entry (work R-01, R-02)', () => 
     ).toEqual([]);
   });
 
-  it('is an h3 in the heading step at the entry level, with the same words', () => {
+  it('is an h3 in type-heading at the entry level, with the same words (look-home R-02)', () => {
     const { container } = render(
       <SectionHeading level={HeadingLevel.Entry}>
         {LONG_HEADING}
@@ -56,7 +56,7 @@ describe('SectionHeading as the title of a work entry (work R-01, R-02)', () => 
       level: 3,
       name: LONG_HEADING,
     });
-    expect(classesOf(heading)).toEqual(['text-heading', 'text-balance']);
+    expect(classesOf(heading)).toEqual(['type-heading', 'text-balance']);
     expect(container.querySelector('h2')).toBeNull();
   });
 
@@ -73,7 +73,7 @@ describe('SectionHeading as the title of a work entry (work R-01, R-02)', () => 
 });
 
 describe('SectionHeading as the title of a study (studies R-03)', () => {
-  it('is the one h1 in the title step, named by the full text, with no element inside', () => {
+  it('is the one h1 in type-title, named by the full text, with no element inside (look-home R-14)', () => {
     render(
       <SectionHeading level={HeadingLevel.Page}>{LONG_HEADING}</SectionHeading>,
     );
@@ -81,7 +81,7 @@ describe('SectionHeading as the title of a study (studies R-03)', () => {
       level: 1,
       name: LONG_HEADING,
     });
-    expect(classesOf(heading)).toEqual(['text-title', 'text-balance']);
+    expect(classesOf(heading)).toEqual(['type-title', 'text-balance']);
     expect(heading.children).toHaveLength(0);
   });
 });

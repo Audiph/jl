@@ -8,6 +8,7 @@ import {
   introClassesOf,
   isIntroClass,
 } from '../../../../__test__/helpers/classes';
+import { SECTION_PADDING } from '../../../../__test__/helpers/look';
 import { socialKeysOf } from '../../../../__test__/helpers/metadata';
 import { ExportImages } from '../../../../__test__/helpers/images';
 import { studyOf } from '../../../../__test__/helpers/studies';
@@ -254,19 +255,16 @@ describe('the Site links (R-04)', () => {
 });
 
 describe('the sections after the title block (R-05, R-06)', () => {
-  it('the parts, Next study and the contact block each have the hairline at the top and 32px or 48px above and below their content', async () => {
+  it('the parts, Next study and the contact block each have the padding of a section of / and no hairline (look-home R-14)', async () => {
     const container = await renderStudy(StudySlug.Ravel);
     expect(
       [PageSection.Parts, PageSection.Next, PageSection.Contact].map(
         (section) => classesOf(sectionOf(container, section)),
       ),
     ).toEqual(
-      [PageSection.Parts, PageSection.Next, PageSection.Contact].map(() => [
-        'border-t',
-        'border-border',
-        'py-8',
-        'md:py-12',
-      ]),
+      [PageSection.Parts, PageSection.Next, PageSection.Contact].map(
+        () => SECTION_PADDING,
+      ),
     );
   });
 });
