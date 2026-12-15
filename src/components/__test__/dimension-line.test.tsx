@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
+import { LineClass } from '../../motion/settings';
 import { DimensionLine, LineElement } from '../dimension-line';
 
 const TESTS = { count: 2048, after: ' tests' };
@@ -28,17 +29,15 @@ describe('DimensionLine (R-09)', () => {
     );
     expect(marks).toEqual([
       'h-3 w-px bg-primary',
-      'h-px flex-1 bg-primary',
-      'h-px flex-1 bg-primary',
+      `h-px flex-1 origin-left bg-primary ${LineClass.Rule}`,
+      `h-px flex-1 origin-right bg-primary ${LineClass.Rule}`,
       'h-3 w-px bg-primary',
     ]);
   });
 
-  it('sets its value in the label step, in the mono face', () => {
+  it('sets its value in type-label, the role of a value: 12px on 16px in the mono face, in capitals (look-home R-02)', () => {
     render(<DimensionLine value="13 words" />);
-    expect(classesOf(screen.getByText('13 words'))).toEqual(
-      expect.arrayContaining(['font-mono', 'text-label', 'uppercase']),
-    );
+    expect(classesOf(screen.getByText('13 words'))).toEqual(['type-label']);
   });
 
   it('is a paragraph by default, as each line of today', () => {
@@ -80,12 +79,7 @@ describe('DimensionLine with a count (work R-04, R-09)', () => {
     const value = document.getElementById('work-ravel-value');
     expect(value?.textContent).toBe('2,048 tests');
     expect(value?.children).toHaveLength(0);
-    expect(classesOf(value)).toEqual([
-      'font-mono',
-      'text-label',
-      'uppercase',
-      'tabular-nums',
-    ]);
+    expect(classesOf(value)).toEqual(['type-label']);
   });
 
   it('gives a screen reader the full value once', () => {
@@ -97,5 +91,36 @@ describe('DimensionLine with a count (work R-04, R-09)', () => {
     expect(visibleToReaders.map((child) => child.textContent)).toEqual([
       '2,048 tests',
     ]);
+  });
+});
+
+const ruleOrigins = (line: Element | null): ReadonlyArray<string> =>
+  Array.from(line?.querySelectorAll('*') ?? [])
+    .filter((part) => classesOf(part).includes(LineClass.Rule))
+    .map(
+      (part) =>
+        classesOf(part).find((name) => name.startsWith('origin-')) ?? '',
+    );
+
+describe('the two rules extend from their ticks toward the value (look-home R-08, D2)', () => {
+  it('marks the two rules, the first from its left end and the second from its right end', () => {
+    const { container } = render(<DimensionLine value="13 words" />);
+    expect(ruleOrigins(container.firstElementChild)).toEqual([
+      'origin-left',
+      'origin-right',
+    ]);
+  });
+
+  it('marks no tick and not the value, so they stay at rest', () => {
+    render(<DimensionLine value="13 words" />);
+    const marked = Array.from(document.querySelectorAll('*')).filter(
+      (part) =>
+        classesOf(part).includes(LineClass.Rule) &&
+        !classesOf(part).includes('flex-1'),
+    );
+    expect(marked).toEqual([]);
+    expect(classesOf(screen.getByText('13 words'))).not.toContain(
+      LineClass.Rule,
+    );
   });
 });
