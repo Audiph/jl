@@ -5,9 +5,9 @@ export enum HeadingLevel {
 }
 
 const SIZE_OF_LEVEL: Readonly<Record<HeadingLevel, string>> = {
-  [HeadingLevel.Page]: 'text-title',
-  [HeadingLevel.Section]: 'text-title',
-  [HeadingLevel.Entry]: 'text-heading',
+  [HeadingLevel.Page]: 'type-title',
+  [HeadingLevel.Section]: 'type-title',
+  [HeadingLevel.Entry]: 'type-heading',
 };
 
 interface SectionHeadingProps {
