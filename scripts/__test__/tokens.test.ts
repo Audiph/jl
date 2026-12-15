@@ -5,7 +5,15 @@ import { HeroText } from '../../src/copy.ts';
 import { THEME_COLOR } from '../../src/theme.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
 import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
-import { contrastRatio, parseOklch, toHex } from './helpers/oklch.ts';
+import {
+  BLACK,
+  contrastRatio,
+  over,
+  parseOklch,
+  srgbContrastRatio,
+  toHex,
+  toSrgb,
+} from './helpers/oklch.ts';
 
 enum Role {
   Background = 'background',
@@ -1173,5 +1181,56 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
       unlayeredRuleOf(css, `${SLOT_SELECTOR}::before`),
       reducedRuleOf(css, `${SLOT_SELECTOR}:active`),
     ]);
+  });
+});
+
+const HEADER_FILL_ALPHA = 0.8;
+const HOVER_FILL_ALPHA = 0.8;
+const HEADER_TEXT: ReadonlyArray<Role> = [Role.Foreground, Role.Primary];
+
+const onHeaderOverBlack = (text: string, role: Role): number =>
+  srgbContrastRatio(
+    toSrgb(colourOf(text, role)),
+    over(toSrgb(colourOf(text, Role.Background)), HEADER_FILL_ALPHA, BLACK),
+  );
+
+const labelOnHoverFill = (text: string): number =>
+  srgbContrastRatio(
+    toSrgb(colourOf(text, Role.PrimaryForeground)),
+    over(
+      toSrgb(colourOf(text, Role.Primary)),
+      HOVER_FILL_ALPHA,
+      toSrgb(colourOf(text, Role.Background)),
+    ),
+  );
+
+describe('the text on the header and on the hover fill keeps its contrast (look-foundation I-03)', () => {
+  it.each(HEADER_TEXT)(
+    '%s has 4.5:1 or more over a black picture through the fill of the header, with no blur',
+    (role) => {
+      expect(onHeaderOverBlack(css, role)).toBeGreaterThanOrEqual(
+        TEXT_CONTRAST,
+      );
+    },
+  );
+
+  it('the label of Write to me has 4.5:1 or more on --primary at 80% on the paper', () => {
+    expect(labelOnHoverFill(css)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+  });
+
+  it('gives the values of the Surfaces table: 10.58, 5.05, and 4.90 on the hover fill', () => {
+    expect(onHeaderOverBlack(css, Role.Foreground)).toBeCloseTo(10.58, 2);
+    expect(onHeaderOverBlack(css, Role.Primary)).toBeCloseTo(5.05, 2);
+    expect(labelOnHoverFill(css)).toBeCloseTo(4.9, 2);
+  });
+
+  it('--input on the header fails, and a lighter primary fails on the hover fill', () => {
+    expect(onHeaderOverBlack(css, Role.Input)).toBeLessThan(TEXT_CONTRAST);
+    const changed = css.replace(
+      '--color-primary: oklch(0.42 0.101 250);',
+      '--color-primary: oklch(0.5 0.12 250);',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(labelOnHoverFill(changed)).toBeLessThan(TEXT_CONTRAST);
   });
 });

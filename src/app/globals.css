@@ -4,6 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant solid-header {
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: 'archivo condensed fallback';
   src: local(Arial);

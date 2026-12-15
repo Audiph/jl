@@ -46,7 +46,7 @@ export const viewport: Viewport = {
 const RootLayout = ({ children }: RootLayoutProps) => (
   <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
     <body className="text-body">
-      <header className="fixed inset-x-0 top-0 z-header flex h-header items-center border-b border-border bg-background print:hidden">
+      <header className="fixed inset-x-0 top-0 z-header flex h-header items-center bg-background/80 backdrop-blur-header print:hidden solid-header:border-b solid-header:border-border solid-header:bg-background">
         <a
           href={`#${MAIN_ID}`}
           className="absolute top-1.5 left-6 inline-flex min-h-11 -translate-y-20 items-center bg-background px-3 text-body focus:translate-y-0 md:left-12 print:hidden"
@@ -55,7 +55,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
         </a>
         <Container>
           <nav>
-            <ul className="-mx-2 flex items-center">
+            <ul className="-mx-3 flex items-center">
               {NAV_ITEMS.map((item) => (
                 <li key={item.href} className="first:mr-auto">
                   <NavLink href={item.href} shortLabel={item.shortLabel}>
@@ -75,9 +75,9 @@ const RootLayout = ({ children }: RootLayoutProps) => (
         >
           {children}
         </main>
-        <footer className="border-t border-border print:hidden">
+        <footer className="print:hidden">
           <Container>
-            <p className="py-8 text-body text-muted-foreground">
+            <p className="py-8 type-small text-muted-foreground">
               {footerLine(PROFILE.name, buildMonth().year)}
             </p>
           </Container>

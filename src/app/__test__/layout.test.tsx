@@ -162,6 +162,49 @@ describe('the header (R-03)', () => {
   });
 });
 
+const headerOf = (): HTMLElement =>
+  within(renderedDocument().body).getByRole('banner');
+
+const MUTED_TEXT = 'text-muted-foreground';
+const SOLID_VARIANT = 'solid-header:';
+
+describe('the header of the new look (look-foundation R-06, R-07, I-03)', () => {
+  it('is the paper at 80% with the blur of the header, and no hairline', () => {
+    const classes = classesOf(headerOf());
+    expect(classes).toEqual(
+      expect.arrayContaining(['bg-background/80', 'backdrop-blur-header']),
+    );
+    expect(classes.filter((name) => name.startsWith('border'))).toEqual([]);
+  });
+
+  it('is solid with a hairline in --border under less transparency or more contrast', () => {
+    expect(
+      classesOf(headerOf()).filter((name) => name.startsWith(SOLID_VARIANT)),
+    ).toEqual([
+      'solid-header:border-b',
+      'solid-header:border-border',
+      'solid-header:bg-background',
+    ]);
+  });
+
+  it('holds no text in --muted-foreground, which is 4.54:1 over a black picture', () => {
+    const header = headerOf();
+    expect(
+      [header, ...Array.from(header.querySelectorAll('*'))].filter((element) =>
+        classesOf(element).includes(MUTED_TEXT),
+      ),
+    ).toEqual([]);
+  });
+
+  it('pulls the row of links out by the padding of a link, 12px on each side', () => {
+    expect(classesOf(headerOf().querySelector('ul'))).toEqual([
+      '-mx-3',
+      'flex',
+      'items-center',
+    ]);
+  });
+});
+
 describe('the skip link (R-04)', () => {
   it('is the first link of the document and goes to main, which can take the focus', () => {
     const document = renderedDocument();
@@ -184,6 +227,28 @@ describe('the skip link (R-04)', () => {
 
 const footerText = (): string | null =>
   within(renderedDocument().body).getByRole('contentinfo').textContent;
+
+describe('the footer of the new look (look-foundation R-09)', () => {
+  it('shows its line in type-small and --muted-foreground, 32px above and below', () => {
+    const line = within(renderedDocument().body)
+      .getByRole('contentinfo')
+      .querySelector('p');
+    expect(classesOf(line)).toEqual([
+      'py-8',
+      'type-small',
+      'text-muted-foreground',
+    ]);
+  });
+
+  it('has no hairline', () => {
+    const footer = within(renderedDocument().body).getByRole('contentinfo');
+    expect(
+      [footer, ...Array.from(footer.querySelectorAll('*'))].flatMap((element) =>
+        classesOf(element).filter((name) => name.startsWith('border')),
+      ),
+    ).toEqual([]);
+  });
+});
 
 describe('the footer (R-05, launch-meta R-11)', () => {
   afterEach(() => {

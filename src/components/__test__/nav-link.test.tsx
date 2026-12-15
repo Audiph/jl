@@ -49,10 +49,25 @@ describe('NavLink (R-03)', () => {
     );
   });
 
-  it('has a hit area at least 44px by 44px, touching its neighbours by padding', () => {
+  it('has a hit area at least 44px by 44px, touching its neighbours by a padding of 12px (look-foundation D4)', () => {
     expect(classesOf(renderLinkOn(Route.Home, Route.Home))).toEqual(
-      expect.arrayContaining(['min-h-11', 'min-w-11', 'px-2']),
+      expect.arrayContaining(['min-h-11', 'min-w-11', 'px-3']),
     );
+  });
+
+  it('is 14px at weight 500 in --foreground, with its colour on hover in 150ms on ease (look-foundation R-06)', () => {
+    const classes = classesOf(renderLinkOn(Route.Home, Route.Work));
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'type-small',
+        'font-medium',
+        'text-foreground',
+        'transition-colors',
+        'duration-150',
+        'ease-standard',
+      ]),
+    );
+    expect(classes).not.toContain('text-body');
   });
 });
 

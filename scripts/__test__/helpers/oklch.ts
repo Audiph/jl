@@ -4,7 +4,7 @@ export interface Oklch {
   readonly hue: number;
 }
 
-type Vector = readonly [number, number, number];
+export type Vector = readonly [number, number, number];
 type Matrix = readonly [Vector, Vector, Vector];
 
 const OKLAB_TO_CONE_ROOTS: Matrix = [
@@ -31,6 +31,7 @@ const CHANNEL_MAX = 255;
 const HEX_RADIX = 16;
 const HEX_DIGITS = 2;
 const CONTRAST_FLARE = 0.05;
+const ENCODED_LIMIT = 0.04045;
 const OKLCH_VALUE = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/;
 
 const dot = (row: Vector, vector: Vector): number =>
@@ -73,6 +74,41 @@ const encode = (channel: number): number =>
     ? LINEAR_SLOPE * channel
     : GAMMA_SCALE * channel ** (1 / GAMMA) - GAMMA_OFFSET;
 
+const decode = (channel: number): number =>
+  channel <= ENCODED_LIMIT
+    ? channel / LINEAR_SLOPE
+    : ((channel + GAMMA_OFFSET) / GAMMA_SCALE) ** GAMMA;
+
+export const BLACK: Vector = [0, 0, 0];
+
+export const toSrgb = (colour: Oklch): Vector => {
+  const [red, green, blue] = toLinearSrgb(colour);
+  return [encode(red), encode(green), encode(blue)];
+};
+
+export const over = (top: Vector, alpha: number, bottom: Vector): Vector => [
+  alpha * top[0] + (1 - alpha) * bottom[0],
+  alpha * top[1] + (1 - alpha) * bottom[1],
+  alpha * top[2] + (1 - alpha) * bottom[2],
+];
+
+const srgbLuminance = (colour: Vector): number =>
+  dot(LUMINANCE_WEIGHTS, [
+    decode(colour[0]),
+    decode(colour[1]),
+    decode(colour[2]),
+  ]);
+
+const ratioOfLuminances = (first: number, second: number): number => {
+  const [lighter, darker] = [first, second].toSorted(
+    (left, right) => right - left,
+  );
+  return ((lighter ?? 0) + CONTRAST_FLARE) / ((darker ?? 0) + CONTRAST_FLARE);
+};
+
+export const srgbContrastRatio = (first: Vector, second: Vector): number =>
+  ratioOfLuminances(srgbLuminance(first), srgbLuminance(second));
+
 export const toHex = (colour: Oklch): string =>
   `#${toLinearSrgb(colour)
     .map((channel) =>
@@ -85,9 +121,5 @@ export const toHex = (colour: Oklch): string =>
 const luminance = (colour: Oklch): number =>
   dot(LUMINANCE_WEIGHTS, toLinearSrgb(colour));
 
-export const contrastRatio = (first: Oklch, second: Oklch): number => {
-  const [lighter, darker] = [luminance(first), luminance(second)].toSorted(
-    (left, right) => right - left,
-  );
-  return ((lighter ?? 0) + CONTRAST_FLARE) / ((darker ?? 0) + CONTRAST_FLARE);
-};
+export const contrastRatio = (first: Oklch, second: Oklch): number =>
+  ratioOfLuminances(luminance(first), luminance(second));
