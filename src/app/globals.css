@@ -2,6 +2,8 @@
 
 @source inline("intro-words-{1..23}");
 
+@custom-variant dark (&:is(.dark *));
+
 @font-face {
   font-family: 'archivo condensed fallback';
   src: local(Arial);

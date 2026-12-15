@@ -69,6 +69,10 @@ const FORBIDDEN_OUTSIDE_THEME: ReadonlyArray<RegExp> = [
   HEX_COLOUR,
 ];
 const DARK_VARIANT = /\bdark:/;
+const DARK_CLASS = /(?<![\w./-])dark(?![\w:./-])/;
+const DARK_CUSTOM_VARIANT = '@custom-variant dark (&:is(.dark *));';
+const GENERATED_FOLDER = join('src', 'components', 'ui');
+const MARKUP_FILE = /\.tsx?$/;
 const COLOUR_SCHEME_QUERY = 'prefers-color-scheme';
 const CONTAINER_CLEAR = '--container-*: initial;';
 const PROSE_CLEAR = '--max-width-prose: initial;';
@@ -468,9 +472,53 @@ describe('the font files (I-03)', () => {
   });
 });
 
-describe('the site has one theme (I-04)', () => {
-  it('no file of src/ uses the dark: variant', () => {
-    expect(codeFilesHolding(SOURCE_FOLDER, DARK_VARIANT)).toEqual([]);
+const isGenerated = (path: string): boolean =>
+  path.startsWith(`${GENERATED_FOLDER}/`);
+
+const darkThemeProblems = (
+  text: string,
+  folder: string,
+): ReadonlyArray<string> => [
+  ...(text.includes(DARK_CUSTOM_VARIANT)
+    ? []
+    : [`globals.css does not hold ${DARK_CUSTOM_VARIANT}`]),
+  ...codeFilesHolding(folder, DARK_CLASS)
+    .filter((path) => MARKUP_FILE.test(path))
+    .map((path) => `${path} sets the class dark`),
+];
+
+describe('the site has one theme (I-04, look-foundation I-05)', () => {
+  it('no file of src/ uses the dark: variant, apart from the files that the shadcn CLI writes', () => {
+    expect(
+      codeFilesHolding(SOURCE_FOLDER, DARK_VARIANT).filter(
+        (path) => !isGenerated(path),
+      ),
+    ).toEqual([]);
+  });
+
+  it('a dark: class selects only the class dark, and no file of src/ sets it, the generated folder included', () => {
+    expect(darkThemeProblems(css, SOURCE_FOLDER)).toEqual([]);
+  });
+
+  it('a copy without the custom variant fails the check', () => {
+    const changed = css.replace(`${DARK_CUSTOM_VARIANT}\n`, '');
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(darkThemeProblems(changed, SOURCE_FOLDER)).toHaveLength(1);
+  });
+
+  it('a file with the class dark fails the check, and a dark: class or a word with dark in it passes', () => {
+    const folder = temporaryFolder('jl-dark-');
+    writeFileSync(
+      join(folder, 'band.tsx'),
+      'export const Band = () => <section className="dark py-8" />;',
+    );
+    writeFileSync(
+      join(folder, 'part.tsx'),
+      "export const PART = 'dark:bg-muted https://thrudark.com/';",
+    );
+    expect(darkThemeProblems(css, folder)).toEqual([
+      `${join(folder, 'band.tsx')} sets the class dark`,
+    ]);
   });
 
   it('globals.css has no prefers-color-scheme rule', () => {
