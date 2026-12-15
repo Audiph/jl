@@ -1,4 +1,4 @@
-import { PERCENT_SCALE } from '../format';
+import { PERCENT_SCALE } from '../numbers';
 
 export enum IntroClass {
   Play = 'intro-play',
