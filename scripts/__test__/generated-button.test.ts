@@ -66,6 +66,17 @@ const HEIGHT_OF_SIZE: Readonly<Record<Size, string>> = {
   [Size.Large]: 'h-10',
 };
 
+const OUTLINE_CLASSES: ReadonlyArray<string> = [
+  'border-border',
+  'bg-input/30',
+  'hover:bg-input/50',
+  'hover:text-foreground',
+  'aria-expanded:bg-muted',
+  'aria-expanded:text-foreground',
+];
+
+const GENERATED_BUTTON = 'src/components/ui/button.tsx';
+const OUTLINE_VARIANT = /\n\s*outline:\s*'([^']*)'/;
 const STYLESHEET = 'src/app/globals.css';
 const ICON_PACKAGE = /icon|lucide/i;
 const DARK_BLOCK = /(^|\n)\s*\.dark\s*\{/;
@@ -79,6 +90,10 @@ const settings = JSON.parse(
   readFileSync('components.json', 'utf8'),
 ) as Settings;
 const css = readFileSync(STYLESHEET, 'utf8');
+const generated = readFileSync(GENERATED_BUTTON, 'utf8');
+
+const outlineClassesOf = (source: string): ReadonlyArray<string> =>
+  (OUTLINE_VARIANT.exec(source)?.[1] ?? '').split(' ').filter(Boolean);
 
 const packageNames = (): ReadonlyArray<string> => [
   ...Object.keys(manifest.dependencies),
@@ -179,5 +194,26 @@ describe('the classes of the generated button are those of the spec (look-founda
     expect(html).toContain('data-slot="button"');
     expect(html).not.toContain('role=');
     expect(html).toContain('>Send</button>');
+  });
+});
+
+describe('the classes of the outline variant are those of the spec (look-home I-03)', () => {
+  it('the generated file gives the outline variant its edge in --border, its fills of --input at 30% and 50%, and the classes of aria-expanded', () => {
+    expect(outlineClassesOf(generated)).toEqual(OUTLINE_CLASSES);
+  });
+
+  it('buttonVariants writes them for the outline variant', () => {
+    expect(buttonVariants({ variant: 'outline' }).split(' ')).toEqual(
+      expect.arrayContaining([...OUTLINE_CLASSES]),
+    );
+  });
+
+  it('a copy with border-input in place of border-border fails the check', () => {
+    const changed = generated.replace(
+      "outline:\n          'border-border ",
+      "outline:\n          'border-input ",
+    );
+    expect(changed, 'the change did not apply').not.toBe(generated);
+    expect(outlineClassesOf(changed)).not.toEqual(OUTLINE_CLASSES);
   });
 });

@@ -22,7 +22,6 @@ enum Role {
   MutedForeground = 'muted-foreground',
   Input = 'input',
   Primary = 'primary',
-  PrimaryHover = 'primary-hover',
   PrimaryForeground = 'primary-foreground',
   Ring = 'ring',
   Border = 'border',
@@ -123,11 +122,11 @@ const PAIRS: ReadonlyArray<ColourPair> = [
     background: Role.Muted,
     minimum: TEXT_CONTRAST,
   },
-  ...[Role.Primary, Role.PrimaryHover].map((background) => ({
+  {
     foreground: Role.PrimaryForeground,
-    background,
+    background: Role.Primary,
     minimum: TEXT_CONTRAST,
-  })),
+  },
   ...[Role.Input, Role.Ring].map((foreground) => ({
     foreground,
     background: Role.Background,
@@ -309,7 +308,7 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
     expect(tokenProblems(css)).toEqual([]);
   });
 
-  it('has the 11 colour roles of the spec, the image edge of the Surfaces table (work), and no other', () => {
+  it('has the 10 colour roles of the Colour table and the image edge of the Surfaces table, and no other: no --color-primary-hover (look-home R-13)', () => {
     expect(Object.keys(coloursOf(css)).toSorted()).toEqual(
       Object.values(Role).toSorted(),
     );
@@ -1262,6 +1261,66 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
   });
 });
 
+const TRANSITION_SELECTOR = `${SLOT_SELECTOR} {\n  transition-property`;
+const OUTLINE_PUSH_SELECTOR = `${SLOT_SELECTOR}.bg-input\\/30:active`;
+const BUTTON_TRANSITION = 'color, background-color, border-color, translate';
+
+const transitionOfButtons = (text: string): string | undefined =>
+  new RegExp(
+    `\\n${TRANSITION_SELECTOR.replace(REGEX_SPECIAL, '\\$&')}:\\s*([^;]+);\\s*\\}`,
+  ).exec(text)?.[1];
+
+describe('a button shows its focus outline at once, and the outline variant has its push with less motion (look-home R-05, R-10, D4)', () => {
+  it('one rule with no layer limits the transition of a button to its colours and its push, so the outline does not grow from 3px', () => {
+    expect(transitionOfButtons(css)).toBe(BUTTON_TRANSITION);
+  });
+
+  it('the rule has no layer, so it wins over transition-all', () => {
+    expect(css.indexOf(`\n${TRANSITION_SELECTOR}`)).toBeGreaterThan(
+      css.lastIndexOf('\n}\n', css.indexOf('@layer components')),
+    );
+    expect(
+      css
+        .slice(css.indexOf('@layer components'))
+        .indexOf(`\n  ${TRANSITION_SELECTOR}`),
+    ).toBe(NOT_FOUND);
+  });
+
+  it('with less motion, a pushed button of the outline variant shows its hover fill, --input at 50%', () => {
+    expect(reducedRuleOf(css, OUTLINE_PUSH_SELECTOR)).toEqual({
+      'background-color': '--alpha(var(--color-input) / 50%)',
+    });
+  });
+
+  it.each([
+    [
+      'the outline in the transition',
+      'transition-property: color, background-color, border-color, translate;',
+      'transition-property: color, background-color, border-color, translate, outline;',
+    ],
+    [
+      'all the properties',
+      'transition-property: color, background-color, border-color, translate;',
+      'transition-property: all;',
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(transitionOfButtons(changed)).not.toBe(BUTTON_TRANSITION);
+  });
+
+  it('a copy with the push fill of the outline variant at 30% fails the check', () => {
+    const changed = css.replace(
+      '--alpha(var(--color-input) / 50%)',
+      '--alpha(var(--color-input) / 30%)',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(reducedRuleOf(changed, OUTLINE_PUSH_SELECTOR)).not.toEqual(
+      reducedRuleOf(css, OUTLINE_PUSH_SELECTOR),
+    );
+  });
+});
+
 const CONTRAST_DIGITS = 2;
 const PERCENT = 100;
 const LAYOUT_MODULE = join('src', 'app', 'layout.tsx');
@@ -1356,5 +1415,61 @@ describe('the text on the header and on the hover fill keeps its contrast (look-
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(labelOnHoverFill(changed)).toBeLessThan(TEXT_CONTRAST);
+  });
+});
+
+const OUTLINE_FILL_CLASS = 'bg-input';
+const OUTLINE_HOVER_FILL_CLASS = 'hover:bg-input';
+const GENERATED_SOURCE = readFileSync(GENERATED_BUTTON, 'utf8');
+const OUTLINE_FILL_ALPHA = alphaOfClass(GENERATED_SOURCE, OUTLINE_FILL_CLASS);
+const OUTLINE_HOVER_FILL_ALPHA = alphaOfClass(
+  GENERATED_SOURCE,
+  OUTLINE_HOVER_FILL_CLASS,
+);
+const SOLID_FILL = 1;
+
+const labelOnOutlineFill = (text: string, alpha: number): number =>
+  srgbContrastRatio(
+    toSrgb(colourOf(text, Role.Foreground)),
+    over(
+      toSrgb(colourOf(text, Role.Input)),
+      alpha,
+      toSrgb(colourOf(text, Role.Background)),
+    ),
+  );
+
+describe('the label of the copy button keeps its contrast on its fills, and its edge on the paper (look-home I-04, D1)', () => {
+  it('reads the two alphas from the generated file: bg-input/30 and hover:bg-input/50', () => {
+    expect([OUTLINE_FILL_ALPHA, OUTLINE_HOVER_FILL_ALPHA]).toEqual([0.3, 0.5]);
+  });
+
+  it.each([
+    ['the fill', OUTLINE_FILL_ALPHA, 11.65],
+    ['the hover fill', OUTLINE_HOVER_FILL_ALPHA, 8.78],
+  ])(
+    '--foreground on %s has 4.5:1 or more, the value of the Colour table',
+    (_name, alpha, ratio) => {
+      expect(labelOnOutlineFill(css, alpha)).toBeGreaterThanOrEqual(
+        TEXT_CONTRAST,
+      );
+      expect(labelOnOutlineFill(css, alpha)).toBeCloseTo(
+        ratio,
+        CONTRAST_DIGITS,
+      );
+    },
+  );
+
+  it('the edge --input has 3:1 or more on the paper: 4.55', () => {
+    expect(
+      ratioOf(css, {
+        foreground: Role.Input,
+        background: Role.Background,
+        minimum: EDGE_CONTRAST,
+      }),
+    ).toBeCloseTo(4.55, CONTRAST_DIGITS);
+  });
+
+  it('a solid fill of --input fails the check: 3.73, where 90% still gives 4.51', () => {
+    expect(labelOnOutlineFill(css, SOLID_FILL)).toBeLessThan(TEXT_CONTRAST);
   });
 });

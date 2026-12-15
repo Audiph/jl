@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ContactText } from '../copy';
-import { PRESS, PRESS_FACE } from './button';
 import { CONTACT_ADDRESS } from '../site';
 import {
   copyText,
@@ -13,6 +12,7 @@ import {
   settled,
   started,
 } from './copy-steps';
+import { Button } from './ui/button';
 
 export const COPIED_MS = 2_000;
 
@@ -55,14 +55,13 @@ export const CopyAddress = ({
 
   return (
     <div className="flex grow basis-0 flex-col items-start gap-2">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="default"
         onClick={copy}
-        className={`${PRESS} select-none ${hydrated ? 'visible' : 'invisible'}`}
+        className={`border-input ${hydrated ? 'visible' : 'invisible'}`}
       >
-        <span
-          className={`grid border border-input px-4 whitespace-nowrap text-primary group-hover:border-primary-hover group-hover:text-primary-hover motion-reduce:group-active:border-primary-hover motion-reduce:group-active:text-primary-hover ${PRESS_FACE}`}
-        >
+        <span className="grid">
           <span
             className={`col-start-1 row-start-1${view.copied ? ' invisible' : ''}`}
           >
@@ -74,8 +73,8 @@ export const CopyAddress = ({
             {copiedLabel}
           </span>
         </span>
-      </button>
-      <p role="status" className="text-body text-muted-foreground">
+      </Button>
+      <p role="status" className="type-body text-muted-foreground">
         {view.status === CopyStatus.Copied ? (
           <span key={view.attempt} className="sr-only">
             {copiedLabel}

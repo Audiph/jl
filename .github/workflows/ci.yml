@@ -101,6 +101,15 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: The CSS of the export holds no hover colour and no press scale of the built look (R-13 of look-home)
+        run: |
+          found=$(grep -ohE -- '--color-primary-hover|scale-97|--tw-scale-x:97%|scale\(0?\.97\)' out/_next/static/chunks/*.css || true)
+          if [ -n "$found" ]; then
+            echo "$found"
+            echo "::error title=R-13::the CSS of the export holds the hover colour or the press scale of the built look"
+            exit 1
+          fi
+          echo "the CSS of the export holds no --color-primary-hover and no scale of 0.97"
       - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02)
         run: node scripts/check-script-budget.ts
       - name: The PDF of the résumé was made from the text of the built page, and is the PDF its stamp records (I-01 and R-12 of resume)

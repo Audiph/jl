@@ -26,7 +26,6 @@
   --color-border: oklch(0.925 0.006 250);
   --color-input: oklch(0.555 0.014 250);
   --color-primary: oklch(0.42 0.101 250);
-  --color-primary-hover: oklch(0.35 0.085 250);
   --color-primary-foreground: oklch(0.985 0.003 250);
   --color-ring: oklch(0.21 0.011 250);
   --color-accent: oklch(0.935 0.019 250);
@@ -279,6 +278,10 @@
   translate: -50% -50%;
 }
 
+[data-slot='button'] {
+  transition-property: color, background-color, border-color, translate;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot='button']:active {
     translate: none;
@@ -286,6 +289,10 @@
 
   [data-slot='button'].bg-primary:active {
     background-color: --alpha(var(--color-primary) / 80%);
+  }
+
+  [data-slot='button'].bg-input\/30:active {
+    background-color: --alpha(var(--color-input) / 50%);
   }
 }
 
