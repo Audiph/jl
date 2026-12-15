@@ -196,7 +196,7 @@
 
   :root {
     --intro-line-delay: 200ms;
-    --intro-line-duration: 500ms;
+    --line-duration: 500ms;
     --hover-line-duration: 200ms;
     --hover-line-delay: 100ms;
   }
@@ -218,15 +218,17 @@
 }
 
 @layer components {
-  .intro-play .intro-line {
-    animation: intro-line var(--intro-line-duration) var(--ease-out-expo) both;
+  .intro-play .intro-line .line-rule {
+    animation: line-extend var(--line-duration) var(--ease-out-expo) both;
     animation-delay: var(--intro-line-delay);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .intro-play .intro-line {
-      animation: none;
-    }
+  .line-pending .line-rule {
+    transform: scaleX(0);
+  }
+
+  .line-play .line-rule {
+    animation: line-extend var(--line-duration) var(--ease-out-expo) both;
   }
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -240,8 +242,17 @@
       transition-delay: var(--hover-line-delay);
     }
 
-    .intro-play .hover-line {
+    .intro-play .hover-line .line-rule {
       animation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), print {
+    .intro-play .intro-line .line-rule,
+    .line-pending .line-rule,
+    .line-play .line-rule {
+      animation: none;
+      transform: none;
     }
   }
 }
@@ -289,11 +300,8 @@
   }
 }
 
-@keyframes intro-line {
+@keyframes line-extend {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    transform: scaleX(0);
   }
 }

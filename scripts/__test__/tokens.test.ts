@@ -51,7 +51,7 @@ enum ThemeProblem {
   SmallSizeNotRead = 'type-small does not read --text-sm and its line height',
   SmallSizeWritten = 'a type rule writes the font-size of --text-sm',
   StudyLineStart = 'a rule sets another start for the line of a study',
-  ReducedLineMoves = 'with less motion the line still animates',
+  StillLineMoves = 'with less motion or in print a line still moves',
 }
 
 interface ColourPair {
@@ -635,11 +635,16 @@ const introPropertiesOf = (text: string): Declarations =>
 const ROOT_RULE = /:root\s*\{([^}]*)\}/;
 
 describe('the values of the intro in :root are those of the line, and only those', () => {
-  it('holds the start of the line, 200ms, and its 500ms, and no value of the words, of a word count or of a fade (look-foundation R-11)', () => {
+  it('holds the start of the line of a first screen, 200ms, and no value of the words, of a word count or of a fade (look-foundation R-11)', () => {
     expect(introPropertiesOf(ROOT_RULE.exec(css)?.[1] ?? '')).toEqual({
       '--intro-line-delay': '200ms',
-      '--intro-line-duration': '500ms',
     });
+  });
+
+  it('holds the 500ms of each line, of a first screen and below it (look-home R-07, R-08)', () => {
+    expect(
+      customPropertyOf(ROOT_RULE.exec(css)?.[1] ?? '', '--line-duration'),
+    ).toBe('500ms');
   });
 });
 
@@ -816,8 +821,30 @@ describe('the headline font stack starts with the family next/font gives Archivo
 });
 
 const LINE_KEYFRAMES =
-  /@keyframes intro-line\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
-const KEYFRAME_STEP = /(from|to)\s*\{\s*clip-path:\s*([^;]+);\s*\}/g;
+  /@keyframes line-extend\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
+const KEYFRAME_STEP = /(from|to)\s*\{\s*transform:\s*([^;]+);\s*\}/g;
+const LAYER_INDENT = ' {2}';
+const NESTED_RULE_INDENT = ' {4}';
+const FIRST_SCREEN_RULE = '.intro-play .intro-line .line-rule';
+const PENDING_RULE = '.line-pending .line-rule';
+const PLAY_RULE = '.line-play .line-rule';
+const TOUCH_FREE_HOVER_RULE = '.intro-play .hover-line .line-rule';
+const LINE_ANIMATION =
+  'line-extend var(--line-duration) var(--ease-out-expo) both';
+const STILL_BLOCK =
+  /\n {2}@media \(prefers-reduced-motion: reduce\), print \{\n((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
+const STILL_RULE = /([^{}]+)\{([^{}]*)\}/;
+const STILL_SELECTORS: ReadonlyArray<string> = [
+  FIRST_SCREEN_RULE,
+  PENDING_RULE,
+  PLAY_RULE,
+];
+const STUDY_LINE_OVERRIDES = /intro-words|--intro-line-delay:\s*calc/;
+
+interface StillRule {
+  readonly selectors: ReadonlyArray<string>;
+  readonly declarations: Declarations;
+}
 
 const lineKeyframesOf = (text: string): Readonly<Record<string, string>> =>
   Object.fromEntries(
@@ -826,51 +853,78 @@ const lineKeyframesOf = (text: string): Readonly<Record<string, string>> =>
     ).map(([, step = '', value = '']) => [step, value.trim()]),
   );
 
-describe('the dimension line extends from its left end, a clip-path from inset to inset (hero R-01)', () => {
-  it('the keyframes of intro-line go from inset(0 100% 0 0) to inset(0), so Chrome interpolates them', () => {
-    expect(lineKeyframesOf(css)).toEqual({
-      from: 'inset(0 100% 0 0)',
-      to: 'inset(0)',
-    });
+const layerRuleOf = (text: string, selector: string): Declarations =>
+  declarationsIn(ruleBodyOf(text, selector, LAYER_INDENT));
+
+const stillRuleOf = (text: string): StillRule => {
+  const [, selectors = '', body = ''] =
+    STILL_RULE.exec(STILL_BLOCK.exec(text)?.[1] ?? '') ?? [];
+  return {
+    selectors: selectors
+      .split(',')
+      .map((selector) => selector.trim())
+      .filter((selector) => selector !== ''),
+    declarations: declarationsIn(body),
+  };
+};
+
+const lineProblems = (text: string): ReadonlyArray<string> => {
+  const still = stillRuleOf(text);
+  return [
+    ...(STUDY_LINE_OVERRIDES.test(text) ? [ThemeProblem.StudyLineStart] : []),
+    ...(still.selectors.toSorted().join() ===
+      STILL_SELECTORS.toSorted().join() &&
+    still.declarations.animation === 'none' &&
+    still.declarations.transform === 'none'
+      ? []
+      : [ThemeProblem.StillLineMoves]),
+  ];
+};
+
+describe('each line extends its two rules from scaleX(0), and the ticks and the value stay (look-home R-07, R-08, D2)', () => {
+  it('the keyframes of line-extend start at scaleX(0) and end at the usual state of the rule', () => {
+    expect(lineKeyframesOf(css)).toEqual({ from: 'scaleX(0)' });
   });
 
-  it('a copy with no end keyframe fails the check, because inset() to none switches at half time', () => {
-    const changed = css.replace(
-      /(@keyframes intro-line\s*\{\s*from\s*\{[^}]*\})\s*to\s*\{[^}]*\}/,
-      '$1',
-    );
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(lineKeyframesOf(changed)).not.toHaveProperty('to');
-  });
-});
-
-const REDUCED_RULE =
-  /@media \(prefers-reduced-motion: reduce\)\s*\{\s*([^{]+?)\s*\{([^}]*)\}/;
-const PLAY_RULE = /\n {2}\.intro-play \.intro-line \{([^}]*)\}/;
-const STUDY_LINE_OVERRIDES = /intro-words|--intro-line-delay:\s*calc/;
-
-const reducedSelectorOf = (text: string): string | undefined =>
-  REDUCED_RULE.exec(text)?.[1];
-
-const lineProblems = (text: string): ReadonlyArray<string> => [
-  ...(STUDY_LINE_OVERRIDES.test(text) ? [ThemeProblem.StudyLineStart] : []),
-  ...(reducedSelectorOf(text) === '.intro-play .intro-line' &&
-  declarationsIn(REDUCED_RULE.exec(text)?.[2] ?? '').animation === 'none'
-    ? []
-    : [ThemeProblem.ReducedLineMoves]),
-];
-
-describe('the line of a first screen starts at 200ms on / and on a study, and is complete with less motion (look-foundation R-11)', () => {
-  it('one rule extends the line in 500ms on --ease-out-expo, after the delay of :root', () => {
-    const body = PLAY_RULE.exec(css)?.[1] ?? '';
-    expect(declarationsIn(body)).toEqual({
-      animation:
-        'intro-line var(--intro-line-duration) var(--ease-out-expo) both',
+  it('the line of a first screen extends in 500ms on --ease-out-expo, after the delay of :root (look-foundation R-11)', () => {
+    expect(layerRuleOf(css, FIRST_SCREEN_RULE)).toEqual({
+      animation: LINE_ANIMATION,
       'animation-delay': 'var(--intro-line-delay)',
     });
   });
 
-  it('nothing sets another start for the line of a study, and with less motion the line has no animation', () => {
+  it('a line below the first screen is scaled to 0 while it waits, and extends in the same 500ms with no delay when it plays', () => {
+    expect(layerRuleOf(css, PENDING_RULE)).toEqual({ transform: 'scaleX(0)' });
+    expect(layerRuleOf(css, PLAY_RULE)).toEqual({ animation: LINE_ANIMATION });
+  });
+
+  it('on a device that can hover, the hover line does not extend with the first screen', () => {
+    const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
+    expect(
+      declarationsIn(
+        ruleBodyOf(block, TOUCH_FREE_HOVER_RULE, NESTED_RULE_INDENT),
+      ),
+    ).toEqual({ animation: 'none' });
+  });
+
+  it('no keyframes of the clip of the full line are left', () => {
+    expect(css).not.toContain('@keyframes intro-line');
+    expect(css).not.toMatch(/\.intro-line\s*\{/);
+  });
+
+  it('a copy that hides the value with the rule fails the check', () => {
+    const changed = css.replace(`  ${PENDING_RULE} {`, '  .line-pending {');
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(layerRuleOf(changed, PENDING_RULE)).toEqual({});
+  });
+});
+
+describe('with less motion and in print, each line is complete (look-home R-07, look-foundation R-11)', () => {
+  it('one rule in the two media queries stops the animation and the scale of each line, and nothing sets another start for a study', () => {
+    expect(stillRuleOf(css)).toEqual({
+      selectors: STILL_SELECTORS,
+      declarations: { animation: 'none', transform: 'none' },
+    });
     expect(lineProblems(css)).toEqual([]);
     expect(css).not.toContain('@keyframes intro-fade');
   });
@@ -878,8 +932,14 @@ describe('the line of a first screen starts at 200ms on / and on a study, and is
   it.each([
     [
       'a fade with less motion',
-      '    .intro-play .intro-line {\n      animation: none;',
-      '    .intro-play .intro-line {\n      animation: intro-fade 300ms ease both;',
+      '      animation: none;\n      transform: none;',
+      '      animation: intro-fade 300ms ease both;\n      transform: none;',
+    ],
+    ['a hidden line left in print', `    ${PENDING_RULE},\n`, ''],
+    [
+      'the rule under less motion only, not in print',
+      '@media (prefers-reduced-motion: reduce), print {',
+      '@media (prefers-reduced-motion: reduce) {',
     ],
     [
       'a delay calculated for a study',

@@ -7,7 +7,7 @@ const WHOLE_NUMBER = new Intl.NumberFormat(BRITISH_ENGLISH, {
 export const formatCount = (count: number): string =>
   WHOLE_NUMBER.format(count);
 
-const PERCENT_SCALE = 100;
+export const PERCENT_SCALE = 100;
 
 const WHOLE_PERCENT_ROUNDED_DOWN = new Intl.NumberFormat(BRITISH_ENGLISH, {
   style: 'percent',
