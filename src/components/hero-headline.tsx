@@ -37,22 +37,22 @@ const HeadlineText = ({ children }: HeroHeadlineProps) => {
   return (
     <>
       {before.length === 0 ? null : `${before.join(WORD_SPACE)}${WORD_SPACE}`}
-      <span className="whitespace-nowrap">
-        <span className={`${HoverLineClass.Phrase} relative`}>
+      <span className="relative whitespace-nowrap">
+        <span className={HoverLineClass.Phrase}>
           {[...words.slice(start, end - 1), bareWord(lastWord)].join(
             WORD_SPACE,
           )}
-          <span
-            aria-hidden="true"
-            className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full select-none`}
-          >
-            <DimensionLine
-              element={LineElement.Span}
-              value={HeroText.HoverValue}
-            />
-          </span>
         </span>
         {punctuation}
+        <span
+          aria-hidden="true"
+          className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full select-none`}
+        >
+          <DimensionLine
+            element={LineElement.Span}
+            value={HeroText.HoverValue}
+          />
+        </span>
       </span>
       {after.length === 0 ? null : `${WORD_SPACE}${after.join(WORD_SPACE)}`}
     </>
@@ -63,7 +63,7 @@ export const HEADLINE_TYPE =
   'font-headline text-display font-stretch-condensed';
 
 export const HeroHeadline = ({ children }: HeroHeadlineProps) => (
-  <h1 className={`${HEADLINE_TYPE} text-balance`}>
+  <h1 className="type-display text-balance">
     <HeadlineText>{children}</HeadlineText>
   </h1>
 );

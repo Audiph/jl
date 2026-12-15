@@ -66,11 +66,53 @@ describe('the hero of the home page (R-06)', () => {
     ]);
   });
 
-  it('is as high as the small viewport, with the fixed header over its top', () => {
+  it('has 96px above it, 128px from 1,024px, the section padding below it, and no minimum height (look-foundation R-10, D3)', () => {
     const { container } = render(<HomePage />);
-    expect(classesOf(container.firstElementChild)).toEqual(
-      expect.arrayContaining(['min-h-svh', '-mt-header', 'pt-header']),
+    const classes = classesOf(container.firstElementChild);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'pt-24',
+        'lg:pt-32',
+        'pb-20',
+        'md:pb-28',
+        'lg:pb-36',
+      ]),
     );
+    expect(classes.filter((name) => name.includes('min-h'))).toEqual([]);
+  });
+
+  it('holds the headline, then the line 32px below, the text 40px below, and the actions 32px below, 32px apart and 8px apart when they wrap (look-foundation R-10)', () => {
+    const { container } = render(<HomePage />);
+    const parts = Array.from(
+      heroOf(container)?.firstElementChild?.children ?? [],
+    );
+    expect(parts.map((part) => part.tagName)).toEqual([
+      'H1',
+      'DIV',
+      'P',
+      'DIV',
+    ]);
+    expect(classesOf(parts[0])).toEqual(['type-display', 'text-balance']);
+    expect(classesOf(parts[1])).toEqual(['mt-8', IntroClass.Line]);
+    expect(classesOf(parts[2])).toEqual([
+      'mt-10',
+      'max-w-lead',
+      'type-lead',
+      'text-pretty',
+      'text-muted-foreground',
+    ]);
+    expect(classesOf(parts[3])).toEqual(
+      expect.arrayContaining(['mt-8', 'flex-wrap', 'gap-x-8', 'gap-y-2']),
+    );
+  });
+
+  it('moves only the line and the hover line from the first paint (look-foundation R-10)', () => {
+    const { container } = render(<HomePage />);
+    expect(
+      Array.from(heroOf(container)?.querySelectorAll('*') ?? [])
+        .filter((element) => introClassesOf(element).length > 0)
+        .map((element) => element.textContent),
+    ).toEqual([HeroText.HoverValue, '13 words']);
   });
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {

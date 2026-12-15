@@ -8,14 +8,7 @@ import { IntroClass } from '../../motion/settings';
 import { type IntroRoute, Route } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 
-const HERO_CLASSES = [
-  '-mt-header',
-  'flex',
-  'min-h-svh',
-  'flex-col',
-  'justify-center',
-  'pt-header',
-];
+const HERO_CLASSES = ['pt-24', 'pb-20', 'md:pb-28', 'lg:pt-32', 'lg:pb-36'];
 
 interface PageProps {
   readonly shown: boolean;
@@ -31,7 +24,7 @@ const sectionOf = (container: HTMLElement): Element | null =>
   container.querySelector('section');
 
 describe('HeroIntro (hero R-01, R-02, R-03)', () => {
-  it('is the hero section, as high as the small viewport, around its children', () => {
+  it('is the hero section around its children, with the padding of the demo page and no minimum height (look-foundation D3)', () => {
     const { container } = render(
       <HeroIntro>
         <p>Headline</p>

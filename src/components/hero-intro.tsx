@@ -12,7 +12,7 @@ interface HeroIntroProps {
 export const HeroIntro = ({ children }: HeroIntroProps) => {
   return (
     <section
-      className={`-mt-header flex min-h-svh flex-col justify-center pt-header${introPlayClass(useIntroPlay(Route.Home))}`}
+      className={`pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36${introPlayClass(useIntroPlay(Route.Home))}`}
     >
       {children}
     </section>

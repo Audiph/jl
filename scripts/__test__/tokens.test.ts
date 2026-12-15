@@ -605,14 +605,10 @@ const introPropertiesOf = (text: string): Readonly<Record<string, string>> =>
 const ROOT_RULE = /:root\s*\{([^}]*)\}/;
 
 describe('the values of the intro in :root are those of the line, and only those', () => {
-  it('holds the line, its delay on a study, and its reduced fade, and no value of the words, the actions or the capture', () => {
+  it('holds the start of the line, 200ms, and its 500ms, and no value of the words, of a word count or of a fade (look-foundation R-11)', () => {
     expect(introPropertiesOf(ROOT_RULE.exec(css)?.[1] ?? '')).toEqual({
-      '--intro-word-duration': '700ms',
-      '--intro-word-step': '45ms',
-      '--intro-line-delay': '950ms',
+      '--intro-line-delay': '200ms',
       '--intro-line-duration': '500ms',
-      '--intro-line-fraction': '0.75',
-      '--intro-reduced-duration': '300ms',
     });
   });
 });
@@ -658,7 +654,7 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
       'a hidden clip-path',
       '.intro-line {\n    clip-path: inset(0 100% 0 0);\n  }',
     ],
-    ['a translate', '.intro-words-6 {\n    translate: 0 10px;\n  }'],
+    ['a translate', '.intro-line {\n    translate: 0 10px;\n  }'],
   ])(
     'a copy with %s on an intro class outside .intro-play fails the check',
     (_name, rule) => {
@@ -698,7 +694,7 @@ describe('the hover line is hidden only on a device that can hover, with no redu
     const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
     expect(
       hoverLineClipsOutsideHover(block.replace(/^@media[^{]*\{/, '')),
-    ).toEqual(['.hover-line', '.hover-phrase:hover .hover-line']);
+    ).toEqual(['.hover-line', '.hover-phrase:hover ~ .hover-line']);
   });
 
   it.each([
@@ -820,45 +816,52 @@ describe('the dimension line extends from its left end, a clip-path from inset t
 
 const REDUCED_RULE =
   /@media \(prefers-reduced-motion: reduce\)\s*\{\s*([^{]+?)\s*\{([^}]*)\}/;
-const WORDS_SAFELIST = /@source inline\("intro-words-\{(\d+)\.\.(\d+)\}"\);/;
-const WORDS_RULE = /\[class\*='intro-words-'\]\s*\{([^}]*)\}/;
+const PLAY_RULE = /\n {2}\.intro-play \.intro-line \{([^}]*)\}/;
+const STUDY_LINE_OVERRIDES = /intro-words|--intro-line-delay:\s*calc/;
 
 const reducedSelectorOf = (text: string): string | undefined =>
   REDUCED_RULE.exec(text)?.[1];
 
-describe('the values of the study intro (studies R-07)', () => {
-  it('the line starts at three quarters of the title', () => {
-    expect(introPropertiesOf(css)['--intro-line-fraction']).toBe('0.75');
+const lineProblems = (text: string): ReadonlyArray<string> => [
+  ...(STUDY_LINE_OVERRIDES.test(text)
+    ? ['a rule sets another start for the line of a study']
+    : []),
+  ...(reducedSelectorOf(text) === '.intro-play .intro-line' &&
+  declarationsIn(REDUCED_RULE.exec(text)?.[2] ?? '').animation === 'none'
+    ? []
+    : ['with less motion the line still animates']),
+];
+
+describe('the line of a first screen starts at 200ms on / and on a study, and is complete with less motion (look-foundation R-11)', () => {
+  it('one rule extends the line in 500ms on --ease-out-expo, after the delay of :root', () => {
+    const body = PLAY_RULE.exec(css)?.[1] ?? '';
+    expect(declarationsIn(body)).toEqual({
+      animation:
+        'intro-line var(--intro-line-duration) var(--ease-out-expo) both',
+      'animation-delay': 'var(--intro-line-delay)',
+    });
   });
 
-  it('the reduced-motion rule fades the line alone', () => {
-    expect(reducedSelectorOf(css)).toBe('.intro-play .intro-line');
-    expect(REDUCED_RULE.exec(css)?.[2]).toContain('intro-fade');
+  it('nothing sets another start for the line of a study, and with less motion the line has no animation', () => {
+    expect(lineProblems(css)).toEqual([]);
+    expect(css).not.toContain('@keyframes intro-fade');
   });
 
-  it('a copy with another selector in the reduced-motion rule fails the check', () => {
-    const changed = css.replace(
-      '@media (prefers-reduced-motion: reduce) {\n    .intro-play .intro-line {',
-      '@media (prefers-reduced-motion: reduce) {\n    .intro-play .intro-capture {',
-    );
+  it.each([
+    [
+      'a fade with less motion',
+      '    .intro-play .intro-line {\n      animation: none;',
+      '    .intro-play .intro-line {\n      animation: intro-fade 300ms ease both;',
+    ],
+    [
+      'a delay calculated for a study',
+      '@layer components {',
+      "@layer components {\n  [class*='intro-words-'] {\n    --intro-line-delay: calc(1s * 0.75);\n  }\n",
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(reducedSelectorOf(changed)).not.toBe('.intro-play .intro-line');
-  });
-
-  it('the safelist makes intro-words-1 to intro-words-23, and the utility sets only the word count', () => {
-    expect(WORDS_SAFELIST.exec(css)?.slice(1)).toEqual(['1', '23']);
-    expect(css).toMatch(
-      /@utility intro-words-\* \{\s*--intro-word-count: --value\(integer\);\s*\}/,
-    );
-  });
-
-  it('one rule calculates the line delay from the word count and the values of :root, and holds no delay of its own', () => {
-    const body = WORDS_RULE.exec(css)?.[1] ?? '';
-    expect(body).toContain('var(--intro-word-count)');
-    expect(body).toContain('var(--intro-word-duration)');
-    expect(body).toContain('var(--intro-word-step)');
-    expect(body).toContain('var(--intro-line-fraction)');
-    expect(body).not.toMatch(/\d+m?s\b/);
+    expect(lineProblems(changed)).toHaveLength(1);
   });
 });
 
