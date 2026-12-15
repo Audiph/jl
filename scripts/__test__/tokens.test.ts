@@ -1098,3 +1098,80 @@ describe('the space, radius and blur tokens of the new look (look-foundation R-0
     expect(tokensOf(css, BLUR_TOKEN)).toEqual({ header: '20px' });
   });
 });
+
+const FOCUS_SELECTOR = ":is(button, a[href], [role='button']):focus-visible";
+const SLOT_SELECTOR = "[data-slot='button']";
+const REDUCED_BLOCK =
+  /\n@media \(prefers-reduced-motion: reduce\) \{\n((?:[^{}]*\{[^{}]*\})*)[^{}]*\}\n/;
+
+const unlayeredRuleOf = (text: string, selector: string): Declarations =>
+  declarationsIn(
+    new RegExp(
+      `\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`,
+    ).exec(text)?.[1] ?? '',
+  );
+
+const reducedRuleOf = (text: string, selector: string): Declarations =>
+  unlayeredRuleOf(
+    `\n${REDUCED_BLOCK.exec(text)?.[1] ?? ''}`.replace(/\n {2}/g, '\n'),
+    selector,
+  );
+
+describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
+  it('an action shows an outline of 2px in --ring with an offset of 2px, and no ring shadow', () => {
+    expect(unlayeredRuleOf(css, FOCUS_SELECTOR)).toEqual({
+      outline: '2px solid var(--color-ring)',
+      'outline-offset': '2px',
+      '--tw-ring-shadow': '0 0 transparent',
+    });
+  });
+
+  it('a button has a hit area at its centre of 44px by 44px or more', () => {
+    expect(unlayeredRuleOf(css, SLOT_SELECTOR)).toEqual({
+      position: 'relative',
+    });
+    expect(unlayeredRuleOf(css, `${SLOT_SELECTOR}::before`)).toMatchObject({
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      'min-width': '--spacing(11)',
+      'min-height': '--spacing(11)',
+      translate: '-50% -50%',
+    });
+  });
+
+  it('with less motion a pushed button does not move, and the default variant shows its hover fill', () => {
+    expect(reducedRuleOf(css, `${SLOT_SELECTOR}:active`)).toEqual({
+      translate: 'none',
+    });
+    expect(reducedRuleOf(css, `${SLOT_SELECTOR}.bg-primary:active`)).toEqual({
+      'background-color': '--alpha(var(--color-primary) / 80%)',
+    });
+  });
+
+  it.each([
+    [
+      'the focus rule in a layer',
+      `\n${FOCUS_SELECTOR} {\n`,
+      `\n@layer base {\n  ${FOCUS_SELECTOR} {\n`,
+    ],
+    [
+      'a hit area of 40px',
+      'min-width: --spacing(11);',
+      'min-width: --spacing(10);',
+    ],
+    ['a push that moves', 'translate: none;', 'translate: 0 1px;'],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect([
+      unlayeredRuleOf(changed, FOCUS_SELECTOR),
+      unlayeredRuleOf(changed, `${SLOT_SELECTOR}::before`),
+      reducedRuleOf(changed, `${SLOT_SELECTOR}:active`),
+    ]).not.toEqual([
+      unlayeredRuleOf(css, FOCUS_SELECTOR),
+      unlayeredRuleOf(css, `${SLOT_SELECTOR}::before`),
+      reducedRuleOf(css, `${SLOT_SELECTOR}:active`),
+    ]);
+  });
+});
