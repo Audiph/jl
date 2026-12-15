@@ -179,13 +179,14 @@ describe('the header of the new look (look-foundation R-06, R-07, I-03)', () => 
     expect(classes.filter((name) => name.startsWith('border'))).toEqual([]);
   });
 
-  it('is solid with a hairline in --border under less transparency or more contrast', () => {
+  it('is solid with a hairline in --border and no blur under less transparency or more contrast', () => {
     expect(
       classesOf(headerOf()).filter((name) => name.startsWith(SOLID_VARIANT)),
     ).toEqual([
       'solid-header:border-b',
       'solid-header:border-border',
       'solid-header:bg-background',
+      'solid-header:backdrop-blur-none',
     ]);
   });
 
