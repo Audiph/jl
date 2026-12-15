@@ -45,6 +45,15 @@ enum Container {
   Body = 'body',
 }
 
+enum ThemeProblem {
+  NoDarkVariant = 'globals.css does not hold the custom variant dark',
+  SetsDarkClass = 'sets the class dark',
+  SmallSizeNotRead = 'type-small does not read --text-sm and its line height',
+  SmallSizeWritten = 'a type rule writes the font-size of --text-sm',
+  StudyLineStart = 'a rule sets another start for the line of a study',
+  ReducedLineMoves = 'with less motion the line still animates',
+}
+
 interface ColourPair {
   readonly foreground: Role;
   readonly background: Role;
@@ -82,13 +91,16 @@ const DARK_VARIANT = /\bdark:/;
 const DARK_CLASS = /(?<![\w./-])dark(?![\w:./-])/;
 const DARK_CUSTOM_VARIANT = '@custom-variant dark (&:is(.dark *));';
 const GENERATED_FOLDER = join('src', 'components', 'ui');
-const MARKUP_FILE = /\.tsx?$/;
+const TYPESCRIPT_FILE = /\.tsx?$/;
 const COLOUR_SCHEME_QUERY = 'prefers-color-scheme';
 const CONTAINER_CLEAR = '--container-*: initial;';
 const PROSE_CLEAR = '--max-width-prose: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
-const CONTAINER_TOKEN = /--container-([\w-]+):\s*([^;]+);/gm;
-const BREAKPOINT_TOKEN = /--breakpoint-([\w-]+):\s*([^;]+);/gm;
+const tokenPattern = (namespace: string): RegExp =>
+  new RegExp(`--${namespace}-([\\w-]+):\\s*([^;]+);`, 'gm');
+
+const CONTAINER_TOKEN = tokenPattern('container');
+const BREAKPOINT_TOKEN = tokenPattern('breakpoint');
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
@@ -135,6 +147,26 @@ const split = (text: string): Stylesheet => {
         outside: text.slice(0, start) + text.slice(end),
       };
 };
+
+type Declarations = Readonly<Record<string, string>>;
+
+const DECLARATION = /([\w-]+):\s*([^;{}]+);/g;
+const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+const ANY_INDENT = '\\s*';
+const NO_INDENT = '';
+
+const declarationsIn = (block: string): Declarations =>
+  Object.fromEntries(
+    Array.from(block.matchAll(DECLARATION)).map(([, name = '', value = '']) => [
+      name,
+      value.trim(),
+    ]),
+  );
+
+const ruleBodyOf = (text: string, selector: string, indent: string): string =>
+  new RegExp(
+    `(?:^|\\n)${indent}${selector.replace(REGEX_SPECIAL, '\\$&')} \\{([^}]*)\\}`,
+  ).exec(text)?.[1] ?? '';
 
 const tokensOf = (
   text: string,
@@ -424,7 +456,7 @@ describe('the default curve refers to --ease-standard (tokens-followup I-04)', (
   });
 });
 
-const EASE_TOKEN = /--ease-([\w-]+):\s*([^;]+);/gm;
+const EASE_TOKEN = tokenPattern('ease');
 const MOTION_TABLE_CURVES: Readonly<Record<string, string>> = {
   out: 'cubic-bezier(0.23, 1, 0.32, 1)',
   'out-expo': 'cubic-bezier(0.19, 1, 0.22, 1)',
@@ -491,12 +523,10 @@ const darkThemeProblems = (
   text: string,
   folder: string,
 ): ReadonlyArray<string> => [
-  ...(text.includes(DARK_CUSTOM_VARIANT)
-    ? []
-    : [`globals.css does not hold ${DARK_CUSTOM_VARIANT}`]),
+  ...(text.includes(DARK_CUSTOM_VARIANT) ? [] : [ThemeProblem.NoDarkVariant]),
   ...codeFilesHolding(folder, DARK_CLASS)
-    .filter((path) => MARKUP_FILE.test(path))
-    .map((path) => `${path} sets the class dark`),
+    .filter((path) => TYPESCRIPT_FILE.test(path))
+    .map((path) => `${path} ${ThemeProblem.SetsDarkClass}`),
 ];
 
 describe('the site has one theme (I-04, look-foundation I-05)', () => {
@@ -529,7 +559,7 @@ describe('the site has one theme (I-04, look-foundation I-05)', () => {
       "export const PART = 'dark:bg-muted https://thrudark.com/';",
     );
     expect(darkThemeProblems(css, folder)).toEqual([
-      `${join(folder, 'band.tsx')} sets the class dark`,
+      `${join(folder, 'band.tsx')} ${ThemeProblem.SetsDarkClass}`,
     ]);
   });
 
@@ -593,12 +623,12 @@ describe('the value of the hover line is its own transition (hero I-03)', () => 
   });
 });
 
-const INTRO_PROPERTY = /(--intro-[\w-]+):\s*([^;]+);/g;
+const INTRO_PROPERTY_PREFIX = '--intro-';
 
-const introPropertiesOf = (text: string): Readonly<Record<string, string>> =>
+const introPropertiesOf = (text: string): Declarations =>
   Object.fromEntries(
-    Array.from(text.matchAll(INTRO_PROPERTY)).map(
-      ([, property = '', value = '']) => [property, value.trim()],
+    Object.entries(declarationsIn(text)).filter(([property]) =>
+      property.startsWith(INTRO_PROPERTY_PREFIX),
     ),
   );
 
@@ -823,13 +853,11 @@ const reducedSelectorOf = (text: string): string | undefined =>
   REDUCED_RULE.exec(text)?.[1];
 
 const lineProblems = (text: string): ReadonlyArray<string> => [
-  ...(STUDY_LINE_OVERRIDES.test(text)
-    ? ['a rule sets another start for the line of a study']
-    : []),
+  ...(STUDY_LINE_OVERRIDES.test(text) ? [ThemeProblem.StudyLineStart] : []),
   ...(reducedSelectorOf(text) === '.intro-play .intro-line' &&
   declarationsIn(REDUCED_RULE.exec(text)?.[2] ?? '').animation === 'none'
     ? []
-    : ['with less motion the line still animates']),
+    : [ThemeProblem.ReducedLineMoves]),
 ];
 
 describe('the line of a first screen starts at 200ms on / and on a study, and is complete with less motion (look-foundation R-11)', () => {
@@ -871,7 +899,7 @@ const printRulesOf = (stylesheet: string): string =>
   PRINT_BLOCK.exec(stylesheet)?.[1] ?? '';
 
 const declarationsOf = (rules: string, selector: string): string =>
-  new RegExp(`(?:^|\\n)\\s*${selector} \\{([^}]*)\\}`).exec(rules)?.[1] ?? '';
+  ruleBodyOf(rules, selector, ANY_INDENT);
 
 describe('the print style (resume R-08)', () => {
   it('prints on A4, with a margin of 16mm on each side', () => {
@@ -910,13 +938,10 @@ interface TypeValues {
   readonly weight: string;
 }
 
-type Declarations = Readonly<Record<string, string>>;
-
 type TypeRow = Readonly<Record<TypeStep, TypeValues>>;
 
 const PX_PER_REM = 16;
 const PX_DECIMALS = 2;
-const DECLARATION = /([\w-]+):\s*([^;{}]+);/g;
 const VARIANT_BLOCK = /@variant (\w+) \{([^{}]*)\}/g;
 const REM_SIZE = /^([\d.]+)rem$/;
 const RATIO = /^calc\((\d+) \/ (\d+)\)$/;
@@ -963,14 +988,6 @@ const utilityBodyOf = (text: string, name: string): string =>
   new RegExp(`\\n@utility ${name} \\{\\n([\\s\\S]*?)\\n\\}\\n`).exec(
     text,
   )?.[1] ?? '';
-
-const declarationsIn = (block: string): Declarations =>
-  Object.fromEntries(
-    Array.from(block.matchAll(DECLARATION)).map(([, name = '', value = '']) => [
-      name,
-      value.trim(),
-    ]),
-  );
 
 const stepsOf = (
   text: string,
@@ -1037,11 +1054,11 @@ const smallSizeProblems = (text: string): ReadonlyArray<string> => {
     ...(small['font-size'] === 'var(--text-sm)' &&
     small['line-height'] === 'var(--text-sm--line-height)'
       ? []
-      : ['type-small does not read --text-sm and its line height']),
+      : [ThemeProblem.SmallSizeNotRead]),
     ...Array.from(outside.matchAll(FONT_SIZE_DECLARATION))
       .map(([, value = '']) => value.trim())
       .filter((value) => value === SMALL_SIZE)
-      .map(() => `a type rule writes font-size: ${SMALL_SIZE}`),
+      .map(() => ThemeProblem.SmallSizeWritten),
   ];
 };
 
@@ -1086,15 +1103,15 @@ describe('14px has one home (look-foundation I-01)', () => {
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(smallSizeProblems(changed)).toEqual([
-      'type-small does not read --text-sm and its line height',
-      `a type rule writes font-size: ${SMALL_SIZE}`,
+      ThemeProblem.SmallSizeNotRead,
+      ThemeProblem.SmallSizeWritten,
     ]);
   });
 });
 
-const RADIUS_TOKEN = /--radius-([\w-]+):\s*([^;]+);/gm;
-const SPACING_TOKEN = /--spacing-([\w-]+):\s*([^;]+);/gm;
-const BLUR_TOKEN = /--blur-([\w-]+):\s*([^;]+);/gm;
+const RADIUS_TOKEN = tokenPattern('radius');
+const SPACING_TOKEN = tokenPattern('spacing');
+const BLUR_TOKEN = tokenPattern('blur');
 
 describe('the space, radius and blur tokens of the new look (look-foundation R-01)', () => {
   it('the radius steps are the frame of 16px and the pill, and no other', () => {
@@ -1115,16 +1132,14 @@ const SLOT_SELECTOR = "[data-slot='button']";
 const REDUCED_BLOCK =
   /\n@media \(prefers-reduced-motion: reduce\) \{\n((?:[^{}]*\{[^{}]*\})*)[^{}]*\}\n/;
 
+const NESTED_INDENT = /\n {2}/g;
+
 const unlayeredRuleOf = (text: string, selector: string): Declarations =>
-  declarationsIn(
-    new RegExp(
-      `\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`,
-    ).exec(text)?.[1] ?? '',
-  );
+  declarationsIn(ruleBodyOf(text, selector, NO_INDENT));
 
 const reducedRuleOf = (text: string, selector: string): Declarations =>
   unlayeredRuleOf(
-    `\n${REDUCED_BLOCK.exec(text)?.[1] ?? ''}`.replace(/\n {2}/g, '\n'),
+    `\n${REDUCED_BLOCK.exec(text)?.[1] ?? ''}`.replace(NESTED_INDENT, '\n'),
     selector,
   );
 
@@ -1187,22 +1202,49 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
   });
 });
 
-const HEADER_FILL_ALPHA = 0.8;
-const HOVER_FILL_ALPHA = 0.8;
+const CONTRAST_DIGITS = 2;
+const PERCENT = 100;
+const LAYOUT_MODULE = join('src', 'app', 'layout.tsx');
+const GENERATED_BUTTON = join('src', 'components', 'ui', 'button.tsx');
+const HEADER_FILL_CLASS = 'bg-background';
+const HOVER_FILL_CLASS = 'hover:bg-primary';
+
+const alphaOfClass = (source: string, name: string): number =>
+  Number(
+    new RegExp(
+      `(?:^|[\\s"'\`])${name.replace(REGEX_SPECIAL, '\\$&')}/(\\d+)(?=[\\s"'\`])`,
+    ).exec(source)?.[1] ?? Number.NaN,
+  ) / PERCENT;
+
+const HEADER_FILL_ALPHA = alphaOfClass(
+  readFileSync(LAYOUT_MODULE, 'utf8'),
+  HEADER_FILL_CLASS,
+);
+const HOVER_FILL_ALPHA = alphaOfClass(
+  readFileSync(GENERATED_BUTTON, 'utf8'),
+  HOVER_FILL_CLASS,
+);
 const HEADER_TEXT: ReadonlyArray<Role> = [Role.Foreground, Role.Primary];
 
-const onHeaderOverBlack = (text: string, role: Role): number =>
+const onHeaderOverBlack = (
+  text: string,
+  role: Role,
+  alpha: number = HEADER_FILL_ALPHA,
+): number =>
   srgbContrastRatio(
     toSrgb(colourOf(text, role)),
-    over(toSrgb(colourOf(text, Role.Background)), HEADER_FILL_ALPHA, BLACK),
+    over(toSrgb(colourOf(text, Role.Background)), alpha, BLACK),
   );
 
-const labelOnHoverFill = (text: string): number =>
+const labelOnHoverFill = (
+  text: string,
+  alpha: number = HOVER_FILL_ALPHA,
+): number =>
   srgbContrastRatio(
     toSrgb(colourOf(text, Role.PrimaryForeground)),
     over(
       toSrgb(colourOf(text, Role.Primary)),
-      HOVER_FILL_ALPHA,
+      alpha,
       toSrgb(colourOf(text, Role.Background)),
     ),
   );
@@ -1222,9 +1264,28 @@ describe('the text on the header and on the hover fill keeps its contrast (look-
   });
 
   it('gives the values of the Surfaces table: 10.58, 5.05, and 4.90 on the hover fill', () => {
-    expect(onHeaderOverBlack(css, Role.Foreground)).toBeCloseTo(10.58, 2);
-    expect(onHeaderOverBlack(css, Role.Primary)).toBeCloseTo(5.05, 2);
-    expect(labelOnHoverFill(css)).toBeCloseTo(4.9, 2);
+    expect(onHeaderOverBlack(css, Role.Foreground)).toBeCloseTo(
+      10.58,
+      CONTRAST_DIGITS,
+    );
+    expect(onHeaderOverBlack(css, Role.Primary)).toBeCloseTo(
+      5.05,
+      CONTRAST_DIGITS,
+    );
+    expect(labelOnHoverFill(css)).toBeCloseTo(4.9, CONTRAST_DIGITS);
+  });
+
+  it('reads the alpha of each fill from its class: bg-background/80 in the layout, hover:bg-primary/80 in the generated button', () => {
+    expect([HEADER_FILL_ALPHA, HOVER_FILL_ALPHA]).toEqual([0.8, 0.8]);
+    expect(
+      alphaOfClass(
+        'className="fixed bg-background/60 flex"',
+        HEADER_FILL_CLASS,
+      ),
+    ).toBe(0.6);
+    expect(alphaOfClass('className="bg-background"', HEADER_FILL_CLASS)).toBe(
+      Number.NaN,
+    );
   });
 
   it('--input on the header fails, and a lighter primary fails on the hover fill', () => {

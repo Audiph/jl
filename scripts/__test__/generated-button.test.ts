@@ -20,6 +20,11 @@ enum Size {
   Large = 'lg',
 }
 
+enum PresetProblem {
+  Import = 'globals.css imports',
+  DarkBlock = 'globals.css has a .dark block',
+}
+
 interface Manifest {
   readonly dependencies: Readonly<Record<string, string>>;
   readonly devDependencies: Readonly<Record<string, string>>;
@@ -89,8 +94,8 @@ const importsOf = (stylesheet: string): ReadonlyArray<string> =>
 const presetProblems = (stylesheet: string): ReadonlyArray<string> => [
   ...importsOf(stylesheet)
     .filter((path) => path !== TAILWIND_IMPORT)
-    .map((path) => `globals.css imports ${path}`),
-  ...(DARK_BLOCK.test(stylesheet) ? ['globals.css has a .dark block'] : []),
+    .map((path) => `${PresetProblem.Import} ${path}`),
+  ...(DARK_BLOCK.test(stylesheet) ? [PresetProblem.DarkBlock] : []),
 ];
 
 describe('the button of shadcn/ui is installed with no init (look-foundation R-02)', () => {

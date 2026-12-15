@@ -30,6 +30,12 @@ const HEADER_LINKS: ReadonlyArray<HeaderLink> = [
   { name: LinkLabel.WriteToMe, href: Route.Contact },
 ];
 
+const headerOf = (): HTMLElement =>
+  within(renderedDocument().body).getByRole('banner');
+
+const footerOf = (): HTMLElement =>
+  within(renderedDocument().body).getByRole('contentinfo');
+
 const navigationOf = (document: Document) =>
   within(within(document.body).getByRole('navigation'));
 
@@ -155,15 +161,11 @@ describe('the header (R-03)', () => {
   });
 
   it('is fixed at the top, one header high, on the layer of the header', () => {
-    const header = within(renderedDocument().body).getByRole('banner');
-    expect(classesOf(header)).toEqual(
+    expect(classesOf(headerOf())).toEqual(
       expect.arrayContaining(['fixed', 'top-0', 'h-header', 'z-header']),
     );
   });
 });
-
-const headerOf = (): HTMLElement =>
-  within(renderedDocument().body).getByRole('banner');
 
 const MUTED_TEXT = 'text-muted-foreground';
 const SOLID_VARIANT = 'solid-header:';
@@ -225,14 +227,11 @@ describe('the skip link (R-04)', () => {
   });
 });
 
-const footerText = (): string | null =>
-  within(renderedDocument().body).getByRole('contentinfo').textContent;
+const footerText = (): string | null => footerOf().textContent;
 
 describe('the footer of the new look (look-foundation R-09)', () => {
   it('shows its line in type-small and --muted-foreground, 32px above and below', () => {
-    const line = within(renderedDocument().body)
-      .getByRole('contentinfo')
-      .querySelector('p');
+    const line = footerOf().querySelector('p');
     expect(classesOf(line)).toEqual([
       'py-8',
       'type-small',
@@ -241,7 +240,7 @@ describe('the footer of the new look (look-foundation R-09)', () => {
   });
 
   it('has no hairline', () => {
-    const footer = within(renderedDocument().body).getByRole('contentinfo');
+    const footer = footerOf();
     expect(
       [footer, ...Array.from(footer.querySelectorAll('*'))].flatMap((element) =>
         classesOf(element).filter((name) => name.startsWith('border')),
