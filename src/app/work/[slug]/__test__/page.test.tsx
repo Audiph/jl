@@ -8,7 +8,10 @@ import {
   introClassesOf,
   isIntroClass,
 } from '../../../../__test__/helpers/classes';
-import { SECTION_PADDING } from '../../../../__test__/helpers/look';
+import {
+  FRAME_CORNERS,
+  SECTION_PADDING,
+} from '../../../../__test__/helpers/look';
 import { socialKeysOf } from '../../../../__test__/helpers/metadata';
 import { ExportImages } from '../../../../__test__/helpers/images';
 import { studyOf } from '../../../../__test__/helpers/studies';
@@ -215,6 +218,13 @@ describe('the title block (R-03)', () => {
       ),
     );
     expect(order).toEqual(order.toSorted((first, second) => first - second));
+  });
+
+  it('puts the capture in the frame with corners of 16px (look-home R-14)', async () => {
+    const container = await renderStudy(StudySlug.Ravel);
+    expect(classesOf(container.querySelector('img')?.parentElement)).toEqual(
+      expect.arrayContaining([...FRAME_CORNERS]),
+    );
   });
 
   it('gives the capture no hover scale', async () => {

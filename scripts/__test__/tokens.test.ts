@@ -2,9 +2,15 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HeroText } from '../../src/copy.ts';
+import { PERCENT_SCALE } from '../../src/numbers.ts';
 import { THEME_COLOR } from '../../src/theme.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
-import { filesIn, NOT_FOUND, temporaryFolder } from './helpers/files.ts';
+import {
+  filesIn,
+  GENERATED_BUTTON,
+  NOT_FOUND,
+  temporaryFolder,
+} from './helpers/files.ts';
 import {
   BLACK,
   contrastRatio,
@@ -1322,9 +1328,8 @@ describe('a button shows its focus outline at once, and the outline variant has 
 });
 
 const CONTRAST_DIGITS = 2;
-const PERCENT = 100;
 const LAYOUT_MODULE = join('src', 'app', 'layout.tsx');
-const GENERATED_BUTTON = join('src', 'components', 'ui', 'button.tsx');
+const GENERATED_SOURCE = readFileSync(GENERATED_BUTTON, 'utf8');
 const HEADER_FILL_CLASS = 'bg-background';
 const HOVER_FILL_CLASS = 'hover:bg-primary';
 
@@ -1333,16 +1338,13 @@ const alphaOfClass = (source: string, name: string): number =>
     new RegExp(
       `(?:^|[\\s"'\`])${name.replace(REGEX_SPECIAL, '\\$&')}/(\\d+)(?=[\\s"'\`])`,
     ).exec(source)?.[1] ?? Number.NaN,
-  ) / PERCENT;
+  ) / PERCENT_SCALE;
 
 const HEADER_FILL_ALPHA = alphaOfClass(
   readFileSync(LAYOUT_MODULE, 'utf8'),
   HEADER_FILL_CLASS,
 );
-const HOVER_FILL_ALPHA = alphaOfClass(
-  readFileSync(GENERATED_BUTTON, 'utf8'),
-  HOVER_FILL_CLASS,
-);
+const HOVER_FILL_ALPHA = alphaOfClass(GENERATED_SOURCE, HOVER_FILL_CLASS);
 const HEADER_TEXT: ReadonlyArray<Role> = [Role.Foreground, Role.Primary];
 
 const onHeaderOverBlack = (
@@ -1420,13 +1422,13 @@ describe('the text on the header and on the hover fill keeps its contrast (look-
 
 const OUTLINE_FILL_CLASS = 'bg-input';
 const OUTLINE_HOVER_FILL_CLASS = 'hover:bg-input';
-const GENERATED_SOURCE = readFileSync(GENERATED_BUTTON, 'utf8');
 const OUTLINE_FILL_ALPHA = alphaOfClass(GENERATED_SOURCE, OUTLINE_FILL_CLASS);
 const OUTLINE_HOVER_FILL_ALPHA = alphaOfClass(
   GENERATED_SOURCE,
   OUTLINE_HOVER_FILL_CLASS,
 );
 const SOLID_FILL = 1;
+const LAST_PASSING_ALPHA = 0.9;
 
 const labelOnOutlineFill = (text: string, alpha: number): number =>
   srgbContrastRatio(
@@ -1471,5 +1473,12 @@ describe('the label of the copy button keeps its contrast on its fills, and its 
 
   it('a solid fill of --input fails the check: 3.73, where 90% still gives 4.51', () => {
     expect(labelOnOutlineFill(css, SOLID_FILL)).toBeLessThan(TEXT_CONTRAST);
+    expect(labelOnOutlineFill(css, SOLID_FILL)).toBeCloseTo(
+      3.73,
+      CONTRAST_DIGITS,
+    );
+    expect(labelOnOutlineFill(css, LAST_PASSING_ALPHA)).toBeGreaterThanOrEqual(
+      TEXT_CONTRAST,
+    );
   });
 });

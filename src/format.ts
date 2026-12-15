@@ -1,4 +1,4 @@
-import { PERCENT_SCALE } from './numbers';
+import { PERCENT_SCALE } from './numbers.ts';
 
 export const BRITISH_ENGLISH = 'en-GB';
 

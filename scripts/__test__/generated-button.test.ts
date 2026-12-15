@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Button, buttonVariants } from '../../src/components/ui/button.tsx';
+import { GENERATED_BUTTON } from './helpers/files.ts';
 
 enum ButtonPackage {
   BaseUi = '@base-ui/react',
@@ -75,7 +76,6 @@ const OUTLINE_CLASSES: ReadonlyArray<string> = [
   'aria-expanded:text-foreground',
 ];
 
-const GENERATED_BUTTON = 'src/components/ui/button.tsx';
 const OUTLINE_VARIANT = /\n\s*outline:\s*'([^']*)'/;
 const STYLESHEET = 'src/app/globals.css';
 const ICON_PACKAGE = /icon|lucide/i;
