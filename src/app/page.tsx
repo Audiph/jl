@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { Button } from '../components/button';
+import { ButtonLink } from '../components/button-link';
 import { CAPTURE_FRAME } from '../components/capture-frame';
 import { Container } from '../components/container';
 import { ContactBlock } from '../components/contact-block';
@@ -68,7 +68,7 @@ const HomePage = () => (
             )}
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <Button href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</Button>
+            <ButtonLink href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</ButtonLink>
             <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
           </div>
         </div>
