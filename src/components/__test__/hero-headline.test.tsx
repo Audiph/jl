@@ -45,14 +45,12 @@ describe('HeroHeadline (hero R-07)', () => {
     );
   });
 
-  it('keeps the display style and the narrow width of the headline, in the headline font stack (hero R-10)', () => {
+  it('is type-display with balanced lines, in the face of the text with its generated fallback (look-foundation R-10, D6)', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
     expect(classesOf(headlineOf(container))).toEqual([
-      'font-headline',
-      'text-display',
-      'font-stretch-condensed',
+      'type-display',
       'text-balance',
     ]);
   });
@@ -97,22 +95,25 @@ describe('a copy of the headline gives its words once (hero R-11)', () => {
 });
 
 describe('the hover line (hero R-05, R-06)', () => {
-  it('holds the words "hover state" in one inline wrapper, so the phrase does not break and its name has no space before the full stop, and puts the full stop after it', () => {
+  it('holds "hover state", its full stop and then its line in one inline wrapper, so a copy ends at the full stop (look-foundation R-13)', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
     const phrases = container.getElementsByClassName(HoverLineClass.Phrase);
     expect(phrases).toHaveLength(1);
     const phrase = phrases[0];
-    expect(classesOf(phrase)).toEqual([HoverLineClass.Phrase, 'relative']);
-    expect(phrase?.firstChild?.textContent).toBe(HeroText.HoverPhrase);
-    const nowrap = phrase?.parentElement;
-    expect(classesOf(nowrap)).toEqual(['whitespace-nowrap']);
-    expect(nowrap?.lastChild?.textContent).toBe('.');
-    expect(nowrap?.lastChild?.nodeType).toBe(Node.TEXT_NODE);
+    expect(classesOf(phrase)).toEqual([HoverLineClass.Phrase]);
+    expect(phrase?.textContent).toBe(HeroText.HoverPhrase);
+    const wrapper = phrase?.parentElement;
+    expect(classesOf(wrapper)).toEqual(['relative', 'whitespace-nowrap']);
+    const [first, stop, line] = Array.from(wrapper?.childNodes ?? []);
+    expect(first).toBe(phrase);
+    expect(stop?.nodeType).toBe(Node.TEXT_NODE);
+    expect(stop?.textContent).toBe('.');
+    expect(line).toBe(hoverLinesOf(container)[0]);
   });
 
-  it('is a dimension line in a span after the phrase, absolute, with the value of its transition', () => {
+  it('is a dimension line in a span after the full stop, absolute under the phrase and its stop, with the value of its transition', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );

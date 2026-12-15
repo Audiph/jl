@@ -24,7 +24,7 @@ import {
   WORK_ENTRY_VALUES,
 } from '../../../../copy';
 import { MotionProvider } from '../../../../motion/motion-provider';
-import { IntroClass, introWordsClass } from '../../../../motion/settings';
+import { IntroClass } from '../../../../motion/settings';
 import { Route } from '../../../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../../../site';
 import StudyPage, {
@@ -103,12 +103,6 @@ const FACTS: Readonly<Record<StudySlug, ReadonlyArray<ReadonlyArray<string>>>> =
       ],
     ],
   };
-
-const WORD_COUNTS: Readonly<Record<StudySlug, number>> = {
-  [StudySlug.Continue]: 6,
-  [StudySlug.MarysLandFarm]: 9,
-  [StudySlug.Ravel]: 11,
-};
 
 const factsOf = (
   container: HTMLElement,
@@ -395,11 +389,11 @@ describe('the study intro (R-07)', () => {
   );
 
   it.each(SLUGS)(
-    '%s gives intro-words-N to the block and an intro class to the line alone: the title, the facts and the capture are at rest',
+    '%s gives an intro class to the line alone, with no class of a word count: the title, the facts and the capture are at rest (look-foundation R-11)',
     async (slug) => {
       const container = await renderStudy(slug);
       const title = sectionOf(container, PageSection.Title);
-      expect(classesOf(title)).toContain(introWordsClass(WORD_COUNTS[slug]));
+      expect(introClassesOf(title)).toEqual([IntroClass.Play]);
       const intro = Array.from(title.querySelectorAll('*')).filter(
         (element) => introClassesOf(element).length > 0,
       );
@@ -413,7 +407,7 @@ describe('the study intro (R-07)', () => {
 
 describe('nothing else on a study page moves (R-08)', () => {
   it.each(SLUGS)(
-    '%s holds the three intro classes of its block and its line, and no other',
+    '%s holds the two intro classes of its block and its line, and no other',
     async (slug) => {
       const html = await htmlOf(slug);
       const classes = Array.from(
@@ -422,7 +416,6 @@ describe('nothing else on a study page moves (R-08)', () => {
           .querySelectorAll('*'),
       ).flatMap((element) => classesOf(element));
       expect(classes.filter(isIntroClass)).toEqual([
-        introWordsClass(WORD_COUNTS[slug]),
         IntroClass.Play,
         IntroClass.Line,
       ]);

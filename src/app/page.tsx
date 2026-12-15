@@ -53,24 +53,22 @@ const HomePage = () => (
   <>
     <HeroIntro>
       <Container>
-        <div className="py-16">
-          <HeroHeadline>{HeroText.Headline}</HeroHeadline>
-          <div className={`mt-6 ${IntroClass.Line}`}>
-            <DimensionLine
-              value={wordCountLabel(countWords(HeroText.Headline))}
-            />
-          </div>
-          <p className="mt-8 max-w-prose text-body-lg text-pretty">
-            {heroBody(
-              PROFILE,
-              yearsOfSoftware(ROLES, buildMonth()),
-              regionsAbroad(ROLES, PROFILE.country),
-            )}
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <ButtonLink href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</ButtonLink>
-            <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
-          </div>
+        <HeroHeadline>{HeroText.Headline}</HeroHeadline>
+        <div className={`mt-8 ${IntroClass.Line}`}>
+          <DimensionLine
+            value={wordCountLabel(countWords(HeroText.Headline))}
+          />
+        </div>
+        <p className="mt-10 max-w-lead type-lead text-pretty text-muted-foreground">
+          {heroBody(
+            PROFILE,
+            yearsOfSoftware(ROLES, buildMonth()),
+            regionsAbroad(ROLES, PROFILE.country),
+          )}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
+          <ButtonLink href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</ButtonLink>
+          <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
         </div>
       </Container>
     </HeroIntro>

@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { classesOf } from '../../__test__/helpers/classes';
+import { classesOf, introClassesOf } from '../../__test__/helpers/classes';
 import { StudySlug } from '../../content/studies';
 import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
@@ -12,7 +12,6 @@ import { StudyIntro } from '../study-intro';
 
 const ROUTE = studyRoute(StudySlug.Ravel);
 const OTHER_ROUTE = studyRoute(StudySlug.Continue);
-const WORDS = 11;
 
 interface PageProps {
   readonly route?: IntroRoute;
@@ -22,11 +21,7 @@ interface PageProps {
 const Page = ({ route, hero = false }: PageProps) => (
   <MotionProvider>
     {hero ? <HeroIntro>Headline</HeroIntro> : null}
-    {route === undefined ? null : (
-      <StudyIntro route={route} wordCount={WORDS}>
-        Title
-      </StudyIntro>
-    )}
+    {route === undefined ? null : <StudyIntro route={route}>Title</StudyIntro>}
   </MotionProvider>
 );
 
@@ -34,14 +29,14 @@ const studyOf = (container: HTMLElement): Element | null =>
   container.querySelector('section:last-of-type');
 
 describe('StudyIntro (studies R-07)', () => {
-  it('is a section around its children, with the class of its word count', () => {
+  it('is a section around its children, with no class of a word count (look-foundation R-11)', () => {
     const { container } = render(
-      <StudyIntro route={ROUTE} wordCount={WORDS}>
+      <StudyIntro route={ROUTE}>
         <p>Title</p>
       </StudyIntro>,
     );
     expect(studyOf(container)?.textContent).toBe('Title');
-    expect(classesOf(studyOf(container))).toContain('intro-words-11');
+    expect(introClassesOf(studyOf(container))).toEqual([IntroClass.Play]);
   });
 
   it('puts intro-play in the server render, so the intro plays with no script', () => {
@@ -50,22 +45,17 @@ describe('StudyIntro (studies R-07)', () => {
   });
 
   it('with no provider, plays the intro', () => {
-    const { container } = render(
-      <StudyIntro route={ROUTE} wordCount={WORDS}>
-        Title
-      </StudyIntro>,
-    );
+    const { container } = render(<StudyIntro route={ROUTE}>Title</StudyIntro>);
     expect(classesOf(studyOf(container))).toContain(IntroClass.Play);
   });
 
-  it('in one provider, the first mount plays and a second mount of the same study does not, and keeps its word class', () => {
+  it('in one provider, the first mount plays and a second mount of the same study does not', () => {
     const { container, rerender } = render(<Page route={ROUTE} />);
     expect(classesOf(studyOf(container))).toContain(IntroClass.Play);
     rerender(<Page />);
     expect(studyOf(container)).toBeNull();
     rerender(<Page route={ROUTE} />);
-    expect(classesOf(studyOf(container))).not.toContain(IntroClass.Play);
-    expect(classesOf(studyOf(container))).toContain('intro-words-11');
+    expect(introClassesOf(studyOf(container))).toEqual([]);
   });
 
   it('another study plays after the first one played', () => {
@@ -92,9 +82,7 @@ describe('StudyIntro (studies R-07)', () => {
     const markPlayed = vi.fn();
     render(
       <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
-        <StudyIntro route={ROUTE} wordCount={WORDS}>
-          Title
-        </StudyIntro>
+        <StudyIntro route={ROUTE}>Title</StudyIntro>
       </IntroContext>,
     );
     expect(markPlayed.mock.calls).toEqual([[ROUTE]]);

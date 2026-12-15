@@ -18,7 +18,6 @@ import { STUDY_BODIES } from '../../../content/study-bodies';
 import {
   CAPTURE_ALT,
   ContactText,
-  countWords,
   StudyText,
   studyFacts,
   STUDY_DESCRIPTIONS,
@@ -65,11 +64,7 @@ const StudyPage = async ({ params }: StudyPageProps) => {
   const next = nextStudy(STUDIES, study);
   return (
     <>
-      <StudyIntro
-        key={study.slug}
-        route={studyRoute(study.slug)}
-        wordCount={countWords(study.title)}
-      >
+      <StudyIntro key={study.slug} route={studyRoute(study.slug)}>
         <Container>
           <div className="grid gap-12 md:grid-cols-2 md:items-start">
             <div>
