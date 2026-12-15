@@ -57,10 +57,14 @@
   --text-icon--line-height: 0.95;
   --text-icon--letter-spacing: -0.03em;
   --text-icon--font-weight: 650;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(20 / 14);
 
   --font-headline: 'archivo', 'archivo condensed fallback', sans-serif;
 
   --radius-*: initial;
+  --radius-2xl: 1rem;
+  --radius-4xl: calc(infinity * 1px);
 
   --ease-*: initial;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -68,13 +72,17 @@
   --ease-standard: ease;
   --default-transition-timing-function: var(--ease-standard);
 
-  --breakpoint-xs: 23rem;
+  --breakpoint-xs: 24rem;
 
-  --spacing-header: 3.5rem;
+  --spacing-header: 3.25rem;
+
+  --blur-header: 20px;
 
   --container-*: initial;
   --container-page: 75rem;
   --container-prose: 65ch;
+  --container-lead: 36rem;
+  --container-body: 30rem;
   --max-width-prose: initial;
 }
 
@@ -90,6 +98,87 @@
 @utility link-underline {
   text-decoration-thickness: 0.09em;
   text-underline-offset: 0.2em;
+}
+
+@utility type-display {
+  font-size: 2.5rem;
+  line-height: calc(44 / 40);
+  letter-spacing: -0.02em;
+  font-weight: 600;
+
+  @variant md {
+    font-size: 4rem;
+    line-height: calc(68 / 64);
+    letter-spacing: -0.025em;
+  }
+
+  @variant lg {
+    font-size: 5rem;
+    line-height: calc(84 / 80);
+    letter-spacing: -0.03em;
+  }
+}
+
+@utility type-title {
+  font-size: 2rem;
+  line-height: calc(36 / 32);
+  letter-spacing: -0.015em;
+  font-weight: 600;
+
+  @variant md {
+    font-size: 2.5rem;
+    line-height: calc(44 / 40);
+    letter-spacing: -0.02em;
+  }
+
+  @variant lg {
+    font-size: 3rem;
+    line-height: calc(52 / 48);
+    letter-spacing: -0.02em;
+  }
+}
+
+@utility type-heading {
+  font-size: 1.5rem;
+  line-height: calc(28 / 24);
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+@utility type-lead {
+  font-size: 1.125rem;
+  line-height: calc(26 / 18);
+  letter-spacing: 0;
+  font-weight: 400;
+
+  @variant md {
+    font-size: 1.25rem;
+    line-height: calc(28 / 20);
+  }
+}
+
+@utility type-body {
+  font-size: 1rem;
+  line-height: calc(24 / 16);
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+@utility type-small {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: calc(16 / 12);
+  letter-spacing: 0.06em;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }
 
 @utility intro-words-* {

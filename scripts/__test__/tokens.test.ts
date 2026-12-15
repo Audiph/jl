@@ -33,6 +33,8 @@ enum Namespace {
 enum Container {
   Page = 'page',
   Prose = 'prose',
+  Lead = 'lead',
+  Body = 'body',
 }
 
 interface ColourPair {
@@ -86,7 +88,7 @@ const SCROLL_PADDING_DECLARATION = /scroll-padding-top:\s*([^;]+);/;
 const SCROLL_PADDING = 'calc(var(--spacing-header) + --spacing(2))';
 const DEFAULT_CURVE = 'var(--ease-standard)';
 const REM_VALUE = /^\d+(\.\d+)?rem$/;
-const XS_BREAKPOINT = '23rem';
+const XS_BREAKPOINT = '24rem';
 
 const PAIRS: ReadonlyArray<ColourPair> = [
   ...[Role.Foreground, Role.MutedForeground, Role.Primary].map(
@@ -319,12 +321,14 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   });
 });
 
-describe('the container scale holds only page and prose (tokens-followup I-01)', () => {
-  it('clears the scale first, then names only the two containers, 75rem and 65ch', () => {
+describe('the container scale holds the page, the prose of the built look and the two measures (tokens-followup I-01, look-foundation R-01)', () => {
+  it('clears the scale first, then names only the four containers: 75rem, 65ch, 36rem and 30rem', () => {
     expect(containerProblems(css)).toEqual([]);
     expect(tokensOf(css, CONTAINER_TOKEN)).toEqual({
       [Container.Page]: '75rem',
       [Container.Prose]: '65ch',
+      [Container.Lead]: '36rem',
+      [Container.Body]: '30rem',
     });
   });
 
@@ -376,7 +380,7 @@ describe('the scroll padding is calculated from the header (tokens-followup I-02
 });
 
 describe('each breakpoint is in rem (tokens-followup I-03)', () => {
-  it('defines xs as 23rem, and every breakpoint in rem', () => {
+  it('defines xs as 24rem (look-foundation D4), and every breakpoint in rem', () => {
     expect(tokensOf(css, BREAKPOINT_TOKEN)).toEqual(
       expect.objectContaining({ xs: XS_BREAKPOINT }),
     );
@@ -869,5 +873,228 @@ describe('the print style (resume R-08)', () => {
     expect(declarationsOf(printRulesOf(css), 'html')).toContain(
       'background-color: transparent;',
     );
+  });
+});
+
+enum TypeRole {
+  Display = 'display',
+  Title = 'title',
+  Heading = 'heading',
+  Lead = 'lead',
+  Body = 'body',
+  Small = 'small',
+  Label = 'label',
+}
+
+enum TypeStep {
+  Base = 'base',
+  Medium = 'md',
+  Large = 'lg',
+}
+
+interface TypeValues {
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly tracking: string;
+  readonly weight: string;
+}
+
+type Declarations = Readonly<Record<string, string>>;
+
+type TypeRow = Readonly<Record<TypeStep, TypeValues>>;
+
+const PX_PER_REM = 16;
+const PX_DECIMALS = 2;
+const DECLARATION = /([\w-]+):\s*([^;{}]+);/g;
+const VARIANT_BLOCK = /@variant (\w+) \{([^{}]*)\}/g;
+const REM_SIZE = /^([\d.]+)rem$/;
+const RATIO = /^calc\((\d+) \/ (\d+)\)$/;
+const THEME_REFERENCE = /^var\((--[\w-]+)\)$/;
+const SMALL_SIZE = '0.875rem';
+const FONT_SIZE_DECLARATION = /font-size:\s*([^;]+);/g;
+
+const rowOf = (
+  size: number,
+  lineHeight: number,
+  tracking: string,
+  weight: string,
+): TypeValues => ({ size, lineHeight, tracking, weight });
+
+const allSteps = (row: TypeValues): TypeRow => ({
+  [TypeStep.Base]: row,
+  [TypeStep.Medium]: row,
+  [TypeStep.Large]: row,
+});
+
+const TYPE_TABLE: Readonly<Record<TypeRole, TypeRow>> = {
+  [TypeRole.Display]: {
+    [TypeStep.Base]: rowOf(40, 44, '-0.02em', '600'),
+    [TypeStep.Medium]: rowOf(64, 68, '-0.025em', '600'),
+    [TypeStep.Large]: rowOf(80, 84, '-0.03em', '600'),
+  },
+  [TypeRole.Title]: {
+    [TypeStep.Base]: rowOf(32, 36, '-0.015em', '600'),
+    [TypeStep.Medium]: rowOf(40, 44, '-0.02em', '600'),
+    [TypeStep.Large]: rowOf(48, 52, '-0.02em', '600'),
+  },
+  [TypeRole.Heading]: allSteps(rowOf(24, 28, '-0.01em', '600')),
+  [TypeRole.Lead]: {
+    [TypeStep.Base]: rowOf(18, 26, '0', '400'),
+    [TypeStep.Medium]: rowOf(20, 28, '0', '400'),
+    [TypeStep.Large]: rowOf(20, 28, '0', '400'),
+  },
+  [TypeRole.Body]: allSteps(rowOf(16, 24, '0', '400')),
+  [TypeRole.Small]: allSteps(rowOf(14, 20, '0', '400')),
+  [TypeRole.Label]: allSteps(rowOf(12, 16, '0.06em', '400')),
+};
+
+const utilityBodyOf = (text: string, name: string): string =>
+  new RegExp(`\\n@utility ${name} \\{\\n([\\s\\S]*?)\\n\\}\\n`).exec(
+    text,
+  )?.[1] ?? '';
+
+const declarationsIn = (block: string): Declarations =>
+  Object.fromEntries(
+    Array.from(block.matchAll(DECLARATION)).map(([, name = '', value = '']) => [
+      name,
+      value.trim(),
+    ]),
+  );
+
+const stepsOf = (
+  text: string,
+  role: TypeRole,
+): Readonly<Record<TypeStep, Declarations>> => {
+  const body = utilityBodyOf(text, `type-${role}`);
+  const variants = Object.fromEntries(
+    Array.from(body.matchAll(VARIANT_BLOCK)).map(
+      ([, step = '', block = '']) => [step, declarationsIn(block)],
+    ),
+  );
+  const base = declarationsIn(body.replace(VARIANT_BLOCK, ''));
+  const medium = { ...base, ...variants[TypeStep.Medium] };
+  return {
+    [TypeStep.Base]: base,
+    [TypeStep.Medium]: medium,
+    [TypeStep.Large]: { ...medium, ...variants[TypeStep.Large] },
+  };
+};
+
+const themeValueOf = (text: string, value: string): string => {
+  const property = THEME_REFERENCE.exec(value)?.[1];
+  return property === undefined
+    ? value
+    : (customPropertyOf(split(text).theme, property) ?? value);
+};
+
+const pxOfSize = (text: string, value: string): number =>
+  Number(REM_SIZE.exec(themeValueOf(text, value))?.[1] ?? Number.NaN) *
+  PX_PER_REM;
+
+const pxOfLineHeight = (text: string, value: string, size: number): number => {
+  const [, over = '', under = ''] = RATIO.exec(themeValueOf(text, value)) ?? [];
+  return (Number(over) / Number(under)) * size;
+};
+
+const roundedPx = (px: number): number => Number(px.toFixed(PX_DECIMALS));
+
+const typeValuesOf = (text: string, declarations: Declarations): TypeValues => {
+  const size = pxOfSize(text, declarations['font-size'] ?? '');
+  return {
+    size: roundedPx(size),
+    lineHeight: roundedPx(
+      pxOfLineHeight(text, declarations['line-height'] ?? '', size),
+    ),
+    tracking: declarations['letter-spacing'] ?? '',
+    weight: declarations['font-weight'] ?? '',
+  };
+};
+
+const typeTableOf = (text: string, role: TypeRole): TypeRow => {
+  const steps = stepsOf(text, role);
+  return {
+    [TypeStep.Base]: typeValuesOf(text, steps[TypeStep.Base]),
+    [TypeStep.Medium]: typeValuesOf(text, steps[TypeStep.Medium]),
+    [TypeStep.Large]: typeValuesOf(text, steps[TypeStep.Large]),
+  };
+};
+
+const smallSizeProblems = (text: string): ReadonlyArray<string> => {
+  const small = stepsOf(text, TypeRole.Small)[TypeStep.Base];
+  const { outside } = split(text);
+  return [
+    ...(small['font-size'] === 'var(--text-sm)' &&
+    small['line-height'] === 'var(--text-sm--line-height)'
+      ? []
+      : ['type-small does not read --text-sm and its line height']),
+    ...Array.from(outside.matchAll(FONT_SIZE_DECLARATION))
+      .map(([, value = '']) => value.trim())
+      .filter((value) => value === SMALL_SIZE)
+      .map(() => `a type rule writes font-size: ${SMALL_SIZE}`),
+  ];
+};
+
+describe('the type roles of the new look are those of the Type table (look-foundation R-01)', () => {
+  it.each(Object.values(TypeRole))(
+    'type-%s has the size, line height, tracking and weight of its row at each step',
+    (role) => {
+      expect(typeTableOf(css, role)).toEqual(TYPE_TABLE[role]);
+    },
+  );
+
+  it('type-label is the mono face in capitals, with tabular figures', () => {
+    expect(stepsOf(css, TypeRole.Label)[TypeStep.Base]).toMatchObject({
+      'font-family': 'var(--font-mono)',
+      'text-transform': 'uppercase',
+      'font-variant-numeric': 'tabular-nums',
+    });
+  });
+
+  it('a copy with a changed step fails the check', () => {
+    const changed = css.replace(
+      'font-size: 5rem;\n    line-height: calc(84 / 80);',
+      'font-size: 5.5rem;\n    line-height: calc(84 / 80);',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(typeTableOf(changed, TypeRole.Display)).not.toEqual(
+      TYPE_TABLE[TypeRole.Display],
+    );
+  });
+});
+
+describe('14px has one home (look-foundation I-01)', () => {
+  it('--text-sm is 14px on a line of 20px, and type-small reads the two', () => {
+    expect(customPropertyOf(split(css).theme, '--text-sm')).toBe(SMALL_SIZE);
+    expect(smallSizeProblems(css)).toEqual([]);
+  });
+
+  it('a copy with font-size: 0.875rem in type-small fails the check', () => {
+    const changed = css.replace(
+      'font-size: var(--text-sm);',
+      `font-size: ${SMALL_SIZE};`,
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(smallSizeProblems(changed)).toEqual([
+      'type-small does not read --text-sm and its line height',
+      `a type rule writes font-size: ${SMALL_SIZE}`,
+    ]);
+  });
+});
+
+const RADIUS_TOKEN = /--radius-([\w-]+):\s*([^;]+);/gm;
+const SPACING_TOKEN = /--spacing-([\w-]+):\s*([^;]+);/gm;
+const BLUR_TOKEN = /--blur-([\w-]+):\s*([^;]+);/gm;
+
+describe('the space, radius and blur tokens of the new look (look-foundation R-01)', () => {
+  it('the radius steps are the frame of 16px and the pill, and no other', () => {
+    expect(tokensOf(css, RADIUS_TOKEN)).toEqual({
+      '2xl': '1rem',
+      '4xl': 'calc(infinity * 1px)',
+    });
+  });
+
+  it('the header is 52px high, with a blur of 20px', () => {
+    expect(tokensOf(css, SPACING_TOKEN)).toEqual({ header: '3.25rem' });
+    expect(tokensOf(css, BLUR_TOKEN)).toEqual({ header: '20px' });
   });
 });
