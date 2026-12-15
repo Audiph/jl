@@ -13,8 +13,13 @@ import { classesOf } from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
 import { COPIED_MS, CopyAddress } from '../copy-address';
+import { buttonVariants } from '../ui/button';
 
 const ONE_SECOND_MS = 1_000;
+const REPLACED_EDGES: ReadonlyArray<string> = [
+  'border-transparent',
+  'border-border',
+];
 const CLIPBOARD = 'clipboard';
 const REFUSED = new Error('Write permission denied.');
 
@@ -263,9 +268,7 @@ describe('the copy column takes its width from the button (home-sections R-09)',
 
   it('keeps the label on one line, so the column is never narrower than the button', () => {
     renderButton();
-    expect(classesOf(buttonOf().firstElementChild)).toContain(
-      'whitespace-nowrap',
-    );
+    expect(classesOf(buttonOf())).toContain('whitespace-nowrap');
   });
 });
 
@@ -276,49 +279,63 @@ describe('a long press on the copy button', () => {
   });
 });
 
-describe('the look and the press of the copy button (home-sections R-11)', () => {
-  it('is a button of type button, with a 1px edge in --input, its text in --primary, and a minimum height of 44px', () => {
+describe('the look and the press of the copy button (look-home R-05, D1)', () => {
+  it('is the generated Button of the outline variant in the default size, a button of type button with the slot of the rules with no layer', () => {
     renderButton();
-    const face = buttonOf().firstElementChild;
     expect(buttonOf().getAttribute('type')).toBe('button');
-    expect(classesOf(face)).toEqual(
+    expect(buttonOf().getAttribute('data-slot')).toBe('button');
+    expect(classesOf(buttonOf())).toEqual(
+      expect.arrayContaining(
+        buttonVariants({ variant: 'outline', size: 'default' })
+          .split(' ')
+          .filter((name) => !REPLACED_EDGES.includes(name)),
+      ),
+    );
+  });
+
+  it('has its edge in --input in place of the generated --border, its fill of --input at 30% and 50% on hover, and its label in the colour of the page', () => {
+    renderButton();
+    const classes = classesOf(buttonOf());
+    expect(classes).toEqual(
       expect.arrayContaining([
-        'border',
         'border-input',
-        'text-primary',
-        'min-h-11',
+        'bg-input/30',
+        'hover:bg-input/50',
       ]),
     );
-    expect(classesOf(face).filter((name) => name.startsWith('bg-'))).toEqual(
+    expect(classes.filter((name) => REPLACED_EDGES.includes(name))).toEqual([]);
+    expect(classes.filter((name) => name.startsWith('text-primary'))).toEqual(
       [],
     );
   });
 
-  it('changes the edge and the text to --primary-hover on hover in 150ms on ease, and on press under reduced motion', () => {
+  it('moves 1px down on a push, as generated, with no scale and no class of the built look', () => {
     renderButton();
-    expect(classesOf(buttonOf().firstElementChild)).toEqual(
-      expect.arrayContaining([
-        'transition-colors',
-        'duration-150',
-        'ease-standard',
-        'group-hover:border-primary-hover',
-        'group-hover:text-primary-hover',
-        'motion-reduce:group-active:border-primary-hover',
-        'motion-reduce:group-active:text-primary-hover',
-      ]),
+    const classes = classesOf(buttonOf());
+    expect(
+      classes.filter((name) => name.endsWith(':translate-y-px')),
+    ).toHaveLength(1);
+    expect(classes.filter((name) => name.includes('scale'))).toEqual([]);
+    expect(classes.filter((name) => name.includes('primary-hover'))).toEqual(
+      [],
     );
   });
 
-  it('scales to 0.97 on press in 150ms on --ease-out, only where motion is allowed', () => {
+  it('keeps its two labels in one grid cell, so Copied changes no width', () => {
     renderButton();
-    expect(classesOf(buttonOf())).toEqual(
-      expect.arrayContaining([
-        'group',
-        'motion-safe:transition-transform',
-        'motion-safe:active:scale-97',
-        'duration-150',
-        'ease-out',
-      ]),
-    );
+    const cell = buttonOf().firstElementChild;
+    expect(classesOf(cell)).toEqual(['grid']);
+    expect(Array.from(cell?.children ?? []).map(classesOf)).toEqual([
+      ['col-start-1', 'row-start-1'],
+      ['col-start-1', 'row-start-1', 'invisible'],
+    ]);
+  });
+
+  it('writes its status line in type-body and --muted-foreground', () => {
+    renderButton();
+    expect(classesOf(statusOf())).toEqual([
+      'type-body',
+      'text-muted-foreground',
+    ]);
   });
 });
