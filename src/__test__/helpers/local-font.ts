@@ -4,6 +4,7 @@ export interface LocalFontOptions {
   readonly src: string;
   readonly weight: string;
   readonly variable: string;
+  readonly adjustFontFallback?: boolean;
 }
 
 export interface LoadedFont {

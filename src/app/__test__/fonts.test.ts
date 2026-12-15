@@ -8,7 +8,7 @@ const { archivo, plexMono } = await import('../fonts');
 const callsAtImport = localFontMock.mock.calls.map(([options]) => options);
 
 describe('the two fonts of the site (R-02)', () => {
-  it('loads Archivo from its file with the weight axis only, with the full weight range and no width range (look-foundation D5), then IBM Plex Mono Regular, one weight', () => {
+  it('loads Archivo from its file with the weight axis only, with the full weight range and no width range (look-foundation D5), then IBM Plex Mono Regular, one weight, with no generated fallback', () => {
     expect(callsAtImport).toEqual([
       {
         src: './fonts/archivo-latin-wght-normal.woff2',
@@ -19,8 +19,15 @@ describe('the two fonts of the site (R-02)', () => {
         src: './fonts/IBMPlexMono-Regular.woff2',
         weight: '400',
         variable: '--font-plex-mono',
+        adjustFontFallback: false,
       },
     ]);
+  });
+
+  it('gives IBM Plex Mono no generated fallback, so its stack falls to the generic monospace and not to Arial (look-foundation R-14)', () => {
+    const [archivoOptions, plexOptions] = callsAtImport;
+    expect(plexOptions?.adjustFontFallback).toBe(false);
+    expect(archivoOptions?.adjustFontFallback).toBeUndefined();
   });
 
   it('exposes each font as a CSS variable, and globals.css maps each variable to a family of the theme', () => {
