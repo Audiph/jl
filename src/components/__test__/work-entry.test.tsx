@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
+import { FRAME_CORNERS } from '../../__test__/helpers/look';
 import {
   ExportImages,
   NEXT_IMAGE_STYLE,
@@ -54,6 +55,46 @@ describe('a work entry (work R-01, R-02)', () => {
     expect(classesOf(arrow)).toContain('font-mono');
   });
 
+  it('has the meta line in type-body and --muted-foreground, 8px below the title, and the line and the arrow 24px below it, 16px apart (look-home R-02)', () => {
+    renderEntry();
+    const meta = document.getElementById('work-ravel-meta');
+    expect(classesOf(meta)).toEqual([
+      'mt-2',
+      'type-body',
+      'text-muted-foreground',
+    ]);
+    expect(classesOf(meta?.nextElementSibling)).toEqual([
+      'mt-6',
+      'flex',
+      'items-center',
+      'gap-4',
+    ]);
+  });
+
+  it('has the grid of an entry: 24px apart, and two columns 48px apart from md, centred', () => {
+    renderEntry();
+    expect(classesOf(screen.getByRole('link', { name: ravel.title }))).toEqual([
+      'group',
+      'grid',
+      'gap-6',
+      'md:grid-cols-2',
+      'md:items-center',
+      'md:gap-12',
+    ]);
+  });
+
+  it('wraps its dimension line in the one div of InViewLine, with no class in the HTML (look-home R-07, I-01)', () => {
+    const html = renderToStaticMarkup(
+      <ExportImages>
+        <ol>
+          <WorkEntry study={ravel} />
+        </ol>
+      </ExportImages>,
+    );
+    expect(html).toMatch(/<div class="flex-1"><div><p class="flex/);
+    expect(html).not.toMatch(/line-pending|line-play/);
+  });
+
   it('makes its ids from the slug', () => {
     expect(
       Object.values(EntryPart).map((part) =>
@@ -80,7 +121,7 @@ describe('the capture of an entry (work R-05)', () => {
     );
   });
 
-  it('sits in a square frame with no radius, which clips it, and has the inset edge of black at 10% on a layer above the image, so the hover scale does not cover it', () => {
+  it('sits in a square frame with corners of 16px, which clips it in its own stacking context, and has the inset edge of black at 10% with the same corners on a layer above the image, so the hover scale does not cover it (look-home R-03)', () => {
     const { container } = renderEntry();
     const frame = container.querySelector('img')?.parentElement;
     expect(classesOf(frame)).toEqual(
@@ -94,11 +135,9 @@ describe('the capture of an entry (work R-05)', () => {
         'after:outline-1',
         'after:-outline-offset-1',
         'after:outline-image-edge',
+        ...FRAME_CORNERS,
       ]),
     );
-    expect(
-      classesOf(frame).filter((name) => name.startsWith('rounded')),
-    ).toEqual([]);
     expect(
       classesOf(frame).filter((name) => name.startsWith('outline')),
     ).toEqual([]);

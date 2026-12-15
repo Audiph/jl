@@ -4,7 +4,8 @@ import { CAPTURES } from '../content/captures';
 import { CAPTURE_FRAME } from './capture-frame';
 import type { Study, StudySlug } from '../content/studies';
 import { Glyph, WORK_ENTRY_VALUES, workMetaLine } from '../copy';
-import { SectionId, studyRoute } from '../routes';
+import { InViewLine } from '../motion/in-view-line';
+import { Route, SectionId, studyRoute } from '../routes';
 import { DimensionLine } from './dimension-line';
 import { HeadingLevel, SectionHeading } from './section-heading';
 
@@ -49,20 +50,22 @@ export const WorkEntry = ({ study }: WorkEntryProps) => {
           </SectionHeading>
           <p
             id={entryId(study.slug, EntryPart.Meta)}
-            className="mt-2 text-body text-muted-foreground"
+            className="mt-2 type-body text-muted-foreground"
           >
             {workMetaLine(study)}
           </p>
           <div className="mt-6 flex items-center gap-4">
             <div className="flex-1">
-              <DimensionLine
-                value={WORK_ENTRY_VALUES[study.slug]}
-                id={entryId(study.slug, EntryPart.Value)}
-              />
+              <InViewLine route={Route.Home}>
+                <DimensionLine
+                  value={WORK_ENTRY_VALUES[study.slug]}
+                  id={entryId(study.slug, EntryPart.Value)}
+                />
+              </InViewLine>
             </div>
             <span
               aria-hidden="true"
-              className="inline-block font-mono text-body duration-200 ease-out motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+              className="inline-block font-mono type-body duration-200 ease-out motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
             >
               {Glyph.Arrow}
             </span>
