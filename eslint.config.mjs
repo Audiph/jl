@@ -7,6 +7,7 @@ const HASHBANG_TYPES = ['Shebang', 'Hashbang'];
 const CODE_FILES = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
 const JSX_FILES = ['**/*.{tsx,jsx}'];
 const APP_FILES = ['src/**/*.{ts,tsx}'];
+const GENERATED_FILES = ['src/components/ui/**'];
 
 const RESTRICTED_SYNTAX = [
   {
@@ -148,6 +149,7 @@ export default [
   asErrors(reactHooks.configs.flat.recommended),
   {
     files: APP_FILES,
+    ignores: GENERATED_FILES,
     rules: {
       'no-restricted-syntax': [
         ERROR,

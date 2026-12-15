@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 enum ExampleFile {
   App = 'src/app/example.tsx',
   AppModule = 'src/example.ts',
+  Component = 'src/components/example.tsx',
+  Generated = 'src/components/ui/example.tsx',
+  GeneratedModule = 'src/components/ui/example.ts',
   Script = 'scripts/example.ts',
   Config = 'example.config.mjs',
   ScriptTest = 'scripts/__test__/example.test.ts',
@@ -289,5 +292,42 @@ describe('a class with an arbitrary value, and an inline style, are errors in sr
         ExampleFile.Script,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('the rules against an arbitrary value and an inline style skip one folder, src/components/ui/ (look-foundation I-02)', () => {
+  const ARBITRARY =
+    'export const Example = () => <div className="max-w-[1px]" />;\n';
+  const STYLE = 'export const Example = () => <div style={{ color: 1 }} />;\n';
+
+  it.each([
+    ['max-w-[1px]', ARBITRARY],
+    ['a style attribute', STYLE],
+  ])('%s fails in a component of ours', async (_name, code) => {
+    expect(await findingsOf(code, ExampleFile.Component)).toEqual([
+      errorOf(RuleId.RestrictedSyntax),
+    ]);
+  });
+
+  it.each([
+    ['max-w-[1px]', ARBITRARY, ExampleFile.Generated],
+    ['a style attribute', STYLE, ExampleFile.Generated],
+    [
+      'an arbitrary value in a .ts module',
+      "export const CLASSES = 'ring-[3px]';\n",
+      ExampleFile.GeneratedModule,
+    ],
+  ])(
+    '%s passes in a file that the shadcn CLI writes',
+    async (_name, code, filePath) => {
+      expect(await findingsOf(code, filePath)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['a loop', 'for (;;) {}\n'],
+    ['a comment', 'export const one = 1; // why\n'],
+  ])('%s is still an error there', async (_name, code) => {
+    expect(await findingsOf(code, ExampleFile.Generated)).toHaveLength(1);
   });
 });
