@@ -89,6 +89,18 @@ jobs:
             echo "::error title=R-02::out/index.html preloads $count font files, not 2"
             exit 1
           fi
+      - name: The CSS of the export blurs the header with and without the prefix of Safari before 18 (R-08 of look-foundation)
+        run: |
+          rule=$(grep -oh '\.backdrop-blur-header{[^}]*}' out/_next/static/chunks/*.css || true)
+          echo "$rule"
+          failed=0
+          for declaration in '{--tw-backdrop-blur:' '-webkit-backdrop-filter:' ';backdrop-filter:'; do
+            if ! printf '%s' "$rule" | grep -qF -- "$declaration"; then
+              echo "::error title=R-08::the rule .backdrop-blur-header of the export has no $declaration"
+              failed=1
+            fi
+          done
+          exit "$failed"
       - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02)
         run: node scripts/check-script-budget.ts
       - name: The PDF of the résumé was made from the text of the built page, and is the PDF its stamp records (I-01 and R-12 of resume)
