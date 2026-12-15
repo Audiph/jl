@@ -54,7 +54,7 @@ const BLOCK_END = '\n}\n';
 const TEXT_CONTRAST = 4.5;
 const EDGE_CONTRAST = 3;
 const FONT_BUDGET_BYTES = 160_000;
-const EXTRA_FONT_BYTES = 30_000;
+const BYTE_OVER_BUDGET = 1;
 const CODE_FILE = /\.(ts|tsx|css)$/;
 const FONT_FILE = /\.woff2$/;
 const LICENCE_FILE = /^OFL-(.+)\.txt$/;
@@ -457,11 +457,13 @@ describe('the font files (I-03)', () => {
   });
 
   it('finds a font file with no licence, and a total above the budget', () => {
+    const extraBytes =
+      FONT_BUDGET_BYTES - committedFontBytes() + BYTE_OVER_BUDGET;
     expect(
-      fontProblems(fontFolderWith({ 'Extra-Bold.woff2': EXTRA_FONT_BYTES })),
+      fontProblems(fontFolderWith({ 'Extra-Bold.woff2': extraBytes })),
     ).toEqual([
       'Extra-Bold.woff2 has no licence beside it',
-      `the font files total ${committedFontBytes() + EXTRA_FONT_BYTES} bytes, above ${FONT_BUDGET_BYTES}`,
+      `the font files total ${FONT_BUDGET_BYTES + BYTE_OVER_BUDGET} bytes, above ${FONT_BUDGET_BYTES}`,
     ]);
   });
 });
