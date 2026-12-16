@@ -62,12 +62,20 @@ describe('NavLink (R-03)', () => {
         'type-small',
         'font-medium',
         'text-foreground',
-        'transition-colors',
+        'transition-link',
         'duration-150',
         'ease-standard',
       ]),
     );
     expect(classes).not.toContain('text-body');
+  });
+
+  it('transitions its colour and its underline only, so the focus outline shows at once (look-pages R-10, D3)', () => {
+    const classes = classesOf(renderLinkOn(Route.Home, Route.Work));
+    expect(classes).toContain('transition-link');
+    expect(classes.filter((name) => name.startsWith('transition-'))).toEqual([
+      'transition-link',
+    ]);
   });
 });
 

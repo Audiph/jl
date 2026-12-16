@@ -11,7 +11,7 @@ interface TextLinkProps {
 const EXTERNAL_ADDRESS = /^https?:\/\//;
 
 const LINK_CLASSES =
-  'relative inline-block underline decoration-muted-foreground transition-colors duration-150 ease-standard link-underline before:absolute before:top-1/2 before:left-1/2 before:size-full before:min-h-11 before:min-w-11 before:-translate-1/2 hover:decoration-foreground active:decoration-foreground active:transition-none';
+  'relative inline-block underline decoration-muted-foreground transition-link duration-150 ease-standard link-underline before:absolute before:top-1/2 before:left-1/2 before:size-full before:min-h-11 before:min-w-11 before:-translate-1/2 hover:decoration-foreground active:decoration-foreground active:transition-none';
 
 export const TextLink = ({
   href,

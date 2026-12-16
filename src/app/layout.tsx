@@ -49,7 +49,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
       <header className="fixed inset-x-0 top-0 z-header flex h-header items-center bg-background/80 backdrop-blur-header print:hidden solid-header:border-b solid-header:border-border solid-header:bg-background solid-header:backdrop-blur-none">
         <a
           href={`#${MAIN_ID}`}
-          className="absolute top-1.5 left-6 inline-flex min-h-11 -translate-y-20 items-center bg-background px-3 text-body focus:translate-y-0 md:left-12 print:hidden"
+          className="absolute top-1.5 left-6 inline-flex min-h-11 -translate-y-20 items-center bg-background px-3 type-body focus:translate-y-0 md:left-12 print:hidden"
         >
           {LinkLabel.SkipToContent}
         </a>
