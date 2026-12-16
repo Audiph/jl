@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HeroText } from '../../src/copy.ts';
 import { PERCENT_SCALE } from '../../src/numbers.ts';
 import { THEME_COLOR } from '../../src/theme.ts';
-import { SOURCE_FOLDER } from '../check-coverage.ts';
+import { isTestPath, SOURCE_FOLDER } from '../check-coverage.ts';
 import {
   filesIn,
   folderWith,
@@ -1501,23 +1501,19 @@ enum KeptTextToken {
 
 const BUILT_SCALE_CLASS =
   /(?<![\w-])(?:text-(?:display|title|heading|body-lg|body|label|icon)|font-headline|font-stretch-condensed|max-w-prose)(?![\w-])/;
-const TEST_FOLDER = /(?:^|\/)__test__\//;
 const TEXT_TOKEN = tokenPattern('text');
 const HEADLINE_FONT = '--font-headline';
 const CONDENSED_FACE =
   /@font-face\s*\{[^}]*font-family:\s*'archivo condensed fallback'/;
 
-const filesOutsideTests = (
+const outsideTests = (
   folder: string,
-  pattern: RegExp,
-): ReadonlyArray<string> =>
-  filesIn(folder)
-    .filter((path) => pattern.test(path))
-    .filter((path) => !TEST_FOLDER.test(relative(folder, path)));
+  paths: ReadonlyArray<string>,
+): ReadonlyArray<string> => paths.filter((path) => !isTestPath(folder, path));
 
 const builtScaleUsers = (folder: string): ReadonlyArray<string> =>
-  filesOutsideTests(folder, TYPESCRIPT_FILE)
-    .filter((path) => BUILT_SCALE_CLASS.test(readFileSync(path, 'utf8')))
+  outsideTests(folder, codeFilesHolding(folder, BUILT_SCALE_CLASS))
+    .filter((path) => TYPESCRIPT_FILE.test(path))
     .map((path) => relative(folder, path));
 
 describe('no file of src/ uses a class of the built scale (look-pages I-01, R-11)', () => {
@@ -1619,16 +1615,17 @@ const FIRST_SCREEN_USERS: ReadonlyArray<string> = [
 const FIRST_SCREEN_IMPORT =
   /import\s*\{[^}]*\bFIRST_SCREEN_BAND\b[^}]*\}\s*from\s*'[^']*\/section-band'/;
 const FIRST_SCREEN_TOP = /(?<![\w-])lg:pt-32(?![\w-])/;
-const OWN_HERO_INTRO = `export const HeroIntro = () => <section className="pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36" />;`;
+const OWN_HERO_INTRO =
+  'export const HeroIntro = () => <section className="pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36" />;';
 
 const firstScreenProblems = (root: string): ReadonlyArray<string> => [
   ...FIRST_SCREEN_USERS.filter(
     (path) => !FIRST_SCREEN_IMPORT.test(readFileSync(join(root, path), 'utf8')),
   ).map((path) => `${path} does not import FIRST_SCREEN_BAND`),
-  ...filesOutsideTests(root, CODE_FILE)
-    .filter((path) => relative(root, path) !== FIRST_SCREEN_HOME)
-    .filter((path) => FIRST_SCREEN_TOP.test(readFileSync(path, 'utf8')))
-    .map((path) => `${relative(root, path)} writes lg:pt-32`),
+  ...outsideTests(root, codeFilesHolding(root, FIRST_SCREEN_TOP))
+    .map((path) => relative(root, path))
+    .filter((path) => path !== FIRST_SCREEN_HOME)
+    .map((path) => `${path} writes lg:pt-32`),
 ];
 
 const firstScreenFolderWith = (
@@ -1653,7 +1650,8 @@ describe('one constant holds the padding of a first screen (look-pages I-03)', (
     expect(
       firstScreenProblems(
         firstScreenFolderWith({
-          'components/__test__/hero-intro.test.tsx': `const OLD = ['lg:pt-32'];`,
+          'components/__test__/hero-intro.test.tsx':
+            "const OLD = ['lg:pt-32'];",
         }),
       ),
     ).toEqual([]);
@@ -1673,7 +1671,7 @@ describe('one constant holds the padding of a first screen (look-pages I-03)', (
     expect(
       firstScreenProblems(
         firstScreenFolderWith({
-          'components/band.tsx': `export const BAND = 'lg:pt-32';`,
+          'components/band.tsx': "export const BAND = 'lg:pt-32';",
         }),
       ),
     ).toEqual([`${join('components', 'band.tsx')} writes lg:pt-32`]);

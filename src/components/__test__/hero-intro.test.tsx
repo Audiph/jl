@@ -9,8 +9,6 @@ import { type IntroRoute, Route } from '../../routes';
 import { HeroIntro } from '../hero-intro';
 import { FIRST_SCREEN_BAND } from '../section-band';
 
-const HERO_CLASSES = classListOf(FIRST_SCREEN_BAND);
-
 interface PageProps {
   readonly shown: boolean;
 }
@@ -32,7 +30,7 @@ describe('HeroIntro (hero R-01, R-02, R-03)', () => {
       </HeroIntro>,
     );
     expect(classesOf(sectionOf(container))).toEqual(
-      expect.arrayContaining([...HERO_CLASSES]),
+      expect.arrayContaining([...classListOf(FIRST_SCREEN_BAND)]),
     );
     expect(sectionOf(container)?.textContent).toBe('Headline');
   });
@@ -57,7 +55,9 @@ describe('HeroIntro (hero R-01, R-02, R-03)', () => {
     rerender(<Page shown={false} />);
     expect(sectionOf(container)).toBeNull();
     rerender(<Page shown />);
-    expect(classesOf(sectionOf(container))).toEqual(HERO_CLASSES);
+    expect(classesOf(sectionOf(container))).toEqual(
+      classListOf(FIRST_SCREEN_BAND),
+    );
   });
 
   it('a new provider, as after a reload, plays again (R-03)', () => {

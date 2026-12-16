@@ -97,11 +97,12 @@ export const relativeSummary = (
       .map(([path, record]) => [relative(root, path), record]),
   );
 
+export const isTestPath = (folder: string, path: string): boolean =>
+  relative(folder, path).split('/').includes(TEST_FOLDER);
+
 export const sourceFilesIn = (folder: string): ReadonlyArray<string> =>
   filesMatching(folder, SOURCE_FILE).filter(
-    (path) =>
-      !DECLARATION_FILE.test(path) &&
-      !relative(folder, path).split('/').includes(TEST_FOLDER),
+    (path) => !DECLARATION_FILE.test(path) && !isTestPath(folder, path),
   );
 
 const main = (): ExitCode => {

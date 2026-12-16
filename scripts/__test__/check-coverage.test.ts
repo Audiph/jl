@@ -6,6 +6,7 @@ import config from '../../vitest.config.ts';
 import {
   CoverageProblem,
   findCoverageProblems,
+  isTestPath,
   relativeSummary,
   sourceFilesIn,
   type FileCoverage,
@@ -147,6 +148,17 @@ describe('the source files that must have a record', () => {
       join(folder, 'legacy.jsx'),
       join(folder, 'worker.mts'),
     ]);
+  });
+
+  it('isTestPath is true for a path under a __test__ folder of the folder, at any depth, and false for a name that only contains it', () => {
+    expect(
+      [
+        'src/app/__test__/page.test.tsx',
+        'src/__test__/helpers/look.ts',
+        'src/app/page.tsx',
+        'src/app/__test__page.tsx',
+      ].map((path) => isTestPath('src', path)),
+    ).toEqual([true, true, false, false]);
   });
 
   it('the script fails, and says what to run, when there is no summary', () => {
