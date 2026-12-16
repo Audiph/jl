@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { classesOf } from '../../__test__/helpers/classes';
+import { classesOf, transitionClassesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
 import { ProfileUrl } from '../../content/profile';
 import { Glyph } from '../../copy';
@@ -60,9 +60,7 @@ describe('TextLink (R-08)', () => {
     expect(classes).toEqual(
       expect.arrayContaining(['duration-150', 'ease-standard']),
     );
-    expect(classes.filter((name) => name.startsWith('transition-'))).toEqual([
-      'transition-link',
-    ]);
+    expect(transitionClassesOf(classes)).toEqual(['transition-link']);
   });
 
   it('shows the underline of its hover at once while it is pressed (tokens-followup R-06)', () => {

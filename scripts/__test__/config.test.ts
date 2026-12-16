@@ -414,6 +414,19 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
     expect(check).toBeGreaterThan(build);
   });
 
+  it('checks after the build that the CSS of the export holds no class of the built type scale, and fails with no CSS file (look-pages R-11)', () => {
+    const build = ci.indexOf('run: npm run build');
+    const check = ci.indexOf('(R-11 of look-pages)');
+    expect(build).toBeGreaterThan(NOT_FOUND);
+    expect(check).toBeGreaterThan(build);
+    const step = ci.slice(check, ci.indexOf('\n      - name:', check));
+    expect(step).toContain(
+      'text-(display|title|heading|body-lg|body|label|icon)|font-headline|max-w-prose',
+    );
+    expect(step).toContain('the export holds no CSS file');
+    expect(step).toContain('if [ "$status" -gt 1 ]; then');
+  });
+
   it('measures the script budget after the build (motion-foundation R-01, R-02)', () => {
     const build = ci.indexOf('run: npm run build');
     const budget = ci.indexOf('run: node scripts/check-script-budget.ts');

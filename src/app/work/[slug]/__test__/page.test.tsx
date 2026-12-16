@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  childClassesOf,
   classesOf,
   classListOf,
   introClassesOf,
@@ -440,7 +441,7 @@ describe('Next study and the contact block (R-06)', () => {
       'navigation',
       { name: StudyText.NextStudy },
     );
-    expect(Array.from(nav.children, (child) => classesOf(child))).toEqual([
+    expect(childClassesOf(nav)).toEqual([
       ['type-label', 'text-muted-foreground'],
       ['mt-2', 'type-heading', 'text-balance'],
     ]);
@@ -459,7 +460,7 @@ describe('Next study and the contact block (R-06)', () => {
       'flex-col',
       'gap-24',
     ]);
-    expect(Array.from(contact.children, (child) => classesOf(child))).toEqual([
+    expect(childClassesOf(contact)).toEqual([
       ['type-heading', 'text-balance'],
       ['mt-4'],
     ]);

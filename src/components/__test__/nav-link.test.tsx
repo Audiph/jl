@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
-import { classesOf } from '../../__test__/helpers/classes';
+import { classesOf, transitionClassesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it, vi } from 'vitest';
 import { LinkLabel } from '../../copy';
 import { Route } from '../../routes';
@@ -73,9 +73,7 @@ describe('NavLink (R-03)', () => {
   it('transitions its colour and its underline only, so the focus outline shows at once (look-pages R-10, D3)', () => {
     const classes = classesOf(renderLinkOn(Route.Home, Route.Work));
     expect(classes).toContain('transition-link');
-    expect(classes.filter((name) => name.startsWith('transition-'))).toEqual([
-      'transition-link',
-    ]);
+    expect(transitionClassesOf(classes)).toEqual(['transition-link']);
   });
 });
 

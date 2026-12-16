@@ -1,7 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { classesOf, classListOf } from '../../../__test__/helpers/classes';
+import {
+  childClassesOf,
+  classesOf,
+  classesOfAll,
+  classListOf,
+} from '../../../__test__/helpers/classes';
 import { SocialKey, socialKeysOf } from '../../../__test__/helpers/metadata';
 import { STACKS_OF_THE_TABLE } from '../../../__test__/helpers/stacks';
 import { FIRST_SCREEN_BAND } from '../../../components/section-band';
@@ -222,14 +227,6 @@ describe('nothing moves (R-11)', () => {
   });
 });
 
-const classesIn = (
-  element: Element | null | undefined,
-  selector: string,
-): ReadonlyArray<ReadonlyArray<string>> =>
-  Array.from(element?.querySelectorAll(selector) ?? [], (part) =>
-    classesOf(part),
-  );
-
 describe('the type and the distances of the new look (look-pages R-04)', () => {
   it('has the padding of a first screen on screen and none in print, and its blocks 48px apart', () => {
     const container = renderPage();
@@ -245,9 +242,7 @@ describe('the type and the distances of the new look (look-pages R-04)', () => {
 
   it('sets the name in type-title, the role 16px below in type-lead, the place in type-body and muted-foreground, the links 24px below and the download link 24px below them', () => {
     const top = renderPage().querySelector('h1')?.parentElement;
-    expect(
-      Array.from(top?.children ?? [], (child) => classesOf(child)),
-    ).toEqual([
+    expect(childClassesOf(top)).toEqual([
       ['type-title', 'text-balance'],
       ['mt-4', 'type-lead'],
       ['type-body', 'text-muted-foreground'],
@@ -291,8 +286,8 @@ describe('the type and the distances of the new look (look-pages R-04)', () => {
       roles.map((role) => [
         classesOf(role.querySelector('h3')),
         classesOf(role.querySelector('h3 + div')),
-        ...classesIn(role, 'h3 + div > p'),
-        ...classesIn(role, ':scope > p'),
+        ...classesOfAll(role, 'h3 + div > p'),
+        ...classesOfAll(role, ':scope > p'),
       ]),
     ).toEqual(
       roles.map(() => [
@@ -319,7 +314,7 @@ describe('the type and the distances of the new look (look-pages R-04)', () => {
       expect.arrayContaining(['space-y-4']),
     );
     const studies = Array.from(work.querySelectorAll('ol > li'));
-    expect(studies.map((study) => classesIn(study, 'p'))).toEqual(
+    expect(studies.map((study) => classesOfAll(study, 'p'))).toEqual(
       studies.map(() => [
         ['type-body'],
         ['type-body', 'text-muted-foreground'],
