@@ -74,10 +74,10 @@ const StudyPage = async ({ params }: StudyPageProps) => {
               <dl className="mt-8 flex flex-col gap-4">
                 {studyFacts(study).map((fact) => (
                   <div key={fact.label}>
-                    <dt className="font-mono text-label text-muted-foreground uppercase">
+                    <dt className="type-label text-muted-foreground">
                       {fact.label}
                     </dt>
-                    <dd className="mt-1 text-body">
+                    <dd className="mt-1 type-body">
                       {fact.href === undefined ? (
                         fact.value
                       ) : (
@@ -110,11 +110,11 @@ const StudyPage = async ({ params }: StudyPageProps) => {
           <div className="flex flex-col gap-12">
             {studyParts(STUDY_BODIES[study.slug]).map((part, partIndex) => (
               <div key={part.heading}>
-                <h2 className="text-heading text-balance">{part.heading}</h2>
+                <h2 className="type-heading text-balance">{part.heading}</h2>
                 {part.paragraphs.map((paragraph, paragraphIndex) => (
                   <p
                     key={paragraph}
-                    className={`mt-4 max-w-prose text-pretty ${partIndex === 0 && paragraphIndex === 0 ? 'text-body-lg' : 'text-body'}`}
+                    className={`mt-4 text-pretty ${partIndex === 0 && paragraphIndex === 0 ? 'max-w-lead type-lead' : 'max-w-body type-body'}`}
                   >
                     {paragraph}
                   </p>
@@ -126,24 +126,26 @@ const StudyPage = async ({ params }: StudyPageProps) => {
       </section>
       <section className={SECTION_BAND}>
         <Container>
-          <nav aria-labelledby={NEXT_STUDY_LABEL_ID}>
-            <p
-              id={NEXT_STUDY_LABEL_ID}
-              className="font-mono text-label text-muted-foreground uppercase"
-            >
-              {StudyText.NextStudy}
-            </p>
-            <p className="mt-2 text-heading text-balance">
-              <TextLink href={studyRoute(next.slug)}>{next.title}</TextLink>
-            </p>
-          </nav>
-        </Container>
-      </section>
-      <section className={SECTION_BAND}>
-        <Container>
-          <h2 className="text-heading text-balance">{ContactText.Heading}</h2>
-          <div className="mt-6">
-            <ContactBlock />
+          <div className="flex flex-col gap-24">
+            <nav aria-labelledby={NEXT_STUDY_LABEL_ID}>
+              <p
+                id={NEXT_STUDY_LABEL_ID}
+                className="type-label text-muted-foreground"
+              >
+                {StudyText.NextStudy}
+              </p>
+              <p className="mt-2 type-heading text-balance">
+                <TextLink href={studyRoute(next.slug)}>{next.title}</TextLink>
+              </p>
+            </nav>
+            <div>
+              <h2 className="type-heading text-balance">
+                {ContactText.Heading}
+              </h2>
+              <div className="mt-4">
+                <ContactBlock />
+              </div>
+            </div>
           </div>
         </Container>
       </section>
