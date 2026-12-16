@@ -1,13 +1,18 @@
 import { render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { classesOf, introClassesOf } from '../../__test__/helpers/classes';
+import {
+  classesOf,
+  classListOf,
+  introClassesOf,
+} from '../../__test__/helpers/classes';
 import { StudySlug } from '../../content/studies';
 import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
 import { IntroClass } from '../../motion/settings';
 import { type IntroRoute, Route, studyRoute } from '../../routes';
 import { HeroIntro } from '../hero-intro';
+import { FIRST_SCREEN_BAND } from '../section-band';
 import { StudyIntro } from '../study-intro';
 
 const ROUTE = studyRoute(StudySlug.Ravel);
@@ -37,6 +42,14 @@ describe('StudyIntro (studies R-07)', () => {
     );
     expect(studyOf(container)?.textContent).toBe('Title');
     expect(introClassesOf(studyOf(container))).toEqual([IntroClass.Play]);
+  });
+
+  it('has the padding of a first screen, the one of / (look-pages R-01, I-03)', () => {
+    const { container } = render(<StudyIntro route={ROUTE}>Title</StudyIntro>);
+    expect(classesOf(studyOf(container))).toEqual([
+      ...classListOf(FIRST_SCREEN_BAND),
+      IntroClass.Play,
+    ]);
   });
 
   it('puts intro-play in the server render, so the intro plays with no script', () => {

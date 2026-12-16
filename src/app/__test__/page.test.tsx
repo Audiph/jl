@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   classesOf,
+  classListOf,
   introClassesOf,
   isIntroClass,
 } from '../../__test__/helpers/classes';
@@ -34,6 +35,7 @@ import {
   WorkText,
   workMetaLine,
 } from '../../copy';
+import { FIRST_SCREEN_BAND } from '../../components/section-band';
 import { IntroClass } from '../../motion/settings';
 import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../site';
@@ -71,17 +73,11 @@ describe('the hero of the home page (R-06)', () => {
     ]);
   });
 
-  it('has 96px above it, 128px from 1,024px, the section padding below it, and no minimum height (look-foundation R-10, D3)', () => {
+  it('has the padding of a first screen, and no minimum height (look-foundation R-10, D3, look-pages I-03)', () => {
     const { container } = render(<HomePage />);
     const classes = classesOf(container.firstElementChild);
     expect(classes).toEqual(
-      expect.arrayContaining([
-        'pt-24',
-        'lg:pt-32',
-        'pb-20',
-        'md:pb-28',
-        'lg:pb-36',
-      ]),
+      expect.arrayContaining([...classListOf(FIRST_SCREEN_BAND)]),
     );
     expect(classes.filter((name) => name.includes('min-h'))).toEqual([]);
   });

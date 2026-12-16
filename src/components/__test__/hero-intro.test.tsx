@@ -1,14 +1,15 @@
 import { render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { classesOf } from '../../__test__/helpers/classes';
+import { classesOf, classListOf } from '../../__test__/helpers/classes';
 import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
 import { IntroClass } from '../../motion/settings';
 import { type IntroRoute, Route } from '../../routes';
 import { HeroIntro } from '../hero-intro';
+import { FIRST_SCREEN_BAND } from '../section-band';
 
-const HERO_CLASSES = ['pt-24', 'pb-20', 'md:pb-28', 'lg:pt-32', 'lg:pb-36'];
+const HERO_CLASSES = classListOf(FIRST_SCREEN_BAND);
 
 interface PageProps {
   readonly shown: boolean;
@@ -24,14 +25,14 @@ const sectionOf = (container: HTMLElement): Element | null =>
   container.querySelector('section');
 
 describe('HeroIntro (hero R-01, R-02, R-03)', () => {
-  it('is the hero section around its children, with the padding of the demo page and no minimum height (look-foundation D3)', () => {
+  it('is the hero section around its children, with the padding of a first screen and no minimum height (look-foundation D3, look-pages I-03)', () => {
     const { container } = render(
       <HeroIntro>
         <p>Headline</p>
       </HeroIntro>,
     );
     expect(classesOf(sectionOf(container))).toEqual(
-      expect.arrayContaining(HERO_CLASSES),
+      expect.arrayContaining([...HERO_CLASSES]),
     );
     expect(sectionOf(container)?.textContent).toBe('Headline');
   });
