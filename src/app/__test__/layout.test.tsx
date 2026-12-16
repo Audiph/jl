@@ -235,6 +235,14 @@ describe('the skip link (R-04)', () => {
       expect.arrayContaining(['-translate-y-20', 'focus:translate-y-0']),
     );
   });
+
+  it('is set in type-body, 16px on 24px, and in no class of the built scale (look-pages)', () => {
+    const [first] = Array.from(
+      renderedDocument().body.getElementsByTagName('a'),
+    );
+    expect(classesOf(first)).toContain('type-body');
+    expect(classesOf(first)).not.toContain('text-body');
+  });
 });
 
 const footerText = (): string | null => footerOf().textContent;

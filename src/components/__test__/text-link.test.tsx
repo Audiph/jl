@@ -54,6 +54,17 @@ describe('TextLink (R-08)', () => {
     );
   });
 
+  it('changes its underline in 150ms on ease, and transitions its colour and its underline only, so the focus outline shows at once (look-pages R-10, D3)', () => {
+    render(<TextLink href={Route.Home}>Home</TextLink>);
+    const classes = classesOf(screen.getByRole('link', { name: 'Home' }));
+    expect(classes).toEqual(
+      expect.arrayContaining(['duration-150', 'ease-standard']),
+    );
+    expect(classes.filter((name) => name.startsWith('transition-'))).toEqual([
+      'transition-link',
+    ]);
+  });
+
   it('shows the underline of its hover at once while it is pressed (tokens-followup R-06)', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
     expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(

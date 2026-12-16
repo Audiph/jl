@@ -1174,6 +1174,44 @@ describe('14px has one home (look-foundation I-01)', () => {
   });
 });
 
+const LINK_TRANSITION_UTILITY = 'transition-link';
+const LINK_TRANSITION_PROPERTY = 'color, text-decoration-color';
+
+const linkTransitionOf = (text: string): string | undefined =>
+  declarationsIn(utilityBodyOf(text, LINK_TRANSITION_UTILITY))[
+    'transition-property'
+  ];
+
+describe('a link transitions its colour and its underline only (look-pages R-10, D3)', () => {
+  it('transition-link names color and text-decoration-color, and no outline', () => {
+    expect(linkTransitionOf(css)).toBe(LINK_TRANSITION_PROPERTY);
+  });
+
+  it('takes the time and the curve of the link, as a transition class of Tailwind does', () => {
+    expect(
+      declarationsIn(utilityBodyOf(css, LINK_TRANSITION_UTILITY)),
+    ).toMatchObject({
+      'transition-duration':
+        'var(--tw-duration, var(--default-transition-duration))',
+    });
+    expect(utilityBodyOf(css, LINK_TRANSITION_UTILITY)).toMatch(
+      /transition-timing-function: var\(\s*--tw-ease,\s*var\(--default-transition-timing-function\)\s*\);/,
+    );
+  });
+
+  it.each([
+    ['the outline colour', `${LINK_TRANSITION_PROPERTY}, outline-color`],
+    ['all the properties', 'all'],
+  ])('a copy with %s fails the check', (_name, property) => {
+    const changed = css.replace(
+      `transition-property: ${LINK_TRANSITION_PROPERTY};`,
+      `transition-property: ${property};`,
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(linkTransitionOf(changed)).not.toBe(LINK_TRANSITION_PROPERTY);
+  });
+});
+
 const ICON_UTILITY = 'type-icon';
 const ICON_TYPE: Declarations = {
   'font-size': '8.5rem',

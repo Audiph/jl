@@ -103,6 +103,15 @@
   text-underline-offset: 0.2em;
 }
 
+@utility transition-link {
+  transition-property: color, text-decoration-color;
+  transition-timing-function: var(
+    --tw-ease,
+    var(--default-transition-timing-function)
+  );
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
 @utility type-display {
   font-size: 2.5rem;
   line-height: calc(44 / 40);
