@@ -273,7 +273,7 @@ describe('a class with an arbitrary value, and an inline style, are errors in sr
   it('a class made of tokens passes: max-w-page, the gutter, the press scale', async () => {
     expect(
       await findingsOf(
-        'export const Example = () => <div className="max-w-page px-6 md:px-12 motion-safe:active:scale-97 text-display" />;\n',
+        'export const Example = () => <div className="max-w-page px-6 md:px-12 motion-safe:active:scale-97 type-display" />;\n',
         ExampleFile.App,
       ),
     ).toEqual([]);

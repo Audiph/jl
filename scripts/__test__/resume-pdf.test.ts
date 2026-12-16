@@ -21,7 +21,7 @@ const BUILT_PAGE = [
   '<link rel="canonical" href="https://www.j-l.dev/resume"/>',
   '<script src="/_next/static/chunks/build-id-abc.js" async=""></script>',
   '</head><body><header><nav><a href="/">Jeff Lagarde</a></nav></header>',
-  '<main id="content" tabindex="-1"><h1 class="text-title">Jeff Lagarde</h1>',
+  '<main id="content" tabindex="-1"><h1 class="type-title">Jeff Lagarde</h1>',
   '<p>Mary&#x27;s Land Farm<!-- -->, <!-- -->built at Tempo &amp; more</p>',
   '<style>.hidden{display:none}</style>',
   '<template data-dgst="NEXT">a hidden fallback</template>',
@@ -68,8 +68,8 @@ describe('the text of the page (I-01)', () => {
 
   it('does not change when only the markup changes', () => {
     const remarked = BUILT_PAGE.replace(
-      '<h1 class="text-title">',
-      '<h1 class="text-title other" data-new="1">',
+      '<h1 class="type-title">',
+      '<h1 class="type-title other" data-new="1">',
     ).replace('<!-- -->, <!-- -->', ', ');
     expect(pageText(remarked)).toBe(pageText(BUILT_PAGE));
   });

@@ -110,6 +110,15 @@ jobs:
             exit 1
           fi
           echo "the CSS of the export holds no --color-primary-hover and no scale of 0.97"
+      - name: The CSS of the export holds no class of the built type scale (R-11 of look-pages)
+        run: |
+          found=$(grep -ohE '\.([[:alnum:]_-]+\\:)*(text-(display|title|heading|body-lg|body|label|icon)|font-headline|max-w-prose)([^[:alnum:]_-]|$)' out/_next/static/chunks/*.css || true)
+          if [ -n "$found" ]; then
+            echo "$found"
+            echo "::error title=R-11::the CSS of the export holds a class of the built type scale"
+            exit 1
+          fi
+          echo "the CSS of the export holds no class of the built type scale"
       - name: The scripts of the first load and after hydration are inside their budgets in Brotli (R-01, R-02)
         run: node scripts/check-script-budget.ts
       - name: The PDF of the résumé was made from the text of the built page, and is the PDF its stamp records (I-01 and R-12 of resume)
