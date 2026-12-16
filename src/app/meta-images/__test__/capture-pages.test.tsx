@@ -18,7 +18,7 @@ const motionClassesIn = (container: HTMLElement): ReadonlyArray<string> =>
     .flatMap((element) => classesOf(element))
     .filter((name) => MOTION_CLASS.test(name));
 
-describe('the share page (launch-meta R-04)', () => {
+describe('the share page (launch-meta R-04, look-pages R-08)', () => {
   it('is one marked box of 1200 by 630px on the paper, with the gutter of a laptop', () => {
     const { container } = render(<SharePage />);
     const boxes = markedBoxes(container);
@@ -29,16 +29,12 @@ describe('the share page (launch-meta R-04)', () => {
     );
   });
 
-  it('shows the headline in the face of the h1, then the dimension line "13 words"', () => {
+  it('shows the headline in type-display, balanced, in the face of the page, then the dimension line "13 words" (look-pages R-08)', () => {
     const { container } = render(<SharePage />);
     const headline = screen.getByRole('heading', { level: 1 });
     expect(headline.textContent).toBe(HeroText.Headline);
-    expect(classesOf(headline)).toEqual([
-      'font-headline',
-      'text-display',
-      'font-stretch-condensed',
-      'text-balance',
-    ]);
+    expect(classesOf(headline)).toEqual(['type-display', 'text-balance']);
+    expect(classesOf(headline.nextElementSibling)).toEqual(['mt-6']);
     expect(container.textContent).toBe(`${HeroText.Headline}13 words`);
   });
 
@@ -47,7 +43,7 @@ describe('the share page (launch-meta R-04)', () => {
   });
 });
 
-describe('the icon page (launch-meta R-05)', () => {
+describe('the icon page (launch-meta R-05, look-pages R-09)', () => {
   it('is one marked box of 180 by 180px on the paper', () => {
     const { container } = render(<IconPage />);
     const boxes = markedBoxes(container);
@@ -58,16 +54,11 @@ describe('the icon page (launch-meta R-05)', () => {
     );
   });
 
-  it('shows "jl" in the face of the headline, in the ink, at the size of the icon', () => {
+  it('shows "jl" in type-icon, in the face of the page, in the ink (look-pages R-09)', () => {
     render(<IconPage />);
     const letters = screen.getByRole('heading', { level: 1 });
     expect(letters.textContent).toBe('jl');
-    expect(classesOf(letters)).toEqual([
-      'font-headline',
-      'text-icon',
-      'font-stretch-condensed',
-      'text-primary',
-    ]);
+    expect(classesOf(letters)).toEqual(['type-icon', 'text-primary']);
   });
 
   it('has no intro class and no motion class', () => {

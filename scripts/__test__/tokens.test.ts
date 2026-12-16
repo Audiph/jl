@@ -1174,6 +1174,31 @@ describe('14px has one home (look-foundation I-01)', () => {
   });
 });
 
+const ICON_UTILITY = 'type-icon';
+const ICON_TYPE: Declarations = {
+  'font-size': '8.5rem',
+  'line-height': '0.95',
+  'letter-spacing': '-0.03em',
+  'font-weight': '600',
+};
+
+describe('the type of the icon (look-pages R-09)', () => {
+  it('type-icon is 8.5rem on a line of 0.95, with a tracking of -0.03em and weight 600, at every width', () => {
+    expect(declarationsIn(utilityBodyOf(css, ICON_UTILITY))).toEqual(ICON_TYPE);
+  });
+
+  it('a copy at the weight 650 of the built look fails the check', () => {
+    const changed = css.replace(
+      'letter-spacing: -0.03em;\n  font-weight: 600;\n}',
+      'letter-spacing: -0.03em;\n  font-weight: 650;\n}',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(declarationsIn(utilityBodyOf(changed, ICON_UTILITY))).not.toEqual(
+      ICON_TYPE,
+    );
+  });
+});
+
 const RADIUS_TOKEN = tokenPattern('radius');
 const SPACING_TOKEN = tokenPattern('spacing');
 const BLUR_TOKEN = tokenPattern('blur');
