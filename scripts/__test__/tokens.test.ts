@@ -1,5 +1,5 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HeroText } from '../../src/copy.ts';
 import { PERCENT_SCALE } from '../../src/numbers.ts';
@@ -7,6 +7,7 @@ import { THEME_COLOR } from '../../src/theme.ts';
 import { SOURCE_FOLDER } from '../check-coverage.ts';
 import {
   filesIn,
+  folderWith,
   GENERATED_BUTTON,
   NOT_FOUND,
   temporaryFolder,
@@ -45,7 +46,6 @@ enum Namespace {
 
 enum Container {
   Page = 'page',
-  Prose = 'prose',
   Lead = 'lead',
   Body = 'body',
 }
@@ -366,12 +366,11 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   });
 });
 
-describe('the container scale holds the page, the prose of the built look and the two measures (tokens-followup I-01, look-foundation R-01)', () => {
-  it('clears the scale first, then names only the four containers: 75rem, 65ch, 36rem and 30rem', () => {
+describe('the container scale holds the page and the two measures (tokens-followup I-01, look-foundation R-01, look-pages)', () => {
+  it('clears the scale first, then names only the three containers: 75rem, 36rem and 30rem, with no prose of the built look', () => {
     expect(containerProblems(css)).toEqual([]);
     expect(tokensOf(css, CONTAINER_TOKEN)).toEqual({
       [Container.Page]: '75rem',
-      [Container.Prose]: '65ch',
       [Container.Lead]: '36rem',
       [Container.Body]: '30rem',
     });
@@ -379,8 +378,8 @@ describe('the container scale holds the page, the prose of the built look and th
 
   it('a copy with --container-2xl fails the check', () => {
     const changed = css.replace(
-      '--container-prose: 65ch;',
-      '--container-prose: 65ch;\n  --container-2xl: 42rem;',
+      '--container-body: 30rem;',
+      '--container-body: 30rem;\n  --container-2xl: 42rem;',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
@@ -396,12 +395,23 @@ describe('the container scale holds the page, the prose of the built look and th
     ]);
   });
 
+  it('a copy with the --container-prose of the built look fails the check', () => {
+    const changed = css.replace(
+      '--container-body: 30rem;',
+      '--container-body: 30rem;\n  --container-prose: 65ch;',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(containerProblems(changed)).toEqual([
+      '--container-prose is not a container of the design',
+    ]);
+  });
+
   it('a copy with the clear after the containers fails the check', () => {
     const changed = css
       .replace(`  ${CONTAINER_CLEAR}\n`, '')
       .replace(
-        '--container-prose: 65ch;',
-        `--container-prose: 65ch;\n  ${CONTAINER_CLEAR}`,
+        '--container-body: 30rem;',
+        `--container-body: 30rem;\n  ${CONTAINER_CLEAR}`,
       );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
@@ -756,73 +766,6 @@ describe('the hover line is hidden only on a device that can hover, with no redu
       expect(hoverLineClipsOutsideHover(changed)).toEqual(['.hover-line']);
     },
   );
-});
-
-const FONTS_MODULE = join('src', 'app', 'fonts.ts');
-const ARCHIVO_CONSTANT =
-  /export const (\w+) = localFont\(\{\s*src: '[^']*archivo[^']*'/;
-const HEADLINE_STACK = /--font-headline:\s*([^;]+);/;
-const QUOTES = /^['"]|['"]$/g;
-
-const archivoFamilyOf = (fonts: string): string | undefined =>
-  ARCHIVO_CONSTANT.exec(fonts)?.[1];
-
-const headlineFamiliesOf = (text: string): ReadonlyArray<string> =>
-  (HEADLINE_STACK.exec(text)?.[1] ?? '')
-    .split(',')
-    .map((family) => family.trim().replace(QUOTES, ''))
-    .filter((family) => family !== '');
-
-const headlineFontProblems = (
-  text: string,
-  fonts: string,
-): ReadonlyArray<string> => {
-  const archivo = archivoFamilyOf(fonts);
-  const [first] = headlineFamiliesOf(text);
-  if (archivo === undefined)
-    return ['fonts.ts has no localFont of the Archivo file'];
-  return first === archivo
-    ? []
-    : [
-        `--font-headline starts with ${String(first)}, and next/font names Archivo ${archivo}`,
-      ];
-};
-
-describe('the headline font stack starts with the family next/font gives Archivo (hero I-07)', () => {
-  const fonts = readFileSync(FONTS_MODULE, 'utf8');
-
-  it('--font-headline is archivo, then the condensed fallback face, then sans-serif', () => {
-    expect(headlineFontProblems(css, fonts)).toEqual([]);
-    expect(headlineFamiliesOf(css)).toEqual([
-      'archivo',
-      'archivo condensed fallback',
-      'sans-serif',
-    ]);
-  });
-
-  it('the condensed fallback face of the stack is declared, on Arial, with the values of the Type section', () => {
-    expect(css).toMatch(
-      /@font-face \{\s*font-family: 'archivo condensed fallback';\s*src: local\(Arial\);\s*size-adjust: 82%;\s*ascent-override: 85\.41%;\s*descent-override: 20\.43%;\s*line-gap-override: 0%;\s*\}/,
-    );
-  });
-
-  it('a copy of fonts.ts with a different constant name fails the check', () => {
-    const changed = fonts.replace(
-      'export const archivo =',
-      'export const archivoVariable =',
-    );
-    expect(changed, 'the change did not apply').not.toBe(fonts);
-    expect(headlineFontProblems(css, changed)).toHaveLength(1);
-  });
-
-  it('a copy of globals.css with the fallback first fails the check', () => {
-    const changed = css.replace(
-      "--font-headline: 'archivo', 'archivo condensed fallback',",
-      "--font-headline: 'archivo condensed fallback', 'archivo',",
-    );
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(headlineFontProblems(changed, fonts)).toHaveLength(1);
-  });
 });
 
 const LINE_KEYFRAMES =
@@ -1548,5 +1491,191 @@ describe('the label of the copy button keeps its contrast on its fills, and its 
     expect(labelOnOutlineFill(css, LAST_PASSING_ALPHA)).toBeGreaterThanOrEqual(
       TEXT_CONTRAST,
     );
+  });
+});
+
+enum KeptTextToken {
+  Small = 'sm',
+  SmallLineHeight = 'sm--line-height',
+}
+
+const BUILT_SCALE_CLASS =
+  /(?<![\w-])(?:text-(?:display|title|heading|body-lg|body|label|icon)|font-headline|font-stretch-condensed|max-w-prose)(?![\w-])/;
+const TEST_FOLDER = /(?:^|\/)__test__\//;
+const TEXT_TOKEN = tokenPattern('text');
+const HEADLINE_FONT = '--font-headline';
+const CONDENSED_FACE =
+  /@font-face\s*\{[^}]*font-family:\s*'archivo condensed fallback'/;
+
+const filesOutsideTests = (
+  folder: string,
+  pattern: RegExp,
+): ReadonlyArray<string> =>
+  filesIn(folder)
+    .filter((path) => pattern.test(path))
+    .filter((path) => !TEST_FOLDER.test(relative(folder, path)));
+
+const builtScaleUsers = (folder: string): ReadonlyArray<string> =>
+  filesOutsideTests(folder, TYPESCRIPT_FILE)
+    .filter((path) => BUILT_SCALE_CLASS.test(readFileSync(path, 'utf8')))
+    .map((path) => relative(folder, path));
+
+describe('no file of src/ uses a class of the built scale (look-pages I-01, R-11)', () => {
+  it('no .ts or .tsx file of src/ outside a __test__ folder holds one', () => {
+    expect(builtScaleUsers(SOURCE_FOLDER)).toEqual([]);
+  });
+
+  it('finds text-body in a page, md:text-title and max-w-prose in a part, and lets through type-body and a test', () => {
+    const folder = folderWith('jl-built-scale-', {
+      'app/page.tsx':
+        'export const Page = () => <p className="mt-4 text-body" />;',
+      'components/part.tsx': "export const PART = 'md:text-title max-w-prose';",
+      'components/new.tsx':
+        "export const NEW = 'type-body type-lead max-w-body text-balance';",
+      'app/__test__/page.test.tsx':
+        "expect(classes).not.toContain('text-body');",
+    });
+    expect(builtScaleUsers(folder)).toEqual([
+      join('app', 'page.tsx'),
+      join('components', 'part.tsx'),
+    ]);
+  });
+
+  it.each([
+    'text-display',
+    'text-heading',
+    'text-body-lg',
+    'text-label',
+    'text-icon',
+    'font-headline',
+    'font-stretch-condensed',
+  ])('finds %s', (name) => {
+    const folder = folderWith('jl-built-class-', {
+      'part.tsx': `export const PART = 'flex ${name}';`,
+    });
+    expect(builtScaleUsers(folder)).toEqual(['part.tsx']);
+  });
+});
+
+const builtTokenProblems = (text: string): ReadonlyArray<string> => [
+  ...Object.keys(tokensOf(text, TEXT_TOKEN))
+    .filter(
+      (name) => !Object.values(KeptTextToken).some((kept) => kept === name),
+    )
+    .map((name) => `--text-${name} is a token of the built scale`),
+  ...(text.includes(HEADLINE_FONT)
+    ? [`globals.css holds ${HEADLINE_FONT}`]
+    : []),
+  ...(CONDENSED_FACE.test(text)
+    ? ['globals.css declares the face archivo condensed fallback']
+    : []),
+];
+
+describe('the theme holds no token or face of the built scale (look-pages I-02)', () => {
+  it('@theme holds --text-sm and its line height, for the generated button, and no other text token; no --font-headline and no condensed face', () => {
+    expect(builtTokenProblems(css)).toEqual([]);
+    expect(tokensOf(css, TEXT_TOKEN)).toEqual({
+      [KeptTextToken.Small]: '0.875rem',
+      [KeptTextToken.SmallLineHeight]: 'calc(20 / 14)',
+    });
+  });
+
+  it.each([
+    [
+      '--text-display',
+      '  --text-sm: 0.875rem;',
+      '  --text-display: 5rem;\n  --text-sm: 0.875rem;',
+      '--text-display is a token of the built scale',
+    ],
+    [
+      '--font-headline',
+      '  --breakpoint-xs:',
+      "  --font-headline: 'archivo', sans-serif;\n\n  --breakpoint-xs:",
+      `globals.css holds ${HEADLINE_FONT}`,
+    ],
+    [
+      'the condensed face',
+      '@theme {',
+      "@font-face {\n  font-family: 'archivo condensed fallback';\n  src: local(Arial);\n}\n\n@theme {",
+      'globals.css declares the face archivo condensed fallback',
+    ],
+  ])(
+    'a copy of globals.css with %s fails the check',
+    (_name, from, to, problem) => {
+      const changed = css.replace(from, to);
+      expect(changed, 'the change did not apply').not.toBe(css);
+      expect(builtTokenProblems(changed)).toEqual([problem]);
+    },
+  );
+});
+
+const FIRST_SCREEN_HOME = join('components', 'section-band.ts');
+const FIRST_SCREEN_USERS: ReadonlyArray<string> = [
+  join('components', 'hero-intro.tsx'),
+  join('components', 'study-intro.tsx'),
+  join('app', 'resume', 'page.tsx'),
+  join('app', 'not-found.tsx'),
+];
+const FIRST_SCREEN_IMPORT =
+  /import\s*\{[^}]*\bFIRST_SCREEN_BAND\b[^}]*\}\s*from\s*'[^']*\/section-band'/;
+const FIRST_SCREEN_TOP = /(?<![\w-])lg:pt-32(?![\w-])/;
+const OWN_HERO_INTRO = `export const HeroIntro = () => <section className="pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36" />;`;
+
+const firstScreenProblems = (root: string): ReadonlyArray<string> => [
+  ...FIRST_SCREEN_USERS.filter(
+    (path) => !FIRST_SCREEN_IMPORT.test(readFileSync(join(root, path), 'utf8')),
+  ).map((path) => `${path} does not import FIRST_SCREEN_BAND`),
+  ...filesOutsideTests(root, CODE_FILE)
+    .filter((path) => relative(root, path) !== FIRST_SCREEN_HOME)
+    .filter((path) => FIRST_SCREEN_TOP.test(readFileSync(path, 'utf8')))
+    .map((path) => `${relative(root, path)} writes lg:pt-32`),
+];
+
+const firstScreenFolderWith = (
+  changes: Readonly<Record<string, string>>,
+): string =>
+  folderWith('jl-first-screen-', {
+    ...Object.fromEntries(
+      [FIRST_SCREEN_HOME, ...FIRST_SCREEN_USERS].map((path) => [
+        path,
+        readFileSync(join(SOURCE_FOLDER, path), 'utf8'),
+      ]),
+    ),
+    ...changes,
+  });
+
+describe('one constant holds the padding of a first screen (look-pages I-03)', () => {
+  it('the hero, a study, the résumé and the 404 page import FIRST_SCREEN_BAND, and no other file of src/ writes lg:pt-32', () => {
+    expect(firstScreenProblems(SOURCE_FOLDER)).toEqual([]);
+  });
+
+  it('a copy of the four parts with the constant passes, and a test that names the class is let through', () => {
+    expect(
+      firstScreenProblems(
+        firstScreenFolderWith({
+          'components/__test__/hero-intro.test.tsx': `const OLD = ['lg:pt-32'];`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('a copy of HeroIntro that writes pt-24 lg:pt-32 in its own string fails the check', () => {
+    const hero = join('components', 'hero-intro.tsx');
+    expect(
+      firstScreenProblems(firstScreenFolderWith({ [hero]: OWN_HERO_INTRO })),
+    ).toEqual([
+      `${hero} does not import FIRST_SCREEN_BAND`,
+      `${hero} writes lg:pt-32`,
+    ]);
+  });
+
+  it('another part that writes lg:pt-32 fails the check', () => {
+    expect(
+      firstScreenProblems(
+        firstScreenFolderWith({
+          'components/band.tsx': `export const BAND = 'lg:pt-32';`,
+        }),
+      ),
+    ).toEqual([`${join('components', 'band.tsx')} writes lg:pt-32`]);
   });
 });

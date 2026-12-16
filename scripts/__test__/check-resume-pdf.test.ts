@@ -54,7 +54,7 @@ describe('check-resume-pdf: the files agree (R-12, I-01)', () => {
   it('passes when the footer, the year and the markup change, and the text does not', () => {
     const remarked = PAGE_HTML.replace('© 2026', '© 2027').replace(
       '<h1>',
-      '<h1 class="text-title">',
+      '<h1 class="type-title">',
     );
     expect(checkResumePdf(rootWith({ [RESUME_HTML]: remarked }))).toEqual([]);
   });

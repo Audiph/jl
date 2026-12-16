@@ -59,9 +59,6 @@ const HeadlineText = ({ children }: HeroHeadlineProps) => {
   );
 };
 
-export const HEADLINE_TYPE =
-  'font-headline text-display font-stretch-condensed';
-
 export const HeroHeadline = ({ children }: HeroHeadlineProps) => (
   <h1 className="type-display text-balance">
     <HeadlineText>{children}</HeadlineText>
