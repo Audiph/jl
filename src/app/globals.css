@@ -184,6 +184,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility type-icon {
+  font-size: 8.5rem;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
 @layer base {
   html {
     background-color: var(--color-background);
