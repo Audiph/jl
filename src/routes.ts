@@ -16,6 +16,11 @@ export enum SectionId {
   Contact = 'contact',
 }
 
+const HEADING_SUFFIX = 'heading';
+
+export const sectionHeadingId = (id: SectionId): string =>
+  `${id}-${HEADING_SUFFIX}`;
+
 export enum RoutePrefix {
   Study = '/work/',
 }

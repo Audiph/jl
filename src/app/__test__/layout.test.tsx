@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { PROFILE } from '../../content/profile';
 import { LinkLabel } from '../../copy';
+import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
 import { MAIN_ID, Route } from '../../routes';
 import { SITE_URL } from '../../site';
 import { THEME_COLOR } from '../../theme';
@@ -59,22 +60,10 @@ const renderedDocument = (): Document => {
     'lang',
     parsed.documentElement.getAttribute('lang') ?? '',
   );
+  document.body.setAttribute('class', parsed.body.getAttribute('class') ?? '');
   document.body.innerHTML = parsed.body.innerHTML;
   return document;
 };
-
-const BODY_CLASS = /<body class="([^"]*)"/;
-
-const bodyClassesOf = (): ReadonlyArray<string> =>
-  (
-    BODY_CLASS.exec(
-      renderToStaticMarkup(
-        <RootLayout>
-          <p>{PAGE_TEXT}</p>
-        </RootLayout>,
-      ),
-    )?.[1] ?? ''
-  ).split(' ');
 
 describe('the root layout', () => {
   it('gives the document lang="en" and the variables of the two fonts', () => {
@@ -95,17 +84,17 @@ describe('the root layout', () => {
   });
 
   it('sets a text with no type class of its own in type-body, 16px on 24px (look-home R-02)', () => {
-    expect(bodyClassesOf()).toContain('type-body');
+    expect(classesOf(renderedDocument().body)).toContain('type-body');
   });
 
   it('makes body a column of the small viewport height, and main takes the free height, so the footer of a short page is at the bottom (frontend design, Pages)', () => {
-    expect(bodyClassesOf()).toEqual([
+    const body = renderedDocument().body;
+    expect(classesOf(body)).toEqual([
       'flex',
       'min-h-svh',
       'flex-col',
       'type-body',
     ]);
-    const body = renderedDocument().body;
     expect(classesOf(within(body).getByRole('main'))).toContain('flex-1');
     expect(classesOf(within(body).getByRole('contentinfo'))).not.toContain(
       'flex-1',
@@ -249,8 +238,9 @@ describe('the skip link (R-04)', () => {
     const main = within(document.body).getByRole('main');
     expect(first?.textContent).toBe(LinkLabel.SkipToContent);
     expect(first?.getAttribute('href')).toBe(`#${main.id}`);
-    expect(main.getAttribute('tabindex')).toBe('-1');
+    expect(main.getAttribute('tabindex')).toBe(String(FOCUS_TARGET_TAB_INDEX));
     expect(main.id).toBe(MAIN_ID);
+    expect(classesOf(main)).toContain(FOCUS_TARGET_CLASS);
   });
 
   it('renders RouteFocus once, which moves the focus to main after a change of route (Next 34)', () => {

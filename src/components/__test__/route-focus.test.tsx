@@ -1,30 +1,27 @@
-import { render } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, render } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FOCUS_TARGET_TAB_INDEX } from '../../focus';
-import { MAIN_ID, Route, SectionId } from '../../routes';
+import { focusTargetWithId, TargetTag } from '../../__test__/helpers/focus';
+import { StudySlug } from '../../content/studies';
+import { MAIN_ID, Route, SectionId, studyRoute } from '../../routes';
 import { RouteFocus } from '../route-focus';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
-
-const STUDY_PATH = '/work/ravel';
 
 interface PageTargets {
   readonly main: HTMLElement;
   readonly work: HTMLElement;
 }
 
+const STUDY_PATH = studyRoute(StudySlug.Ravel);
+
 const pageWithTargets = (): PageTargets => {
-  const main = document.createElement('main');
-  main.id = MAIN_ID;
-  main.tabIndex = FOCUS_TARGET_TAB_INDEX;
-  const work = document.createElement('section');
-  work.id = SectionId.Work;
-  work.tabIndex = FOCUS_TARGET_TAB_INDEX;
-  main.append(work);
-  document.body.append(main);
-  return { main, work };
+  const main = focusTargetWithId(MAIN_ID, TargetTag.Main);
+  return {
+    main,
+    work: focusTargetWithId(SectionId.Work, TargetTag.Section, main),
+  };
 };
 
 const renderOn = (pathname: string) => {
@@ -35,6 +32,13 @@ const renderOn = (pathname: string) => {
 const goTo = (rerender: (ui: ReactNode) => void, pathname: string) => {
   vi.mocked(usePathname).mockReturnValue(pathname);
   rerender(<RouteFocus />);
+};
+
+const traverseTo = (address: string) => {
+  window.history.replaceState(null, '', address);
+  act(() => {
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
 };
 
 afterEach(() => {
@@ -82,5 +86,25 @@ describe('RouteFocus (Next 34, backlog item 27 (c))', () => {
     const { rerender } = renderOn(Route.Home);
     goTo(rerender, Route.Home);
     expect(focus).not.toHaveBeenCalled();
+  });
+
+  it('moves no focus after Back, so the place of the page is kept, and moves it again after the next link', () => {
+    const { main } = pageWithTargets();
+    const focus = vi.spyOn(main, 'focus');
+    window.history.replaceState(null, '', STUDY_PATH);
+    const { rerender } = renderOn(STUDY_PATH);
+    traverseTo(Route.Home);
+    goTo(rerender, Route.Home);
+    expect(focus).not.toHaveBeenCalled();
+    window.history.replaceState(null, '', STUDY_PATH);
+    goTo(rerender, STUDY_PATH);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops listening for Back when it unmounts', () => {
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const { unmount } = renderOn(Route.Home);
+    unmount();
+    expect(remove).toHaveBeenCalledWith('popstate', expect.any(Function));
   });
 });

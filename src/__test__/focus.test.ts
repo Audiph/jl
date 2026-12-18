@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { StudySlug } from '../content/studies';
 import {
-  FOCUS_TARGET_TAB_INDEX,
-  focusWithoutScroll,
+  focusFirstWithoutScroll,
   isModifiedClick,
-  routeFocusId,
+  movesFocus,
+  routeFocusIds,
   samePageTargetId,
 } from '../focus';
-import { MAIN_ID, Route, SectionId } from '../routes';
+import { MAIN_ID, Route, SectionId, studyRoute } from '../routes';
+import { focusTargetWithId, TargetTag } from './helpers/focus';
 
 const NO_KEYS = {
   metaKey: false,
@@ -14,32 +16,42 @@ const NO_KEYS = {
   shiftKey: false,
   altKey: false,
 };
-const STUDY_PATH = '/work/ravel';
+const STUDY_PATH = studyRoute(StudySlug.Ravel);
 const MISSING_ID = 'no-such-element';
-
-const targetWithId = (id: string): HTMLElement => {
-  const target = document.createElement('section');
-  target.id = id;
-  target.tabIndex = FOCUS_TARGET_TAB_INDEX;
-  document.body.append(target);
-  return target;
-};
 
 afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('routeFocusId (Next 34)', () => {
+describe('routeFocusIds (Next 34)', () => {
   it('gives main after a change of route with no hash', () => {
-    expect(routeFocusId('')).toBe(MAIN_ID);
+    expect(routeFocusIds('')).toEqual([MAIN_ID]);
   });
 
   it.each([SectionId.Work, SectionId.Contact])(
-    'gives the section of the hash #%s, and not main',
+    'gives the section of the hash #%s first, then main',
     (id) => {
-      expect(routeFocusId(`#${id}`)).toBe(id);
+      expect(routeFocusIds(`#${id}`)).toEqual([id, MAIN_ID]);
     },
   );
+});
+
+describe('movesFocus (Next 34)', () => {
+  it('moves the focus after a change of route by a link', () => {
+    expect(movesFocus(Route.Home, STUDY_PATH, undefined)).toBe(true);
+  });
+
+  it('moves no focus on the first render, or a render on the same route', () => {
+    expect(movesFocus(Route.Home, Route.Home, undefined)).toBe(false);
+  });
+
+  it('moves no focus after Back or Forward to the route', () => {
+    expect(movesFocus(STUDY_PATH, Route.Home, Route.Home)).toBe(false);
+  });
+
+  it('moves the focus when Back or Forward went to another route than the one shown', () => {
+    expect(movesFocus(Route.Home, STUDY_PATH, Route.Home)).toBe(true);
+  });
 });
 
 describe('samePageTargetId (Next 34)', () => {
@@ -70,7 +82,7 @@ describe('isModifiedClick (Next 34)', () => {
     expect(isModifiedClick(NO_KEYS)).toBe(false);
   });
 
-  it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])(
+  it.each(Object.keys(NO_KEYS))(
     'is true with %s, which opens the link elsewhere',
     (key) => {
       expect(isModifiedClick({ ...NO_KEYS, [key]: true })).toBe(true);
@@ -78,18 +90,24 @@ describe('isModifiedClick (Next 34)', () => {
   );
 });
 
-describe('focusWithoutScroll (Next 34)', () => {
-  it('focuses the element of the id and asks the browser not to scroll', () => {
-    const target = targetWithId(SectionId.Work);
+describe('focusFirstWithoutScroll (Next 34)', () => {
+  it('focuses the element of the first id and asks the browser not to scroll', () => {
+    const target = focusTargetWithId(SectionId.Work);
     const focus = vi.spyOn(target, 'focus');
-    focusWithoutScroll(SectionId.Work);
+    focusFirstWithoutScroll([SectionId.Work, MAIN_ID]);
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.activeElement).toBe(target);
   });
 
-  it('does nothing when no element has the id', () => {
-    targetWithId(SectionId.Work);
-    focusWithoutScroll(MISSING_ID);
+  it('focuses main when no element has the id of the hash', () => {
+    const main = focusTargetWithId(MAIN_ID, TargetTag.Main);
+    focusFirstWithoutScroll(routeFocusIds(`#${MISSING_ID}`));
+    expect(document.activeElement).toBe(main);
+  });
+
+  it('does nothing when no element has any of the ids', () => {
+    focusTargetWithId(SectionId.Work);
+    focusFirstWithoutScroll([MISSING_ID]);
     expect(document.activeElement).toBe(document.body);
   });
 });

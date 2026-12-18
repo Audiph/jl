@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { MouseEvent, ReactNode } from 'react';
 import type { LinkLabel } from '../copy';
 import {
-  focusWithoutScroll,
+  focusFirstWithoutScroll,
   isModifiedClick,
   samePageTargetId,
 } from '../focus';
@@ -25,7 +25,8 @@ export const NavLink = ({ href, children, shortLabel }: NavLinkProps) => {
   const isCurrent = isCurrentPage(href, pathname);
   const focusTarget = (event: MouseEvent<HTMLAnchorElement>) => {
     const id = samePageTargetId(href, pathname);
-    if (id !== undefined && !isModifiedClick(event)) focusWithoutScroll(id);
+    if (id !== undefined && !isModifiedClick(event))
+      focusFirstWithoutScroll([id]);
   };
   return (
     <Link

@@ -1,4 +1,4 @@
-import { MAIN_ID } from './routes';
+import { MAIN_ID, type Route } from './routes';
 
 interface ClickKeys {
   readonly metaKey: boolean;
@@ -13,11 +13,17 @@ export const FOCUS_TARGET_TAB_INDEX = -1;
 
 export const FOCUS_TARGET_CLASS = 'focus:outline-none';
 
-export const routeFocusId = (hash: string): string =>
-  hash === '' ? MAIN_ID : hash.slice(HASH.length);
+export const routeFocusIds = (hash: string): ReadonlyArray<string> =>
+  hash === '' ? [MAIN_ID] : [hash.slice(HASH.length), MAIN_ID];
+
+export const movesFocus = (
+  shown: string,
+  pathname: string,
+  traversedTo: string | undefined,
+): boolean => shown !== pathname && traversedTo !== pathname;
 
 export const samePageTargetId = (
-  href: string,
+  href: Route,
   pathname: string,
 ): string | undefined => {
   const [path, id = ''] = href.split(HASH);
@@ -31,5 +37,8 @@ export const isModifiedClick = ({
   altKey,
 }: ClickKeys): boolean => metaKey || ctrlKey || shiftKey || altKey;
 
-export const focusWithoutScroll = (id: string): void =>
-  document.getElementById(id)?.focus({ preventScroll: true });
+export const focusFirstWithoutScroll = (ids: ReadonlyArray<string>): void =>
+  ids
+    .map((id) => document.getElementById(id))
+    .find((element) => element !== null)
+    ?.focus({ preventScroll: true });

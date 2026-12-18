@@ -2,17 +2,30 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { focusWithoutScroll, routeFocusId } from '../focus';
+import { focusFirstWithoutScroll, movesFocus, routeFocusIds } from '../focus';
 
-export const RouteFocus = () => {
+const useRouteFocus = (): void => {
   const pathname = usePathname();
   const shown = useRef(pathname);
+  const traversedTo = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (shown.current === pathname) return;
-    shown.current = pathname;
-    focusWithoutScroll(routeFocusId(window.location.hash));
-  }, [pathname]);
+    const noteTraversal = () => {
+      traversedTo.current = window.location.pathname;
+    };
+    window.addEventListener('popstate', noteTraversal);
+    return () => window.removeEventListener('popstate', noteTraversal);
+  }, []);
 
+  useEffect(() => {
+    const moves = movesFocus(shown.current, pathname, traversedTo.current);
+    shown.current = pathname;
+    traversedTo.current = undefined;
+    if (moves) focusFirstWithoutScroll(routeFocusIds(window.location.hash));
+  }, [pathname]);
+};
+
+export const RouteFocus = () => {
+  useRouteFocus();
   return null;
 };

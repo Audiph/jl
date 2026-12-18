@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { classesOf, transitionClassesOf } from '../../__test__/helpers/classes';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LinkLabel } from '../../copy';
-import { FOCUS_TARGET_TAB_INDEX } from '../../focus';
-import { Route, SectionId } from '../../routes';
+import { focusTargetWithId } from '../../__test__/helpers/focus';
+import { StudySlug } from '../../content/studies';
+import { Route, SectionId, studyRoute } from '../../routes';
 import { isCurrentPage, NavLink } from '../nav-link';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
@@ -131,13 +132,9 @@ describe('NavLink with a short label (tokens-followup R-01)', () => {
 });
 
 describe('NavLink to a section of the page (Next 34, backlog item 27 (c))', () => {
-  const sectionWithId = (id: SectionId): HTMLElement => {
-    const section = document.createElement('section');
-    section.id = id;
-    section.tabIndex = FOCUS_TARGET_TAB_INDEX;
-    document.body.append(section);
-    return section;
-  };
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
 
   it.each([
     [Route.Work, SectionId.Work],
@@ -145,26 +142,23 @@ describe('NavLink to a section of the page (Next 34, backlog item 27 (c))', () =
   ])(
     'on the home page, a click on %s focuses section#%s with no scroll, so the next Tab goes into it',
     (href, id) => {
-      const section = sectionWithId(id);
+      const section = focusTargetWithId(id);
       const focus = vi.spyOn(section, 'focus');
       fireEvent.click(renderLinkOn(Route.Home, href));
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
       expect(document.activeElement).toBe(section);
-      section.remove();
     },
   );
 
   it('on a study, a click on Work moves no focus: the change of route does it', () => {
-    const section = sectionWithId(SectionId.Work);
-    fireEvent.click(renderLinkOn('/work/ravel', Route.Work));
+    const section = focusTargetWithId(SectionId.Work);
+    fireEvent.click(renderLinkOn(studyRoute(StudySlug.Ravel), Route.Work));
     expect(document.activeElement).not.toBe(section);
-    section.remove();
   });
 
   it('a click with a modifier key moves no focus', () => {
-    const section = sectionWithId(SectionId.Work);
+    const section = focusTargetWithId(SectionId.Work);
     fireEvent.click(renderLinkOn(Route.Home, Route.Work), { metaKey: true });
     expect(document.activeElement).not.toBe(section);
-    section.remove();
   });
 });
