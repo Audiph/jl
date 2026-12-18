@@ -103,7 +103,16 @@ jobs:
           exit "$failed"
       - name: The CSS of the export holds no hover colour and no press scale of the built look (R-13 of look-home)
         run: |
-          found=$(grep -ohE -- '--color-primary-hover|scale-97|--tw-scale-x:97%|scale\(0?\.97\)' out/_next/static/chunks/*.css || true)
+          css=$(ls out/_next/static/chunks/*.css) || {
+            echo "::error title=R-13::the export holds no CSS file in out/_next/static/chunks"
+            exit 1
+          }
+          status=0
+          found=$(grep -ohE -- '--color-primary-hover|scale-97|--tw-scale-x:97%|scale\(0?\.97\)' $css) || status=$?
+          if [ "$status" -gt 1 ]; then
+            echo "::error title=R-13::grep could not read the CSS of the export"
+            exit 1
+          fi
           if [ -n "$found" ]; then
             echo "$found"
             echo "::error title=R-13::the CSS of the export holds the hover colour or the press scale of the built look"

@@ -414,6 +414,20 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
     expect(check).toBeGreaterThan(build);
   });
 
+  it('checks after the build that the CSS of the export holds no hover colour and no press scale of the built look, and fails with no CSS file (look-home R-13)', () => {
+    const build = ci.indexOf('run: npm run build');
+    const check = ci.indexOf('(R-13 of look-home)');
+    expect(build).toBeGreaterThan(NOT_FOUND);
+    expect(check).toBeGreaterThan(build);
+    const step = ci.slice(check, ci.indexOf('\n      - name:', check));
+    expect(step).toContain(
+      "'--color-primary-hover|scale-97|--tw-scale-x:97%|scale\\(0?\\.97\\)'",
+    );
+    expect(step).toContain('the export holds no CSS file');
+    expect(step).toContain('if [ "$status" -gt 1 ]; then');
+    expect(step).not.toContain('|| true');
+  });
+
   it('checks after the build that the CSS of the export holds no class of the built type scale, and fails with no CSS file (look-pages R-11)', () => {
     const build = ci.indexOf('run: npm run build');
     const check = ci.indexOf('(R-11 of look-pages)');
