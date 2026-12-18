@@ -39,7 +39,7 @@ const HeadlineText = ({ children }: HeroHeadlineProps) => {
         {words.slice(start, end).join(WORD_SPACE)}
         <span
           aria-hidden="true"
-          className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full select-none`}
+          className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full -mt-1 pt-1 select-none`}
         >
           <DimensionLine
             element={LineElement.Span}
