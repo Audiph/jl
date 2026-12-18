@@ -42,7 +42,7 @@ import {
 import { InViewLine } from '../motion/in-view-line';
 import { IntroClass } from '../motion/settings';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../focus';
-import { Route, SectionId } from '../routes';
+import { Route, SectionId, sectionHeadingId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
 
 export const metadata: Metadata = {
@@ -76,11 +76,14 @@ const HomePage = () => (
     </HeroIntro>
     <section
       id={SectionId.Work}
+      aria-labelledby={sectionHeadingId(SectionId.Work)}
       tabIndex={FOCUS_TARGET_TAB_INDEX}
       className={`${SECTION_BAND} ${FOCUS_TARGET_CLASS}`}
     >
       <Container>
-        <SectionHeading>{WorkText.Heading}</SectionHeading>
+        <SectionHeading id={sectionHeadingId(SectionId.Work)}>
+          {WorkText.Heading}
+        </SectionHeading>
         <p className="mt-4 max-w-lead type-lead text-pretty text-muted-foreground">
           {WorkText.Body}
         </p>
@@ -152,11 +155,14 @@ const HomePage = () => (
     </section>
     <section
       id={SectionId.Contact}
+      aria-labelledby={sectionHeadingId(SectionId.Contact)}
       tabIndex={FOCUS_TARGET_TAB_INDEX}
       className={`${SECTION_BAND} ${FOCUS_TARGET_CLASS}`}
     >
       <Container>
-        <SectionHeading>{ContactText.Heading}</SectionHeading>
+        <SectionHeading id={sectionHeadingId(SectionId.Contact)}>
+          {ContactText.Heading}
+        </SectionHeading>
         <div className="mt-4">
           <ContactBlock />
         </div>

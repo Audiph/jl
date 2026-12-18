@@ -97,6 +97,16 @@ const nvmrc = readFileSync('.nvmrc', 'utf8');
 const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
 const tsconfig = JSON.parse(readFileSync('tsconfig.json', 'utf8')) as TsConfig;
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+
+const NEXT_STEP = '\n      - name:';
+
+const stepAfterBuild = (marker: string): string => {
+  const build = ci.indexOf('run: npm run build');
+  const check = ci.indexOf(marker);
+  expect(build).toBeGreaterThan(NOT_FOUND);
+  expect(check).toBeGreaterThan(build);
+  return ci.slice(check, ci.indexOf(NEXT_STEP, check));
+};
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as VercelConfig;
 
 const VERCEL_SCHEMA = 'https://openapi.vercel.sh/vercel.json';
@@ -394,10 +404,7 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
   });
 
   it('checks after the build that out/work holds one page for each study of STUDIES, and no other (studies I-01)', () => {
-    const build = ci.indexOf('run: npm run build');
-    const step = ci.indexOf('(I-01 of studies)');
-    const block = ci.slice(step, ci.indexOf('      - name:', step + 1));
-    expect(step).toBeGreaterThan(build);
+    const block = stepAfterBuild('(I-01 of studies)');
     expect(
       Array.from(
         block.matchAll(/out\/work\/([\w-]+)\.html/g),
@@ -414,32 +421,27 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
     expect(check).toBeGreaterThan(build);
   });
 
-  it('checks after the build that the CSS of the export holds no hover colour and no press scale of the built look, and fails with no CSS file (look-home R-13)', () => {
-    const build = ci.indexOf('run: npm run build');
-    const check = ci.indexOf('(R-13 of look-home)');
-    expect(build).toBeGreaterThan(NOT_FOUND);
-    expect(check).toBeGreaterThan(build);
-    const step = ci.slice(check, ci.indexOf('\n      - name:', check));
-    expect(step).toContain(
+  it.each([
+    [
+      'no hover colour and no press scale of the built look (look-home R-13)',
+      '(R-13 of look-home)',
       "'--color-primary-hover|scale-97|--tw-scale-x:97%|scale\\(0?\\.97\\)'",
-    );
-    expect(step).toContain('the export holds no CSS file');
-    expect(step).toContain('if [ "$status" -gt 1 ]; then');
-    expect(step).not.toContain('|| true');
-  });
-
-  it('checks after the build that the CSS of the export holds no class of the built type scale, and fails with no CSS file (look-pages R-11)', () => {
-    const build = ci.indexOf('run: npm run build');
-    const check = ci.indexOf('(R-11 of look-pages)');
-    expect(build).toBeGreaterThan(NOT_FOUND);
-    expect(check).toBeGreaterThan(build);
-    const step = ci.slice(check, ci.indexOf('\n      - name:', check));
-    expect(step).toContain(
+    ],
+    [
+      'no class of the built type scale (look-pages R-11)',
+      '(R-11 of look-pages)',
       'text-(display|title|heading|body-lg|body|label|icon)|font-headline|max-w-prose',
-    );
-    expect(step).toContain('the export holds no CSS file');
-    expect(step).toContain('if [ "$status" -gt 1 ]; then');
-  });
+    ],
+  ])(
+    'checks after the build that the CSS of the export holds %s, and fails with no CSS file or a grep error',
+    (_name, marker, pattern) => {
+      const step = stepAfterBuild(marker);
+      expect(step).toContain(pattern);
+      expect(step).toContain('the export holds no CSS file');
+      expect(step).toContain('if [ "$status" -gt 1 ]; then');
+      expect(step).not.toContain('|| true');
+    },
+  );
 
   it('measures the script budget after the build (motion-foundation R-01, R-02)', () => {
     const build = ci.indexOf('run: npm run build');

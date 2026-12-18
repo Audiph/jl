@@ -38,7 +38,7 @@ import {
 import { FIRST_SCREEN_BAND } from '../../components/section-band';
 import { IntroClass } from '../../motion/settings';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
-import { Route, SectionId } from '../../routes';
+import { Route, SectionId, sectionHeadingId } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../site';
 import HomePage, { metadata } from '../page';
 
@@ -215,7 +215,7 @@ describe('the Work section (motion-foundation R-15)', () => {
 
 describe('the sections that a header link goes to (Next 34, backlog item 27 (c))', () => {
   it.each([SectionId.Work, SectionId.Contact])(
-    'section#%s can take the focus of a script, is not in the tab order, and draws no outline when it has it',
+    'section#%s can take the focus of a script, is not in the tab order, draws no outline when it has it, and is named by its heading',
     (id) => {
       render(<HomePage />, { wrapper: ExportImages });
       const section = document.getElementById(id);
@@ -225,9 +225,29 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
       );
       expect(FOCUS_TARGET_TAB_INDEX).toBeLessThan(0);
       expect(classesOf(section)).toContain(FOCUS_TARGET_CLASS);
+      const heading = document.getElementById(sectionHeadingId(id));
+      expect(heading?.tagName).toBe('H2');
+      expect(section?.contains(heading ?? null)).toBe(true);
+      expect(section?.getAttribute('aria-labelledby')).toBe(heading?.id);
       expect(FOCUS_TARGET_CLASS).toBe('focus:outline-none');
     },
   );
+
+  it('names the two sections Work and Write to me', () => {
+    render(<HomePage />, { wrapper: ExportImages });
+    expect(
+      screen
+        .getAllByRole('region')
+        .map((region) => region.getAttribute('aria-labelledby')),
+    ).toEqual([
+      sectionHeadingId(SectionId.Work),
+      sectionHeadingId(SectionId.Contact),
+    ]);
+    expect(screen.getByRole('region', { name: WorkText.Heading })).toBeTruthy();
+    expect(
+      screen.getByRole('region', { name: ContactText.Heading }),
+    ).toBeTruthy();
+  });
 
   it('no other section can take the focus', () => {
     const { container } = render(<HomePage />, { wrapper: ExportImages });
