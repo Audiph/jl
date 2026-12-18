@@ -2,6 +2,7 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HeroText } from '../../src/copy.ts';
+import { HoverLineClass } from '../../src/motion/settings.ts';
 import { PERCENT_SCALE } from '../../src/numbers.ts';
 import { THEME_COLOR } from '../../src/theme.ts';
 import { isTestPath, SOURCE_FOLDER } from '../check-coverage.ts';
@@ -777,7 +778,10 @@ describe('the hover line is hidden only on a device that can hover, with no redu
     const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
     expect(
       hoverLineClipsOutsideHover(block.replace(/^@media[^{]*\{/, '')),
-    ).toEqual(['.hover-line', '.hover-phrase:hover ~ .hover-line']);
+    ).toEqual([
+      `.${HoverLineClass.Line}`,
+      `.${HoverLineClass.Wrap}:hover > .${HoverLineClass.Line}`,
+    ]);
   });
 
   it.each([

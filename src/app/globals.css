@@ -212,7 +212,7 @@
       transition: clip-path var(--hover-line-duration) var(--ease-out);
     }
 
-    .hover-phrase:hover ~ .hover-line {
+    .hover-wrap:hover > .hover-line {
       clip-path: inset(0);
       transition-delay: var(--hover-line-delay);
     }

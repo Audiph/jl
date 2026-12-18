@@ -18,6 +18,9 @@ const headlineOf = (container: HTMLElement): HTMLHeadingElement | null =>
 const hoverLinesOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.getElementsByClassName(HoverLineClass.Line));
 
+const wrappersOf = (container: HTMLElement): ReadonlyArray<Element> =>
+  Array.from(container.getElementsByClassName(HoverLineClass.Wrap));
+
 const allElementsOf = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.querySelectorAll('*'));
 
@@ -95,22 +98,23 @@ describe('a copy of the headline gives its words once (hero R-11)', () => {
 });
 
 describe('the hover line (hero R-05, R-06)', () => {
-  it('holds "hover state", its full stop and then its line in one inline wrapper, so a copy ends at the full stop (look-foundation R-13)', () => {
+  it('holds "hover state", its full stop and then its line in one inline wrapper, which the pointer holds, so a copy ends at the full stop (look-foundation R-13)', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
-    const phrases = container.getElementsByClassName(HoverLineClass.Phrase);
-    expect(phrases).toHaveLength(1);
-    const phrase = phrases[0];
-    expect(classesOf(phrase)).toEqual([HoverLineClass.Phrase]);
-    expect(phrase?.textContent).toBe(HeroText.HoverPhrase);
-    const wrapper = phrase?.parentElement;
-    expect(classesOf(wrapper)).toEqual(['relative', 'whitespace-nowrap']);
-    const [first, stop, line] = Array.from(wrapper?.childNodes ?? []);
-    expect(first).toBe(phrase);
-    expect(stop?.nodeType).toBe(Node.TEXT_NODE);
-    expect(stop?.textContent).toBe('.');
+    const wrappers = wrappersOf(container);
+    expect(wrappers).toHaveLength(1);
+    const [wrapper] = wrappers;
+    expect(classesOf(wrapper)).toEqual([
+      HoverLineClass.Wrap,
+      'relative',
+      'whitespace-nowrap',
+    ]);
+    const [text, line, ...rest] = Array.from(wrapper?.childNodes ?? []);
+    expect(text?.nodeType).toBe(Node.TEXT_NODE);
+    expect(text?.textContent).toBe(`${HeroText.HoverPhrase}.`);
     expect(line).toBe(hoverLinesOf(container)[0]);
+    expect(rest).toEqual([]);
   });
 
   it('is a dimension line in a span after the full stop, absolute under the phrase and its stop, with the value of its transition', () => {
@@ -149,9 +153,7 @@ describe('the hover line (hero R-05, R-06)', () => {
   it('a headline with no "hover state" has no wrapper and no line, and is one text', () => {
     const { container } = render(<HeroHeadline>{NO_PHRASE}</HeroHeadline>);
     expect(hoverLinesOf(container)).toHaveLength(0);
-    expect(
-      container.getElementsByClassName(HoverLineClass.Phrase),
-    ).toHaveLength(0);
+    expect(wrappersOf(container)).toHaveLength(0);
     expect(headlineOf(container)?.children).toHaveLength(0);
     expect(
       screen.getByRole('heading', { level: 1, name: NO_PHRASE }),
@@ -160,17 +162,13 @@ describe('the hover line (hero R-05, R-06)', () => {
 
   it('a headline that starts with the phrase puts no text before it', () => {
     const { container } = render(<HeroHeadline>{PHRASE_FIRST}</HeroHeadline>);
-    expect(headlineOf(container)?.firstChild).toBe(
-      container.getElementsByClassName(HoverLineClass.Phrase)[0]?.parentElement,
-    );
+    expect(headlineOf(container)?.firstChild).toBe(wrappersOf(container)[0]);
     expect(textWithoutLineOf(container)).toBe(PHRASE_FIRST);
   });
 
   it('a headline that ends with the phrase puts no text after it', () => {
     const { container } = render(<HeroHeadline>{PHRASE_LAST}</HeroHeadline>);
-    expect(headlineOf(container)?.lastChild).toBe(
-      container.getElementsByClassName(HoverLineClass.Phrase)[0]?.parentElement,
-    );
+    expect(headlineOf(container)?.lastChild).toBe(wrappersOf(container)[0]);
     expect(textWithoutLineOf(container)).toBe(PHRASE_LAST);
   });
 
