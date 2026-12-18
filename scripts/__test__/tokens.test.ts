@@ -57,6 +57,22 @@ enum ThemeProblem {
   SmallSizeWritten = 'a type rule writes the font-size of --text-sm',
   StudyLineStart = 'a rule sets another start for the line of a study',
   StillLineMoves = 'with less motion or in print a line still moves',
+  NamespaceNotCleared = '@theme does not clear',
+  ColourNotOklch = 'a colour is not oklch():',
+  ValueOutsideTheme = 'a value outside @theme matches',
+  ContainerClearLate = 'the clear of the container scale does not come before the containers',
+  ProseClearMissing = "the clear of the prose width is missing, so max-w-prose reads Tailwind's 65ch",
+  ContainerNotOfDesign = 'a container is not of the design:',
+  BreakpointNotRem = 'a breakpoint is not in rem:',
+  DefaultCurveNotStandard = 'the default curve of @theme is not the standard curve:',
+  ScrollPaddingNotHeader = 'scroll-padding-top of html is not calculated from the header:',
+  FontWithNoLicence = 'a font file has no licence beside it:',
+  FontsOverBudget = 'the font files total more bytes than the budget:',
+  BuiltTextToken = 'a text token of the built scale:',
+  HeadlineFont = 'globals.css holds --font-headline',
+  CondensedFace = 'globals.css declares the face archivo condensed fallback',
+  NoFirstScreenImport = 'does not import FIRST_SCREEN_BAND',
+  WritesFirstScreenTop = 'writes lg:pt-32',
 }
 
 interface ColourPair {
@@ -85,11 +101,13 @@ const LICENCE_FILE = /^OFL-(.+)\.txt$/;
 const HEX_COLOUR = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b/i;
 const COLOUR_TOKEN = /^\s*--color-([\w-]+):\s*([^;]+);/gm;
 const CLEARED_NAMESPACE = /^\s*--([\w-]+)-\*:\s*initial;/gm;
+const RGB_VALUE = /rgba?\(/;
+const CURVE_VALUE = /cubic-bezier\(/;
 const FORBIDDEN_OUTSIDE_THEME: ReadonlyArray<RegExp> = [
   /oklch\(/,
-  /rgba?\(/,
+  RGB_VALUE,
   /hsla?\(/,
-  /cubic-bezier\(/,
+  CURVE_VALUE,
   HEX_COLOUR,
 ];
 const DARK_VARIANT = /\bdark:/;
@@ -194,12 +212,17 @@ const tokenProblems = (text: string): ReadonlyArray<string> => {
   return [
     ...Object.values(Namespace)
       .filter((namespace) => !cleared.includes(namespace))
-      .map((namespace) => `@theme does not clear --${namespace}-*`),
+      .map(
+        (namespace) => `${ThemeProblem.NamespaceNotCleared} --${namespace}-*`,
+      ),
     ...Object.entries(coloursOf(text))
       .filter(([, value]) => !value.startsWith('oklch('))
-      .map(([name, value]) => `--color-${name} is not oklch(): ${value}`),
+      .map(
+        ([name, value]) =>
+          `${ThemeProblem.ColourNotOklch} --color-${name}: ${value}`,
+      ),
     ...FORBIDDEN_OUTSIDE_THEME.filter((pattern) => pattern.test(outside)).map(
-      (pattern) => `a value outside @theme matches ${pattern}`,
+      (pattern) => `${ThemeProblem.ValueOutsideTheme} ${pattern}`,
     ),
   ];
 };
@@ -211,28 +234,29 @@ const containerProblems = (text: string): ReadonlyArray<string> => {
   return [
     ...(clear !== NOT_FOUND && clear < firstContainer
       ? []
-      : [`${CONTAINER_CLEAR} does not come before the containers`]),
-    ...(theme.includes(PROSE_CLEAR)
-      ? []
-      : [`${PROSE_CLEAR} is missing, so max-w-prose reads Tailwind's 65ch`]),
+      : [ThemeProblem.ContainerClearLate]),
+    ...(theme.includes(PROSE_CLEAR) ? [] : [ThemeProblem.ProseClearMissing]),
     ...Object.keys(tokensOf(text, CONTAINER_TOKEN))
       .filter((name) => !Object.values(Container).some((kept) => kept === name))
-      .map((name) => `--container-${name} is not a container of the design`),
+      .map(
+        (name) => `${ThemeProblem.ContainerNotOfDesign} --container-${name}`,
+      ),
   ];
 };
 
 const breakpointProblems = (text: string): ReadonlyArray<string> =>
   Object.entries(tokensOf(text, BREAKPOINT_TOKEN))
     .filter(([, value]) => !REM_VALUE.test(value))
-    .map(([name, value]) => `--breakpoint-${name} is not in rem: ${value}`);
+    .map(
+      ([name, value]) =>
+        `${ThemeProblem.BreakpointNotRem} --breakpoint-${name}: ${value}`,
+    );
 
 const defaultCurveProblems = (text: string): ReadonlyArray<string> => {
   const value = DEFAULT_CURVE_TOKEN.exec(split(text).theme)?.[1]?.trim();
   return value === DEFAULT_CURVE
     ? []
-    : [
-        `--default-transition-timing-function is not ${DEFAULT_CURVE}: ${value}`,
-      ];
+    : [`${ThemeProblem.DefaultCurveNotStandard} ${value}`];
 };
 
 const scrollPaddingProblems = (text: string): ReadonlyArray<string> => {
@@ -240,7 +264,7 @@ const scrollPaddingProblems = (text: string): ReadonlyArray<string> => {
   const value = SCROLL_PADDING_DECLARATION.exec(rule)?.[1]?.trim();
   return value === SCROLL_PADDING
     ? []
-    : [`scroll-padding-top of html is not ${SCROLL_PADDING}: ${value}`];
+    : [`${ThemeProblem.ScrollPaddingNotHeader} ${value}`];
 };
 
 const codeFilesHolding = (
@@ -271,10 +295,10 @@ const fontProblems = (folder: string): ReadonlyArray<string> => {
         (name) =>
           !families.some((family) => lettersOf(name).startsWith(family)),
       )
-      .map((name) => `${name} has no licence beside it`),
+      .map((name) => `${ThemeProblem.FontWithNoLicence} ${name}`),
     ...(total <= FONT_BUDGET_BYTES
       ? []
-      : [`the font files total ${total} bytes, above ${FONT_BUDGET_BYTES}`]),
+      : [`${ThemeProblem.FontsOverBudget} ${total}`]),
   ];
 };
 
@@ -321,31 +345,40 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   });
 
   it.each([
-    ['a namespace that is not cleared', '  --radius-*: initial;\n', ''],
+    [
+      'a namespace that is not cleared',
+      '  --radius-*: initial;\n',
+      '',
+      `${ThemeProblem.NamespaceNotCleared} --radius-*`,
+    ],
     [
       'the container scale not cleared (tokens-followup I-01)',
       '  --container-*: initial;\n',
       '',
+      `${ThemeProblem.NamespaceNotCleared} --container-*`,
     ],
     [
       'a colour that is not oklch()',
       '--color-accent: oklch(0.935 0.019 250);',
       '--color-accent: #e5ecf6;',
+      `${ThemeProblem.ColourNotOklch} --color-accent: #e5ecf6`,
     ],
     [
       'a colour outside @theme',
       'background-color: var(--color-accent);',
       'background-color: rgb(229 236 246);',
+      `${ThemeProblem.ValueOutsideTheme} ${RGB_VALUE}`,
     ],
     [
       'a curve outside @theme',
       'touch-action: manipulation;',
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
+      `${ThemeProblem.ValueOutsideTheme} ${CURVE_VALUE}`,
     ],
-  ])('a copy with %s fails the check', (_name, from, to) => {
+  ])('a copy with %s fails the check', (_name, from, to, problem) => {
     const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(tokenProblems(changed)).toHaveLength(1);
+    expect(tokenProblems(changed)).toEqual([problem]);
   });
 
   it('no file of src/ holds a hex colour, apart from src/theme.ts', () => {
@@ -383,7 +416,7 @@ describe('the container scale holds the page and the two measures (tokens-follow
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
-      '--container-2xl is not a container of the design',
+      `${ThemeProblem.ContainerNotOfDesign} --container-2xl`,
     ]);
   });
 
@@ -391,7 +424,7 @@ describe('the container scale holds the page and the two measures (tokens-follow
     const changed = css.replace(`  ${PROSE_CLEAR}\n`, '');
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
-      `${PROSE_CLEAR} is missing, so max-w-prose reads Tailwind's 65ch`,
+      ThemeProblem.ProseClearMissing,
     ]);
   });
 
@@ -402,7 +435,7 @@ describe('the container scale holds the page and the two measures (tokens-follow
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
-      '--container-prose is not a container of the design',
+      `${ThemeProblem.ContainerNotOfDesign} --container-prose`,
     ]);
   });
 
@@ -415,7 +448,7 @@ describe('the container scale holds the page and the two measures (tokens-follow
       );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
-      `${CONTAINER_CLEAR} does not come before the containers`,
+      ThemeProblem.ContainerClearLate,
     ]);
   });
 });
@@ -429,7 +462,7 @@ describe('the scroll padding is calculated from the header (tokens-followup I-02
     const changed = css.replace(SCROLL_PADDING, '4rem');
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(scrollPaddingProblems(changed)).toEqual([
-      `scroll-padding-top of html is not ${SCROLL_PADDING}: 4rem`,
+      `${ThemeProblem.ScrollPaddingNotHeader} 4rem`,
     ]);
   });
 });
@@ -449,7 +482,7 @@ describe('each breakpoint is in rem (tokens-followup I-03)', () => {
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(breakpointProblems(changed)).toEqual([
-      '--breakpoint-xs is not in rem: 368px',
+      `${ThemeProblem.BreakpointNotRem} --breakpoint-xs: 368px`,
     ]);
   });
 });
@@ -466,7 +499,7 @@ describe('the default curve refers to --ease-standard (tokens-followup I-04)', (
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(defaultCurveProblems(changed)).toEqual([
-      `--default-transition-timing-function is not ${DEFAULT_CURVE}: ease`,
+      `${ThemeProblem.DefaultCurveNotStandard} ease`,
     ]);
   });
 });
@@ -525,8 +558,8 @@ describe('the font files (I-03)', () => {
     expect(
       fontProblems(fontFolderWith({ 'Extra-Bold.woff2': extraBytes })),
     ).toEqual([
-      'Extra-Bold.woff2 has no licence beside it',
-      `the font files total ${FONT_BUDGET_BYTES + BYTE_OVER_BUDGET} bytes, above ${FONT_BUDGET_BYTES}`,
+      `${ThemeProblem.FontWithNoLicence} Extra-Bold.woff2`,
+      `${ThemeProblem.FontsOverBudget} ${FONT_BUDGET_BYTES + BYTE_OVER_BUDGET}`,
     ]);
   });
 });
@@ -1558,13 +1591,9 @@ const builtTokenProblems = (text: string): ReadonlyArray<string> => [
     .filter(
       (name) => !Object.values(KeptTextToken).some((kept) => kept === name),
     )
-    .map((name) => `--text-${name} is a token of the built scale`),
-  ...(text.includes(HEADLINE_FONT)
-    ? [`globals.css holds ${HEADLINE_FONT}`]
-    : []),
-  ...(CONDENSED_FACE.test(text)
-    ? ['globals.css declares the face archivo condensed fallback']
-    : []),
+    .map((name) => `${ThemeProblem.BuiltTextToken} --text-${name}`),
+  ...(text.includes(HEADLINE_FONT) ? [ThemeProblem.HeadlineFont] : []),
+  ...(CONDENSED_FACE.test(text) ? [ThemeProblem.CondensedFace] : []),
 ];
 
 describe('the theme holds no token or face of the built scale (look-pages I-02)', () => {
@@ -1581,19 +1610,19 @@ describe('the theme holds no token or face of the built scale (look-pages I-02)'
       '--text-display',
       '  --text-sm: 0.875rem;',
       '  --text-display: 5rem;\n  --text-sm: 0.875rem;',
-      '--text-display is a token of the built scale',
+      `${ThemeProblem.BuiltTextToken} --text-display`,
     ],
     [
       '--font-headline',
       '  --breakpoint-xs:',
       "  --font-headline: 'archivo', sans-serif;\n\n  --breakpoint-xs:",
-      `globals.css holds ${HEADLINE_FONT}`,
+      ThemeProblem.HeadlineFont,
     ],
     [
       'the condensed face',
       '@theme {',
       "@font-face {\n  font-family: 'archivo condensed fallback';\n  src: local(Arial);\n}\n\n@theme {",
-      'globals.css declares the face archivo condensed fallback',
+      ThemeProblem.CondensedFace,
     ],
   ])(
     'a copy of globals.css with %s fails the check',
@@ -1621,11 +1650,11 @@ const OWN_HERO_INTRO =
 const firstScreenProblems = (root: string): ReadonlyArray<string> => [
   ...FIRST_SCREEN_USERS.filter(
     (path) => !FIRST_SCREEN_IMPORT.test(readFileSync(join(root, path), 'utf8')),
-  ).map((path) => `${path} does not import FIRST_SCREEN_BAND`),
+  ).map((path) => `${path} ${ThemeProblem.NoFirstScreenImport}`),
   ...outsideTests(root, codeFilesHolding(root, FIRST_SCREEN_TOP))
     .map((path) => relative(root, path))
     .filter((path) => path !== FIRST_SCREEN_HOME)
-    .map((path) => `${path} writes lg:pt-32`),
+    .map((path) => `${path} ${ThemeProblem.WritesFirstScreenTop}`),
 ];
 
 const firstScreenFolderWith = (
@@ -1662,8 +1691,8 @@ describe('one constant holds the padding of a first screen (look-pages I-03)', (
     expect(
       firstScreenProblems(firstScreenFolderWith({ [hero]: OWN_HERO_INTRO })),
     ).toEqual([
-      `${hero} does not import FIRST_SCREEN_BAND`,
-      `${hero} writes lg:pt-32`,
+      `${hero} ${ThemeProblem.NoFirstScreenImport}`,
+      `${hero} ${ThemeProblem.WritesFirstScreenTop}`,
     ]);
   });
 
@@ -1674,6 +1703,8 @@ describe('one constant holds the padding of a first screen (look-pages I-03)', (
           'components/band.tsx': "export const BAND = 'lg:pt-32';",
         }),
       ),
-    ).toEqual([`${join('components', 'band.tsx')} writes lg:pt-32`]);
+    ).toEqual([
+      `${join('components', 'band.tsx')} ${ThemeProblem.WritesFirstScreenTop}`,
+    ]);
   });
 });
