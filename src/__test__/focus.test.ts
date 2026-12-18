@@ -3,7 +3,6 @@ import { StudySlug } from '../content/studies';
 import {
   focusFirstWithoutScroll,
   isModifiedClick,
-  movesFocus,
   routeFocusIds,
   samePageTargetId,
 } from '../focus';
@@ -34,24 +33,6 @@ describe('routeFocusIds (Next 34)', () => {
       expect(routeFocusIds(`#${id}`)).toEqual([id, MAIN_ID]);
     },
   );
-});
-
-describe('movesFocus (Next 34)', () => {
-  it('moves the focus after a change of route by a link', () => {
-    expect(movesFocus(Route.Home, STUDY_PATH, undefined)).toBe(true);
-  });
-
-  it('moves no focus on the first render, or a render on the same route', () => {
-    expect(movesFocus(Route.Home, Route.Home, undefined)).toBe(false);
-  });
-
-  it('moves no focus after Back or Forward to the route', () => {
-    expect(movesFocus(STUDY_PATH, Route.Home, Route.Home)).toBe(false);
-  });
-
-  it('moves the focus when Back or Forward went to another route than the one shown', () => {
-    expect(movesFocus(Route.Home, STUDY_PATH, Route.Home)).toBe(true);
-  });
 });
 
 describe('samePageTargetId (Next 34)', () => {

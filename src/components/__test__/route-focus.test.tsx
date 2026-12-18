@@ -88,23 +88,12 @@ describe('RouteFocus (Next 34, backlog item 27 (c))', () => {
     expect(focus).not.toHaveBeenCalled();
   });
 
-  it('moves no focus after Back, so the place of the page is kept, and moves it again after the next link', () => {
+  it('moves the focus to main after Back to another route too, as after a link', () => {
     const { main } = pageWithTargets();
-    const focus = vi.spyOn(main, 'focus');
     window.history.replaceState(null, '', STUDY_PATH);
     const { rerender } = renderOn(STUDY_PATH);
     traverseTo(Route.Home);
     goTo(rerender, Route.Home);
-    expect(focus).not.toHaveBeenCalled();
-    window.history.replaceState(null, '', STUDY_PATH);
-    goTo(rerender, STUDY_PATH);
-    expect(focus).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops listening for Back when it unmounts', () => {
-    const remove = vi.spyOn(window, 'removeEventListener');
-    const { unmount } = renderOn(Route.Home);
-    unmount();
-    expect(remove).toHaveBeenCalledWith('popstate', expect.any(Function));
+    expect(document.activeElement).toBe(main);
   });
 });
