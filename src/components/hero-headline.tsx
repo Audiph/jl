@@ -30,20 +30,13 @@ const HeadlineText = ({ children }: HeroHeadlineProps) => {
   const start = phraseStart(words, phrase);
   if (start === NOT_FOUND) return words.join(WORD_SPACE);
   const end = start + phrase.length;
-  const lastWord = words[end - 1] ?? '';
-  const punctuation = lastWord.slice(bareWord(lastWord).length);
   const before = words.slice(0, start);
   const after = words.slice(end);
   return (
     <>
       {before.length === 0 ? null : `${before.join(WORD_SPACE)}${WORD_SPACE}`}
-      <span className="relative whitespace-nowrap">
-        <span className={HoverLineClass.Phrase}>
-          {[...words.slice(start, end - 1), bareWord(lastWord)].join(
-            WORD_SPACE,
-          )}
-        </span>
-        {punctuation}
+      <span className={`${HoverLineClass.Wrap} relative whitespace-nowrap`}>
+        {words.slice(start, end).join(WORD_SPACE)}
         <span
           aria-hidden="true"
           className={`${HoverLineClass.Line} ${IntroClass.Line} absolute inset-x-0 top-full select-none`}

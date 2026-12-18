@@ -9,7 +9,7 @@ export const introPlayClass = (plays: boolean): string =>
   plays ? ` ${IntroClass.Play}` : '';
 
 export enum HoverLineClass {
-  Phrase = 'hover-phrase',
+  Wrap = 'hover-wrap',
   Line = 'hover-line',
 }
 
