@@ -45,7 +45,7 @@ export const viewport: Viewport = {
 
 const RootLayout = ({ children }: RootLayoutProps) => (
   <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
-    <body className="type-body">
+    <body className="flex min-h-svh flex-col type-body">
       <header className="fixed inset-x-0 top-0 z-header flex h-header items-center bg-background/80 backdrop-blur-header print:hidden solid-header:border-b solid-header:border-border solid-header:bg-background solid-header:backdrop-blur-none">
         <a
           href={`#${MAIN_ID}`}
@@ -71,7 +71,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
         <main
           id={MAIN_ID}
           tabIndex={-1}
-          className="pt-header focus:outline-none print:pt-0"
+          className="flex-1 pt-header focus:outline-none print:pt-0"
         >
           {children}
         </main>
