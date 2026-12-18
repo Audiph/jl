@@ -16,12 +16,6 @@ export const FOCUS_TARGET_CLASS = 'focus:outline-none';
 export const routeFocusIds = (hash: string): ReadonlyArray<string> =>
   hash === '' ? [MAIN_ID] : [hash.slice(HASH.length), MAIN_ID];
 
-export const movesFocus = (
-  shown: string,
-  pathname: string,
-  traversedTo: string | undefined,
-): boolean => shown !== pathname && traversedTo !== pathname;
-
 export const samePageTargetId = (
   href: Route,
   pathname: string,
