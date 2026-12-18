@@ -24,7 +24,7 @@
     "@base-ui/react": "1.9.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
-    "next": "16.4.6",
+    "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -33,7 +33,7 @@
     "@babel/eslint-parser": "8.1.2",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@next/eslint-plugin-next": "16.4.6",
+    "@next/eslint-plugin-next": "16.5.2",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",

@@ -20,6 +20,7 @@ import {
   shaOf,
   temporaryFolder,
 } from './helpers/files.ts';
+import { readManifest } from './helpers/manifest.ts';
 import {
   Directive,
   directiveMismatch,
@@ -30,16 +31,6 @@ import {
   WILDCARD,
 } from './helpers/policy.ts';
 import { blockLines, workflowProblems } from './helpers/workflow.ts';
-
-interface Engines {
-  readonly node: string;
-}
-
-interface Manifest {
-  readonly engines: Engines;
-  readonly scripts: Readonly<Record<string, string>>;
-  readonly devDependencies: Readonly<Record<string, string>>;
-}
 
 interface CompilerOptions {
   readonly strict: boolean;
@@ -87,14 +78,20 @@ enum TailwindPackage {
   Postcss = 'postcss',
 }
 
+enum NextPackage {
+  Core = 'next',
+  EslintPlugin = '@next/eslint-plugin-next',
+}
+
 const FULL_VERSION = /^(\d+)\.\d+\.\d+$/;
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const TAILWIND_VERSION = '4.3.5';
+const NEXT_VERSION = '16.5.2';
 const USES_LINE = /^\s*(-\s+)?uses:/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
 
 const nvmrc = readFileSync('.nvmrc', 'utf8');
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
+const manifest = readManifest();
 const tsconfig = JSON.parse(readFileSync('tsconfig.json', 'utf8')) as TsConfig;
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
 
@@ -245,6 +242,20 @@ describe('the compiler (R-08)', () => {
       noUnusedParameters: true,
       moduleResolution: 'bundler',
     });
+  });
+});
+
+describe('Next.js and its lint plugin (Next 13)', () => {
+  it(`pins next and @next/eslint-plugin-next at ${NEXT_VERSION}, one exact version`, () => {
+    expect(manifest.dependencies[NextPackage.Core]).toBe(NEXT_VERSION);
+    expect(manifest.devDependencies[NextPackage.EslintPlugin]).toBe(
+      NEXT_VERSION,
+    );
+  });
+
+  it('next dev writes no AGENTS.md: the agent rules and the upgrade reminders are off', () => {
+    expect(nextConfig.agentRules).toBe(false);
+    expect(nextConfig.experimental?.agentUpgrade).toBe(false);
   });
 });
 
