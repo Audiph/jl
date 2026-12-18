@@ -60,6 +60,19 @@ const renderedDocument = (): Document => {
   return document;
 };
 
+const BODY_CLASS = /<body class="([^"]*)"/;
+
+const bodyClassesOf = (): ReadonlyArray<string> =>
+  (
+    BODY_CLASS.exec(
+      renderToStaticMarkup(
+        <RootLayout>
+          <p>{PAGE_TEXT}</p>
+        </RootLayout>,
+      ),
+    )?.[1] ?? ''
+  ).split(' ');
+
 describe('the root layout', () => {
   it('gives the document lang="en" and the variables of the two fonts', () => {
     const html = renderedDocument().documentElement;
@@ -79,12 +92,21 @@ describe('the root layout', () => {
   });
 
   it('sets a text with no type class of its own in type-body, 16px on 24px (look-home R-02)', () => {
-    const html = renderToStaticMarkup(
-      <RootLayout>
-        <p>{PAGE_TEXT}</p>
-      </RootLayout>,
+    expect(bodyClassesOf()).toContain('type-body');
+  });
+
+  it('makes body a column of the small viewport height, and main takes the free height, so the footer of a short page is at the bottom (frontend design, Pages)', () => {
+    expect(bodyClassesOf()).toEqual([
+      'flex',
+      'min-h-svh',
+      'flex-col',
+      'type-body',
+    ]);
+    const body = renderedDocument().body;
+    expect(classesOf(within(body).getByRole('main'))).toContain('flex-1');
+    expect(classesOf(within(body).getByRole('contentinfo'))).not.toContain(
+      'flex-1',
     );
-    expect(/<body class="([^"]*)"/.exec(html)?.[1]).toBe('type-body');
   });
 
   it('puts the header, main and the footer straight in body, with no wrapper of a smooth scroll', () => {
