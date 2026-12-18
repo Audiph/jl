@@ -38,6 +38,7 @@ interface Engines {
 interface Manifest {
   readonly engines: Engines;
   readonly scripts: Readonly<Record<string, string>>;
+  readonly dependencies: Readonly<Record<string, string>>;
   readonly devDependencies: Readonly<Record<string, string>>;
 }
 
@@ -87,9 +88,15 @@ enum TailwindPackage {
   Postcss = 'postcss',
 }
 
+enum NextPackage {
+  Core = 'next',
+  EslintPlugin = '@next/eslint-plugin-next',
+}
+
 const FULL_VERSION = /^(\d+)\.\d+\.\d+$/;
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const TAILWIND_VERSION = '4.3.5';
+const NEXT_VERSION = '16.5.2';
 const USES_LINE = /^\s*(-\s+)?uses:/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
 
@@ -245,6 +252,20 @@ describe('the compiler (R-08)', () => {
       noUnusedParameters: true,
       moduleResolution: 'bundler',
     });
+  });
+});
+
+describe('Next.js and its lint plugin (Next 13)', () => {
+  it('pins next and @next/eslint-plugin-next at 16.5.2, one exact version', () => {
+    expect(manifest.dependencies[NextPackage.Core]).toBe(NEXT_VERSION);
+    expect(manifest.devDependencies[NextPackage.EslintPlugin]).toBe(
+      NEXT_VERSION,
+    );
+  });
+
+  it('next dev writes no AGENTS.md: the agent rules and the upgrade reminders are off', () => {
+    expect(nextConfig.agentRules).toBe(false);
+    expect(nextConfig.experimental?.agentUpgrade).toBe(false);
   });
 });
 
