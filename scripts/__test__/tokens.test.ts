@@ -623,7 +623,7 @@ describe('THEME_COLOR is the paper colour (I-05)', () => {
   });
 });
 
-const HOVER_LINE_RULE = /(?:^|\n)\s*\.hover-line\s*\{([^}]*)\}/;
+const HOVER_LINE_RULE = /(?:^|\n)\s*\.hover-line > \*\s*\{([^}]*)\}/;
 const HOVER_LINE_TRANSITION =
   /transition:\s*clip-path\s+var\((--[\w-]+)\)\s+var\(--([\w-]+)\);/;
 const VALUE_SEPARATOR = ' · ';
@@ -644,7 +644,7 @@ const hoverLineValueOf = (text: string): string | undefined => {
 };
 
 describe('the value of the hover line is its own transition (hero I-03)', () => {
-  it('the rule .hover-line of globals.css is 200ms on --ease-out, the value of the copy', () => {
+  it('the rule .hover-line > * of globals.css is 200ms on --ease-out, the value of the copy', () => {
     expect(hoverLineValueOf(css)).toBe(HeroText.HoverValue);
   });
 
@@ -665,8 +665,8 @@ describe('the value of the hover line is its own transition (hero I-03)', () => 
     expect(hoverLineValueOf(changed)).not.toBe(HeroText.HoverValue);
   });
 
-  it('a copy with no rule .hover-line fails the check', () => {
-    expect(hoverLineValueOf(css.replace('.hover-line {', '.line {'))).toBe(
+  it('a copy with no rule .hover-line > * fails the check', () => {
+    expect(hoverLineValueOf(css.replace('.hover-line > * {', '.line {'))).toBe(
       undefined,
     );
   });
@@ -756,6 +756,7 @@ const HOVER_ONLY_BLOCK =
   /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
 const HOVER_LINE_CLASS = /\.hover-line\b/;
 const CLIP_PATH = /(?:^|[;\s])clip-path\s*:/;
+const POINTER_EVENTS = /pointer-events:\s*([\w-]+);/;
 
 const hoverLineClipsOutsideHover = (text: string): ReadonlyArray<string> =>
   Array.from(text.replace(HOVER_ONLY_BLOCK, '').matchAll(INNER_RULE))
@@ -779,8 +780,23 @@ describe('the hover line is hidden only on a device that can hover, with no redu
     expect(
       hoverLineClipsOutsideHover(block.replace(/^@media[^{]*\{/, '')),
     ).toEqual([
-      `.${HoverLineClass.Line}`,
-      `.${HoverLineClass.Wrap}:hover > .${HoverLineClass.Line}`,
+      `.${HoverLineClass.Line} > *`,
+      `.${HoverLineClass.Wrap}:hover > .${HoverLineClass.Line} > *`,
+    ]);
+  });
+
+  it('the line takes the pointer only while its wrapper is hovered, so a part of the line still hidden keeps the hover and a hidden line does not start it', () => {
+    const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
+    expect(
+      Array.from(block.replace(/^@media[^{]*\{/, '').matchAll(INNER_RULE))
+        .map(([, selector = '', body = '']) => [
+          selector.trim(),
+          POINTER_EVENTS.exec(body)?.[1],
+        ])
+        .filter(([, value]) => value !== undefined),
+    ).toEqual([
+      [`.${HoverLineClass.Line}`, 'none'],
+      [`.${HoverLineClass.Wrap}:hover > .${HoverLineClass.Line}`, 'auto'],
     ]);
   });
 

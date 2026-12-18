@@ -117,7 +117,7 @@ describe('the hover line (hero R-05, R-06)', () => {
     expect(rest).toEqual([]);
   });
 
-  it('is a dimension line in a span after the full stop, absolute under the phrase and its stop, with the value of its transition', () => {
+  it('is a dimension line in a span after the full stop, absolute under the phrase and its stop, its box 4px up into the wrapper so no gap drops the hover, with the value of its transition', () => {
     const { container } = render(
       <HeroHeadline>{HeroText.Headline}</HeroHeadline>,
     );
@@ -128,6 +128,8 @@ describe('the hover line (hero R-05, R-06)', () => {
       'absolute',
       'inset-x-0',
       'top-full',
+      '-mt-1',
+      'pt-1',
       'select-none',
     ]);
     expect(line?.parentElement?.lastElementChild).toBe(line);

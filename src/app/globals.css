@@ -208,11 +208,19 @@
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .hover-line {
+      pointer-events: none;
+    }
+
+    .hover-line > * {
       clip-path: inset(0 100% 0 0);
       transition: clip-path var(--hover-line-duration) var(--ease-out);
     }
 
     .hover-wrap:hover > .hover-line {
+      pointer-events: auto;
+    }
+
+    .hover-wrap:hover > .hover-line > * {
       clip-path: inset(0);
       transition-delay: var(--hover-line-delay);
     }
