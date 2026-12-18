@@ -41,6 +41,7 @@ import {
 } from '../copy';
 import { InViewLine } from '../motion/in-view-line';
 import { IntroClass } from '../motion/settings';
+import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../focus';
 import { Route, SectionId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
 
@@ -73,7 +74,11 @@ const HomePage = () => (
         </div>
       </Container>
     </HeroIntro>
-    <section id={SectionId.Work} className={SECTION_BAND}>
+    <section
+      id={SectionId.Work}
+      tabIndex={FOCUS_TARGET_TAB_INDEX}
+      className={`${SECTION_BAND} ${FOCUS_TARGET_CLASS}`}
+    >
       <Container>
         <SectionHeading>{WorkText.Heading}</SectionHeading>
         <p className="mt-4 max-w-lead type-lead text-pretty text-muted-foreground">
@@ -145,7 +150,11 @@ const HomePage = () => (
         </p>
       </Container>
     </section>
-    <section id={SectionId.Contact} className={SECTION_BAND}>
+    <section
+      id={SectionId.Contact}
+      tabIndex={FOCUS_TARGET_TAB_INDEX}
+      className={`${SECTION_BAND} ${FOCUS_TARGET_CLASS}`}
+    >
       <Container>
         <SectionHeading>{ContactText.Heading}</SectionHeading>
         <div className="mt-4">
