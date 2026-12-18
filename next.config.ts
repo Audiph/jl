@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   env: {
     BUILD_MONTH: new Date().toISOString().slice(0, YEAR_AND_MONTH_LENGTH),
   },
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;
