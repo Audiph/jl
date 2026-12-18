@@ -6,12 +6,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { PROFILE } from '../../content/profile';
 import { LinkLabel } from '../../copy';
-import { Route } from '../../routes';
+import { MAIN_ID, Route } from '../../routes';
 import { SITE_URL } from '../../site';
 import { THEME_COLOR } from '../../theme';
 
 vi.mock('next/font/local', () => ({ default: localFontMock }));
 vi.mock('next/navigation', () => ({ usePathname: vi.fn(() => Route.Home) }));
+
+const { routeFocus } = vi.hoisted(() => ({ routeFocus: vi.fn(() => null) }));
+vi.mock('../../components/route-focus', () => ({ RouteFocus: routeFocus }));
 
 const { default: RootLayout, metadata, viewport } = await import('../layout');
 
@@ -247,6 +250,13 @@ describe('the skip link (R-04)', () => {
     expect(first?.textContent).toBe(LinkLabel.SkipToContent);
     expect(first?.getAttribute('href')).toBe(`#${main.id}`);
     expect(main.getAttribute('tabindex')).toBe('-1');
+    expect(main.id).toBe(MAIN_ID);
+  });
+
+  it('renders RouteFocus once, which moves the focus to main after a change of route (Next 34)', () => {
+    routeFocus.mockClear();
+    renderedDocument();
+    expect(routeFocus).toHaveBeenCalledTimes(1);
   });
 
   it('shows only when the keyboard moves to it', () => {

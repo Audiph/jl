@@ -9,6 +9,8 @@ export enum Route {
   Sitemap = '/sitemap.xml',
 }
 
+export const MAIN_ID = 'content';
+
 export enum SectionId {
   Work = 'work',
   Contact = 'contact',

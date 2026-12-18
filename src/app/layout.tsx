@@ -2,11 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Container } from '../components/container';
 import { NavLink } from '../components/nav-link';
+import { RouteFocus } from '../components/route-focus';
 import { PROFILE } from '../content/profile';
 import { buildMonth } from '../content/build-month';
 import { footerLine, LinkLabel, titleTemplate } from '../copy';
+import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../focus';
 import { MotionProvider } from '../motion/motion-provider';
-import { Route } from '../routes';
+import { MAIN_ID, Route } from '../routes';
 import { SITE_URL } from '../site';
 import { THEME_COLOR } from '../theme';
 import { archivo, plexMono } from './fonts';
@@ -21,8 +23,6 @@ interface NavItem {
   readonly label: LinkLabel;
   readonly shortLabel?: LinkLabel;
 }
-
-const MAIN_ID = 'content';
 
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { href: Route.Home, label: LinkLabel.Home, shortLabel: LinkLabel.HomeShort },
@@ -70,8 +70,8 @@ const RootLayout = ({ children }: RootLayoutProps) => (
       <MotionProvider>
         <main
           id={MAIN_ID}
-          tabIndex={-1}
-          className="flex-1 pt-header focus:outline-none print:pt-0"
+          tabIndex={FOCUS_TARGET_TAB_INDEX}
+          className={`flex-1 pt-header print:pt-0 ${FOCUS_TARGET_CLASS}`}
         >
           {children}
         </main>
@@ -82,6 +82,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
             </p>
           </Container>
         </footer>
+        <RouteFocus />
       </MotionProvider>
     </body>
   </html>

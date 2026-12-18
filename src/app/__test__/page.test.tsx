@@ -37,6 +37,7 @@ import {
 } from '../../copy';
 import { FIRST_SCREEN_BAND } from '../../components/section-band';
 import { IntroClass } from '../../motion/settings';
+import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
 import { Route, SectionId } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../site';
 import HomePage, { metadata } from '../page';
@@ -208,7 +209,33 @@ describe('the Work section (motion-foundation R-15)', () => {
   it('has 80px above and below, 112px from md and 144px from lg, and no hairline (look-home R-01)', () => {
     render(<HomePage />);
     const work = document.getElementById(SectionId.Work);
-    expect(classesOf(work)).toEqual(SECTION_PADDING);
+    expect(classesOf(work)).toEqual([...SECTION_PADDING, FOCUS_TARGET_CLASS]);
+  });
+});
+
+describe('the sections that a header link goes to (Next 34, backlog item 27 (c))', () => {
+  it.each([SectionId.Work, SectionId.Contact])(
+    'section#%s can take the focus of a script, is not in the tab order, and draws no outline when it has it',
+    (id) => {
+      render(<HomePage />, { wrapper: ExportImages });
+      const section = document.getElementById(id);
+      expect(section?.tagName).toBe('SECTION');
+      expect(section?.getAttribute('tabindex')).toBe(
+        String(FOCUS_TARGET_TAB_INDEX),
+      );
+      expect(FOCUS_TARGET_TAB_INDEX).toBeLessThan(0);
+      expect(classesOf(section)).toContain(FOCUS_TARGET_CLASS);
+      expect(FOCUS_TARGET_CLASS).toBe('focus:outline-none');
+    },
+  );
+
+  it('no other section can take the focus', () => {
+    const { container } = render(<HomePage />, { wrapper: ExportImages });
+    expect(
+      sectionsOf(container)
+        .filter((section) => section.hasAttribute('tabindex'))
+        .map((section) => section.id),
+    ).toEqual([SectionId.Work, SectionId.Contact]);
   });
 });
 
@@ -383,14 +410,16 @@ describe('the sections after Work (home-sections R-13)', () => {
           section.querySelector('h2')?.textContent,
           classesOf(section),
         ]),
-    ).toEqual(
+    ).toEqual([
+      ['SECTION', WorkText.Heading, [...SECTION_PADDING, FOCUS_TARGET_CLASS]],
+      ['SECTION', HowIWorkText.Heading, SECTION_PADDING],
+      ['SECTION', ExperienceText.Heading, SECTION_PADDING],
       [
-        WorkText.Heading,
-        HowIWorkText.Heading,
-        ExperienceText.Heading,
+        'SECTION',
         ContactText.Heading,
-      ].map((heading) => ['SECTION', heading, SECTION_PADDING]),
-    );
+        [...SECTION_PADDING, FOCUS_TARGET_CLASS],
+      ],
+    ]);
   });
 
   it('no section has a hairline (look-home R-01)', () => {
