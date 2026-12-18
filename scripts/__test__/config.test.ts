@@ -20,6 +20,7 @@ import {
   shaOf,
   temporaryFolder,
 } from './helpers/files.ts';
+import { readManifest } from './helpers/manifest.ts';
 import {
   Directive,
   directiveMismatch,
@@ -30,17 +31,6 @@ import {
   WILDCARD,
 } from './helpers/policy.ts';
 import { blockLines, workflowProblems } from './helpers/workflow.ts';
-
-interface Engines {
-  readonly node: string;
-}
-
-interface Manifest {
-  readonly engines: Engines;
-  readonly scripts: Readonly<Record<string, string>>;
-  readonly dependencies: Readonly<Record<string, string>>;
-  readonly devDependencies: Readonly<Record<string, string>>;
-}
 
 interface CompilerOptions {
   readonly strict: boolean;
@@ -101,7 +91,7 @@ const USES_LINE = /^\s*(-\s+)?uses:/;
 const KEY_OF_A_BLOCK = /^ {2}\S/;
 
 const nvmrc = readFileSync('.nvmrc', 'utf8');
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
+const manifest = readManifest();
 const tsconfig = JSON.parse(readFileSync('tsconfig.json', 'utf8')) as TsConfig;
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
 
@@ -256,7 +246,7 @@ describe('the compiler (R-08)', () => {
 });
 
 describe('Next.js and its lint plugin (Next 13)', () => {
-  it('pins next and @next/eslint-plugin-next at 16.5.2, one exact version', () => {
+  it(`pins next and @next/eslint-plugin-next at ${NEXT_VERSION}, one exact version`, () => {
     expect(manifest.dependencies[NextPackage.Core]).toBe(NEXT_VERSION);
     expect(manifest.devDependencies[NextPackage.EslintPlugin]).toBe(
       NEXT_VERSION,

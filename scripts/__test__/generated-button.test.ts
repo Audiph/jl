@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Button, buttonVariants } from '../../src/components/ui/button.tsx';
 import { GENERATED_BUTTON } from './helpers/files.ts';
+import { readManifest } from './helpers/manifest.ts';
 
 enum ButtonPackage {
   BaseUi = '@base-ui/react',
@@ -24,12 +25,6 @@ enum Size {
 enum PresetProblem {
   Import = 'globals.css imports',
   DarkBlock = 'globals.css has a .dark block',
-}
-
-interface Manifest {
-  readonly dependencies: Readonly<Record<string, string>>;
-  readonly devDependencies: Readonly<Record<string, string>>;
-  readonly imports: Readonly<Record<string, string>>;
 }
 
 interface Aliases {
@@ -85,7 +80,7 @@ const TAILWIND_IMPORT = 'tailwindcss';
 const INIT_UTILS = 'src/lib/utils.ts';
 const BASE_STYLE = 'base-maia';
 
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as Manifest;
+const manifest = readManifest();
 const settings = JSON.parse(
   readFileSync('components.json', 'utf8'),
 ) as Settings;
