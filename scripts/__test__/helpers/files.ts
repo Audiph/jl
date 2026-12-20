@@ -42,3 +42,20 @@ export const filesIn = (folder: string): ReadonlyArray<string> =>
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
     .toSorted();
+
+const GIT_VARIABLE_PREFIX = 'GIT_';
+
+export const withoutGitVariables = <
+  Environment extends Readonly<Record<string, string | undefined>>,
+>(
+  environment: Environment,
+): Environment => ({
+  ...environment,
+  ...Object.fromEntries(
+    Object.keys(environment)
+      .filter((name) => name.startsWith(GIT_VARIABLE_PREFIX))
+      .map((name) => [name, undefined]),
+  ),
+});
+
+export const OUTSIDE_GIT = withoutGitVariables(process.env);
