@@ -4,6 +4,10 @@ export enum Directive {
   BaseUri = 'base-uri',
   FrameAncestors = 'frame-ancestors',
   ScriptSrc = 'script-src',
+  ScriptSrcElem = 'script-src-elem',
+  ScriptSrcAttr = 'script-src-attr',
+  WorkerSrc = 'worker-src',
+  ChildSrc = 'child-src',
 }
 
 export enum PolicySource {
@@ -26,12 +30,21 @@ interface PolicyDirective {
 export const WILDCARD = '*';
 const DIRECTIVE_SEPARATOR = ';';
 const SOURCE_SEPARATOR = /\s+/;
+const SCHEME_SOURCE = /^[a-z][a-z0-9+.-]*:$/;
 
 export const REQUIRED_DIRECTIVES: ReadonlyArray<RequiredDirective> = [
   { directive: Directive.DefaultSrc, source: PolicySource.Self },
   { directive: Directive.ObjectSrc, source: PolicySource.None },
   { directive: Directive.BaseUri, source: PolicySource.Self },
   { directive: Directive.FrameAncestors, source: PolicySource.None },
+];
+
+export const SCRIPT_LOADING_DIRECTIVES: ReadonlyArray<Directive> = [
+  Directive.ScriptSrc,
+  Directive.ScriptSrcElem,
+  Directive.ScriptSrcAttr,
+  Directive.WorkerSrc,
+  Directive.ChildSrc,
 ];
 
 export const directiveMismatch = (
@@ -54,8 +67,15 @@ const directivesOf = (policy: string): ReadonlyArray<PolicyDirective> =>
       return { name, sources };
     });
 
-const isForbidden = (source: string): boolean =>
-  source === PolicySource.UnsafeEval || source.includes(WILDCARD);
+const loadsScript = (name: string): boolean =>
+  SCRIPT_LOADING_DIRECTIVES.some((directive) => directive === name);
+
+const isForbiddenIn =
+  (name: string) =>
+  (source: string): boolean =>
+    source === PolicySource.UnsafeEval ||
+    source.includes(WILDCARD) ||
+    (loadsScript(name) && SCHEME_SOURCE.test(source));
 
 export const policyProblems = (policy: string): ReadonlyArray<string> => {
   const directives = directivesOf(policy);
@@ -71,7 +91,7 @@ export const policyProblems = (policy: string): ReadonlyArray<string> => {
     ),
     ...directives.flatMap((directive) =>
       directive.sources
-        .filter(isForbidden)
+        .filter(isForbiddenIn(directive.name))
         .map((source) => forbiddenSource(directive.name, source)),
     ),
   ];

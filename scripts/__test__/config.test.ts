@@ -28,6 +28,7 @@ import {
   PolicySource,
   policyProblems,
   REQUIRED_DIRECTIVES,
+  SCRIPT_LOADING_DIRECTIVES,
   WILDCARD,
 } from './helpers/policy.ts';
 import { blockLines, workflowProblems } from './helpers/workflow.ts';
@@ -607,6 +608,63 @@ describe('the policy of vercel.json (I-01)', () => {
     );
     expect(changed, 'the change did not apply').not.toBe(policy);
     expect(policyProblems(changed)).toEqual([]);
+  });
+
+  it('holds the five directives that load a script, and no other', () => {
+    expect(SCRIPT_LOADING_DIRECTIVES.toSorted()).toEqual([
+      'child-src',
+      'script-src',
+      'script-src-attr',
+      'script-src-elem',
+      'worker-src',
+    ]);
+  });
+
+  it.each(['https:', 'http:', 'data:', 'blob:'])(
+    'a copy whose script-src allows the scheme source %s fails the check',
+    (scheme) => {
+      const changed = policy.replace(
+        "script-src 'self' 'unsafe-inline';",
+        `script-src 'self' 'unsafe-inline' ${scheme};`,
+      );
+      expect(changed, 'the change did not apply').not.toBe(policy);
+      expect(policyProblems(changed)).toEqual([
+        forbiddenSource('script-src', scheme),
+      ]);
+    },
+  );
+
+  it('a copy whose script-src allows HTTPS: in upper case fails the check', () => {
+    const changed = policy.replace(
+      "script-src 'self' 'unsafe-inline';",
+      "script-src 'self' 'unsafe-inline' HTTPS:;",
+    );
+    expect(changed, 'the change did not apply').not.toBe(policy);
+    expect(policyProblems(changed)).toEqual([
+      forbiddenSource('script-src', 'https:'),
+    ]);
+  });
+
+  it.each(['script-src-elem', 'script-src-attr', 'worker-src', 'child-src'])(
+    'a copy with %s https: added at the end fails the check',
+    (directive) => {
+      expect(policyProblems(`${policy}; ${directive} https:`)).toEqual([
+        forbiddenSource(directive, 'https:'),
+      ]);
+    },
+  );
+
+  it('a copy whose default-src allows https: gives one problem, from default-src held to self alone', () => {
+    const changed = policy.replace(
+      "default-src 'self';",
+      "default-src 'self' https:;",
+    );
+    expect(changed, 'the change did not apply').not.toBe(policy);
+    expect(policyProblems(changed)).toEqual([
+      directiveMismatch(Directive.DefaultSrc, PolicySource.Self, [
+        "'self' https:",
+      ]),
+    ]);
   });
 });
 
