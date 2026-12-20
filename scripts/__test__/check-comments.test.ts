@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ErrorMessage,
@@ -11,17 +11,26 @@ import {
   regularFiles,
 } from '../check-comments.ts';
 import { ExitCode } from '../exit-code.ts';
-import { folderWith, shaOf } from './helpers/files.ts';
+import {
+  folderWith,
+  OUTSIDE_GIT,
+  shaOf,
+  withoutGitVariables,
+} from './helpers/files.ts';
 
 const SHA = shaOf('a');
 const SCRIPT = resolve('scripts/check-comments.ts');
 
 const runIn = (dir: string) =>
-  spawnSync(process.execPath, [SCRIPT], { cwd: dir, encoding: 'utf8' });
+  spawnSync(process.execPath, [SCRIPT], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: OUTSIDE_GIT,
+  });
 
 const repositoryWith = (files: Readonly<Record<string, string>>): string => {
   const dir = folderWith('jl-comments-', files);
-  spawnSync('git', ['init', '-q'], { cwd: dir });
+  spawnSync('git', ['init', '-q'], { cwd: dir, env: OUTSIDE_GIT });
   return dir;
 };
 const SECOND_LINE = 2;
@@ -376,5 +385,31 @@ describe('the exit status of the script', () => {
     expect(runIn(repositoryWith({ 'a.yml': 'a: 1\n' })).status).toBe(
       ExitCode.Success,
     );
+  });
+});
+
+describe('a temporary repository of these tests', () => {
+  it('clears the variables that a Git hook sets', () => {
+    expect(
+      withoutGitVariables({
+        GIT_DIR: '/a/.git/worktrees/b',
+        GIT_INDEX_FILE: 'index',
+        PATH: '/bin',
+      }),
+    ).toStrictEqual({
+      GIT_DIR: undefined,
+      GIT_INDEX_FILE: undefined,
+      PATH: '/bin',
+    });
+  });
+
+  it('is a repository of its own, so its git init leaves this one as it is', () => {
+    const dir = repositoryWith({});
+    const run = spawnSync('git', ['rev-parse', '--absolute-git-dir'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: OUTSIDE_GIT,
+    });
+    expect(run.stdout.trim()).toBe(join(dir, '.git'));
   });
 });
