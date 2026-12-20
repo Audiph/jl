@@ -42,7 +42,7 @@ interface Settings {
 }
 
 const PINNED_VERSIONS: Readonly<Record<ButtonPackage, string>> = {
-  [ButtonPackage.BaseUi]: '1.9.0',
+  [ButtonPackage.BaseUi]: '1.10.0',
   [ButtonPackage.VariantAuthority]: '0.7.1',
   [ButtonPackage.ClassNames]: '0.5.2',
 };
