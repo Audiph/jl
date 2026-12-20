@@ -150,6 +150,14 @@ const policy =
   headersOf(vercel, RouteSource.EveryPath)[HeaderName.ContentSecurityPolicy] ??
   '';
 
+const SCRIPT_SRC_OF_HEADER = "script-src 'self' 'unsafe-inline'";
+
+const policyWithScriptSource = (source: string): string =>
+  policy.replace(
+    `${SCRIPT_SRC_OF_HEADER};`,
+    `${SCRIPT_SRC_OF_HEADER} ${source};`,
+  );
+
 const filesHolding = (folder: string, text: string): ReadonlyArray<string> =>
   filesIn(folder)
     .filter((path) => readFileSync(path, 'utf8').includes(text))
@@ -602,10 +610,7 @@ describe('the policy of vercel.json (I-01)', () => {
   });
 
   it('a copy whose script-src allows a host gives no problem, because a host is not a scheme source', () => {
-    const changed = policy.replace(
-      "script-src 'self' 'unsafe-inline';",
-      "script-src 'self' 'unsafe-inline' https://example.com;",
-    );
+    const changed = policyWithScriptSource('https://example.com');
     expect(changed, 'the change did not apply').not.toBe(policy);
     expect(policyProblems(changed)).toEqual([]);
   });
@@ -623,10 +628,7 @@ describe('the policy of vercel.json (I-01)', () => {
   it.each(['https:', 'http:', 'data:', 'blob:'])(
     'a copy whose script-src allows the scheme source %s fails the check',
     (scheme) => {
-      const changed = policy.replace(
-        "script-src 'self' 'unsafe-inline';",
-        `script-src 'self' 'unsafe-inline' ${scheme};`,
-      );
+      const changed = policyWithScriptSource(scheme);
       expect(changed, 'the change did not apply').not.toBe(policy);
       expect(policyProblems(changed)).toEqual([
         forbiddenSource('script-src', scheme),
@@ -635,10 +637,7 @@ describe('the policy of vercel.json (I-01)', () => {
   );
 
   it('a copy whose script-src allows HTTPS: in upper case fails the check', () => {
-    const changed = policy.replace(
-      "script-src 'self' 'unsafe-inline';",
-      "script-src 'self' 'unsafe-inline' HTTPS:;",
-    );
+    const changed = policyWithScriptSource('HTTPS:');
     expect(changed, 'the change did not apply').not.toBe(policy);
     expect(policyProblems(changed)).toEqual([
       forbiddenSource('script-src', 'https:'),
