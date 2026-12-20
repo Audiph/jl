@@ -594,6 +594,20 @@ describe('the policy of vercel.json (I-01)', () => {
       forbiddenSource(Directive.ScriptSrc, extra.toLowerCase()),
     ]);
   });
+
+  it('the header as it is gives no problem, with its data: in img-src', () => {
+    expect(policy).toContain("img-src 'self' data:;");
+    expect(policyProblems(policy)).toEqual([]);
+  });
+
+  it('a copy whose script-src allows a host gives no problem, because a host is not a scheme source', () => {
+    const changed = policy.replace(
+      "script-src 'self' 'unsafe-inline';",
+      "script-src 'self' 'unsafe-inline' https://example.com;",
+    );
+    expect(changed, 'the change did not apply').not.toBe(policy);
+    expect(policyProblems(changed)).toEqual([]);
+  });
 });
 
 describe('one canonical address (I-02)', () => {
