@@ -7,6 +7,7 @@ import {
   CAPTURE_FOLDER,
   CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
+  captureFileName,
   CaptureSlug,
   folderOf,
   ImageName,
@@ -48,19 +49,7 @@ const SQUARE_SIZE = 1_000;
 const QUALITY_OF_A_STUDY_CAPTURE = 50;
 const QUALITY_OF_THE_PORTRAIT = 80;
 
-const plainSource = async (folder: string): Promise<string> => {
-  const path = join(folder, 'source.png');
-  await plainImage(SOURCE_WIDTH, SOURCE_HEIGHT).png().toFile(path);
-  return path;
-};
-
-const noiseSource = async (folder: string): Promise<string> => {
-  const path = join(folder, 'noise.png');
-  await noiseImage(SOURCE_WIDTH, SOURCE_HEIGHT).png().toFile(path);
-  return path;
-};
-
-const squareSource = async (
+const pngSource = async (
   folder: string,
   name: string,
   image: Sharp,
@@ -68,6 +57,24 @@ const squareSource = async (
   const path = join(folder, name);
   await image.png().toFile(path);
   return path;
+};
+
+const plainSource = (folder: string): Promise<string> =>
+  pngSource(folder, 'source.png', plainImage(SOURCE_WIDTH, SOURCE_HEIGHT));
+
+const noiseSource = (folder: string): Promise<string> =>
+  pngSource(folder, 'noise.png', noiseImage(SOURCE_WIDTH, SOURCE_HEIGHT));
+
+const writtenCapture = async (
+  request: CaptureRequest,
+  folder: string,
+): Promise<Buffer> => {
+  const path = join(folder, captureFileName(request.name));
+  expect(await makeCapture(request, folder)).toEqual({
+    path,
+    bytes: expect.any(Number),
+  });
+  return readFileSync(path);
 };
 
 const encodedAt = (source: string, quality: number): Promise<Buffer> =>
@@ -201,7 +208,7 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
 
   it('an output over 65,000 bytes and under the earlier limit of 150,000 is refused, and the earlier capture stays as it was (captures R-05)', async () => {
     const folder = temporaryFolder(FOLDER_PREFIX);
-    const source = await squareSource(
+    const source = await pngSource(
       folder,
       'between.png',
       noiseBetweenTheLimits(),
@@ -418,17 +425,14 @@ describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', (
 
   it('writes a capture of a slug byte for byte as sharp at quality 50, and the portrait as sharp at quality 80, from one source', async () => {
     const folder = temporaryFolder(FOLDER_PREFIX);
-    const source = await squareSource(
-      folder,
-      'under.png',
-      noiseUnderTheLimit(),
+    const source = await pngSource(folder, 'under.png', noiseUnderTheLimit());
+    const capture = await writtenCapture(
+      requestOf(source),
+      join(folder, 'captures'),
     );
-    const captures = join(folder, 'captures');
-    const portraits = join(folder, 'portraits');
-    await makeCapture(requestOf(source), captures);
-    await makeCapture(
+    const portrait = await writtenCapture(
       requestOf(source, { name: ImageName.Portrait }),
-      portraits,
+      join(folder, 'portraits'),
     );
     const atCaptureQuality = await encodedAt(
       source,
@@ -436,29 +440,21 @@ describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', (
     );
     const atPortraitQuality = await encodedAt(source, QUALITY_OF_THE_PORTRAIT);
     expect(atCaptureQuality.equals(atPortraitQuality)).toBe(false);
-    expect(
-      readFileSync(join(captures, 'ravel.webp')).equals(atCaptureQuality),
-    ).toBe(true);
-    expect(
-      readFileSync(join(portraits, 'portrait.webp')).equals(atPortraitQuality),
-    ).toBe(true);
+    expect(capture.equals(atCaptureQuality)).toBe(true);
+    expect(portrait.equals(atPortraitQuality)).toBe(true);
   });
 
   it('two encodes of one source give the same bytes', async () => {
     const folder = temporaryFolder(FOLDER_PREFIX);
-    const source = await squareSource(
-      folder,
-      'under.png',
-      noiseUnderTheLimit(),
+    const source = await pngSource(folder, 'under.png', noiseUnderTheLimit());
+    const first = await writtenCapture(
+      requestOf(source),
+      join(folder, 'first'),
     );
-    const first = join(folder, 'first');
-    const second = join(folder, 'second');
-    await makeCapture(requestOf(source), first);
-    await makeCapture(requestOf(source), second);
-    expect(
-      readFileSync(join(first, 'ravel.webp')).equals(
-        readFileSync(join(second, 'ravel.webp')),
-      ),
-    ).toBe(true);
+    const second = await writtenCapture(
+      requestOf(source),
+      join(folder, 'second'),
+    );
+    expect(first.equals(second)).toBe(true);
   });
 });
