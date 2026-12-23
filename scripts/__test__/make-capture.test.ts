@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CAPTURE_FOLDER,
@@ -12,6 +12,7 @@ import {
   ImageName,
   PORTRAIT_FOLDER,
   PORTRAIT_PATH,
+  webpQualityOf,
 } from '../capture-limits.ts';
 import { ExitCode } from '../exit-code.ts';
 import {
@@ -26,7 +27,13 @@ import {
   unknownName,
 } from '../make-capture.ts';
 import { filesIn, temporaryFolder } from './helpers/files.ts';
-import { noiseImage, plainImage } from './helpers/images.ts';
+import {
+  EARLIER_CAPTURE_MAX_BYTES,
+  noiseBetweenTheLimits,
+  noiseImage,
+  noiseUnderTheLimit,
+  plainImage,
+} from './helpers/images.ts';
 
 const SCRIPT = resolve('scripts/make-capture.ts');
 const FOLDER_PREFIX = 'jl-capture-';
@@ -38,6 +45,8 @@ const DISK_FULL = 'ENOSPC: no space left on device';
 const SQUARE_LEFT = 100;
 const SQUARE_TOP = 50;
 const SQUARE_SIZE = 1_000;
+const QUALITY_OF_A_STUDY_CAPTURE = 50;
+const QUALITY_OF_THE_PORTRAIT = 80;
 
 const plainSource = async (folder: string): Promise<string> => {
   const path = join(folder, 'source.png');
@@ -50,6 +59,28 @@ const noiseSource = async (folder: string): Promise<string> => {
   await noiseImage(SOURCE_WIDTH, SOURCE_HEIGHT).png().toFile(path);
   return path;
 };
+
+const squareSource = async (
+  folder: string,
+  name: string,
+  image: Sharp,
+): Promise<string> => {
+  const path = join(folder, name);
+  await image.png().toFile(path);
+  return path;
+};
+
+const encodedAt = (source: string, quality: number): Promise<Buffer> =>
+  sharp(source)
+    .extract({
+      left: 0,
+      top: 0,
+      width: CAPTURE_SIDE_PX,
+      height: CAPTURE_SIDE_PX,
+    })
+    .resize(CAPTURE_SIDE_PX, CAPTURE_SIDE_PX)
+    .webp({ quality })
+    .toBuffer();
 
 const requestOf = (
   source: string,
@@ -153,7 +184,7 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
     );
   });
 
-  it('an output over 150,000 bytes stops, removes its temporary file, and leaves the earlier capture as it was', async () => {
+  it('an output over 65,000 bytes stops, removes its temporary file, and leaves the earlier capture as it was', async () => {
     const folder = temporaryFolder(FOLDER_PREFIX);
     const source = await noiseSource(folder);
     const earlier = join(folder, 'ravel.webp');
@@ -161,8 +192,27 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
     const outcome = await makeCapture(requestOf(source), folder);
     expect(outcome).toEqual({
       problem: expect.stringMatching(
-        /^the output is \d+ bytes, more than 150000$/,
+        /^the output is \d+ bytes, more than 65000$/,
       ),
+    });
+    expect(filesIn(folder)).toEqual([source, earlier].toSorted());
+    expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
+  });
+
+  it('an output over 65,000 bytes and under the earlier limit of 150,000 is refused, and the earlier capture stays as it was (captures R-05)', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await squareSource(
+      folder,
+      'between.png',
+      noiseBetweenTheLimits(),
+    );
+    const bytes = (await encodedAt(source, QUALITY_OF_A_STUDY_CAPTURE)).length;
+    expect(bytes).toBeGreaterThan(CAPTURE_MAX_BYTES);
+    expect(bytes).toBeLessThan(EARLIER_CAPTURE_MAX_BYTES);
+    const earlier = join(folder, 'ravel.webp');
+    writeFileSync(earlier, EARLIER_BYTES);
+    expect(await makeCapture(requestOf(source), folder)).toEqual({
+      problem: outputTooLarge(bytes),
     });
     expect(filesIn(folder)).toEqual([source, earlier].toSorted());
     expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
@@ -215,7 +265,7 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
 
   it('the message of an output over the limit names the bytes and the limit', () => {
     expect(outputTooLarge(CAPTURE_MAX_BYTES + 1)).toBe(
-      'the output is 150001 bytes, more than 150000',
+      'the output is 65001 bytes, more than 65000',
     );
   });
 });
@@ -346,10 +396,69 @@ describe('make-capture: the portrait (home-sections R-14)', () => {
     );
     expect(outcome).toEqual({
       problem: expect.stringMatching(
-        /^the output is \d+ bytes, more than 150000$/,
+        /^the output is \d+ bytes, more than 65000$/,
       ),
     });
     expect(filesIn(folder)).toEqual([source, earlier].toSorted());
     expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
+  });
+});
+
+describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', () => {
+  it('gives quality 50 to each study slug and quality 80 to the portrait', () => {
+    expect(
+      Object.values(ImageName).map((name) => [name, webpQualityOf(name)]),
+    ).toEqual([
+      [CaptureSlug.Continue, QUALITY_OF_A_STUDY_CAPTURE],
+      [CaptureSlug.MarysLandFarm, QUALITY_OF_A_STUDY_CAPTURE],
+      [CaptureSlug.Ravel, QUALITY_OF_A_STUDY_CAPTURE],
+      [ImageName.Portrait, QUALITY_OF_THE_PORTRAIT],
+    ]);
+  });
+
+  it('writes a capture of a slug byte for byte as sharp at quality 50, and the portrait as sharp at quality 80, from one source', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await squareSource(
+      folder,
+      'under.png',
+      noiseUnderTheLimit(),
+    );
+    const captures = join(folder, 'captures');
+    const portraits = join(folder, 'portraits');
+    await makeCapture(requestOf(source), captures);
+    await makeCapture(
+      requestOf(source, { name: ImageName.Portrait }),
+      portraits,
+    );
+    const atCaptureQuality = await encodedAt(
+      source,
+      QUALITY_OF_A_STUDY_CAPTURE,
+    );
+    const atPortraitQuality = await encodedAt(source, QUALITY_OF_THE_PORTRAIT);
+    expect(atCaptureQuality.equals(atPortraitQuality)).toBe(false);
+    expect(
+      readFileSync(join(captures, 'ravel.webp')).equals(atCaptureQuality),
+    ).toBe(true);
+    expect(
+      readFileSync(join(portraits, 'portrait.webp')).equals(atPortraitQuality),
+    ).toBe(true);
+  });
+
+  it('two encodes of one source give the same bytes', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await squareSource(
+      folder,
+      'under.png',
+      noiseUnderTheLimit(),
+    );
+    const first = join(folder, 'first');
+    const second = join(folder, 'second');
+    await makeCapture(requestOf(source), first);
+    await makeCapture(requestOf(source), second);
+    expect(
+      readFileSync(join(first, 'ravel.webp')).equals(
+        readFileSync(join(second, 'ravel.webp')),
+      ),
+    ).toBe(true);
   });
 });

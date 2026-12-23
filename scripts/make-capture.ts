@@ -7,6 +7,7 @@ import {
   captureFileName,
   folderOf,
   ImageName,
+  webpQualityOf,
 } from './capture-limits.ts';
 import { formatCount } from '../src/format.ts';
 import { ExitCode } from './exit-code.ts';
@@ -120,7 +121,7 @@ const writeSquare = async (
       height: request.size,
     })
     .resize(CAPTURE_SIDE_PX, CAPTURE_SIDE_PX)
-    .webp()
+    .webp({ quality: webpQualityOf(request.name) })
     .toFile(path);
   return size;
 };
