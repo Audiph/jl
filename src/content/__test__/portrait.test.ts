@@ -8,9 +8,11 @@ import {
 } from '../../../scripts/capture-limits.ts';
 import { folderWith } from '../../../scripts/__test__/helpers/files.ts';
 import {
+  EARLIER_CAPTURE_MAX_BYTES,
   LimitProblem,
   limitProblems,
   LOSSLESS,
+  noiseBetweenTheLimits,
   noiseImage,
   squareImage,
 } from '../../../scripts/__test__/helpers/images.ts';
@@ -46,7 +48,7 @@ const written = (bytes: Buffer): string =>
   join(folderWith(FOLDER_PREFIX, { [PORTRAIT_NAME]: bytes }), PORTRAIT_NAME);
 
 describe('the file of the photograph (home-sections I-01, R-14)', () => {
-  it('src/content/portrait.webp is a WebP of 960 by 960px, 150,000 bytes at most, with no EXIF, XMP, IPTC or ICC data', async () => {
+  it('src/content/portrait.webp is a WebP of 960 by 960px, 65,000 bytes at most, with no EXIF, XMP, IPTC or ICC data', async () => {
     expect(await portraitProblems(PORTRAIT_PATH)).toEqual([]);
   });
 
@@ -93,12 +95,21 @@ describe('the file of the photograph (home-sections I-01, R-14)', () => {
     expect(await portraitProblems(path)).toEqual([LimitProblem.NotWebp]);
   });
 
-  it('a WebP over 150,000 bytes fails', async () => {
+  it('a WebP over 65,000 bytes fails', async () => {
     const noise = await noiseImage(CAPTURE_SIDE_PX, CAPTURE_SIDE_PX)
       .webp(LOSSLESS)
       .toBuffer();
     expect(noise.length).toBeGreaterThan(CAPTURE_MAX_BYTES);
     expect(await portraitProblems(written(noise))).toEqual([
+      LimitProblem.TooLarge,
+    ]);
+  });
+
+  it('a WebP over 65,000 bytes and under the earlier limit of 150,000 fails (captures I-01)', async () => {
+    const heavier = await noiseBetweenTheLimits().webp().toBuffer();
+    expect(heavier.length).toBeGreaterThan(CAPTURE_MAX_BYTES);
+    expect(heavier.length).toBeLessThan(EARLIER_CAPTURE_MAX_BYTES);
+    expect(await portraitProblems(written(heavier))).toEqual([
       LimitProblem.TooLarge,
     ]);
   });
