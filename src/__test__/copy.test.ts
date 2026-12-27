@@ -694,8 +694,7 @@ describe('the descriptions of the pages (launch-meta R-02)', () => {
 
   it('gives each study its description, with the brand count and the Tempo year from the content', () => {
     expect(STUDY_DESCRIPTIONS).toEqual({
-      [StudySlug.Continue]:
-        'How one e-commerce platform serves more than 40 brands, each with its own look.',
+      [StudySlug.Continue]: `How one e-commerce platform serves ${CONTINUE_BRAND_COUNT}+ brands, each with its own look.`,
       [StudySlug.MarysLandFarm]:
         'A booking and QR ticket app for Mary’s Land Farm, built at Tempo in 2026.',
       [StudySlug.Ravel]:
@@ -705,7 +704,7 @@ describe('the descriptions of the pages (launch-meta R-02)', () => {
 
   it('follows a brand count of 50, and a Tempo role that starts in another year', () => {
     expect(continueDescription(FIFTY_BRANDS)).toBe(
-      'How one e-commerce platform serves more than 50 brands, each with its own look.',
+      'How one e-commerce platform serves 50+ brands, each with its own look.',
     );
     expect(
       marysLandFarmDescription({

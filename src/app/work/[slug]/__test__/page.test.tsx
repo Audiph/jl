@@ -18,6 +18,7 @@ import { socialKeysOf } from '../../../../__test__/helpers/metadata';
 import { ExportImages } from '../../../../__test__/helpers/images';
 import { studyOf } from '../../../../__test__/helpers/studies';
 import { FIRST_SCREEN_BAND } from '../../../../components/section-band';
+import { CONTINUE_BRAND_COUNT } from '../../../../content/measures';
 import { ProfileUrl } from '../../../../content/profile';
 import { StudySlug, StudyUrl } from '../../../../content/studies';
 import { STUDY_BODIES } from '../../../../content/study-bodies';
@@ -164,7 +165,7 @@ describe('the metadata of each study (launch-meta R-01 to R-03, I-01)', () => {
     [
       StudySlug.Continue,
       studyOf(StudySlug.Continue).title,
-      'How one e-commerce platform serves more than 40 brands, each with its own look.',
+      `How one e-commerce platform serves ${CONTINUE_BRAND_COUNT}+ brands, each with its own look.`,
     ],
     [
       StudySlug.MarysLandFarm,
