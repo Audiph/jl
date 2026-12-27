@@ -404,7 +404,7 @@ export const resumeDescription = (name: string): string =>
   `The roles, dates and stack of ${nameAndRole(name)}. Print it or download the PDF.`;
 
 export const continueDescription = (brandCount: number): string =>
-  `How one e-commerce platform serves more than ${formatCount(brandCount)} brands, each with its own look.`;
+  `How one e-commerce platform serves ${formatCount(brandCount)}${CONTINUE_BRAND_SUFFIX} brands, each with its own look.`;
 
 export const marysLandFarmDescription = (role: Role): string =>
   `A booking and QR ticket app for ${Client.MarysLandFarm}, ${WorkEntryText.BuiltAt} ${role.company} in ${role.start.year}.`;
