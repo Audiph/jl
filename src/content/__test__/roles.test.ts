@@ -10,6 +10,7 @@ import {
   type Month,
   monthIndex,
   tooFewYears,
+  tooFewYearsAbroad,
 } from '../build-month';
 import {
   Company,
@@ -25,7 +26,9 @@ import {
   RoleType,
   ROLES,
   firstSoftwareYear,
+  firstSoftwareYearAbroad,
   yearsOfSoftware,
+  yearsOfSoftwareAbroad,
 } from '../roles';
 import { type Stack, Technology } from '../technologies';
 
@@ -36,6 +39,9 @@ const ONE_TECHNOLOGY_ACCEPTED: Accepts<Stack, readonly [Technology]> = true;
 
 const DECEMBER_2026: Month = { year: 2026, month: 12 };
 const YEARS_IF_DESKTOP_COUNTED = 7;
+const YEARS_ABROAD_IN_DECEMBER_2026 = 3;
+const YEARS_ABROAD_FROM_DECEMBER_2022 = 4;
+const YEARS_ABROAD_OF_AUSTRALIA = 5;
 
 enum RoleProblem {
   EndsBeforeItStarts = 'ends before it starts',
@@ -353,6 +359,101 @@ describe('the first year of software work (resume R-03)', () => {
 
   it('stops the build when no role is of the type software', () => {
     expect(() => firstSoftwareYear([])).toThrow(BuildError.NoSoftwareRole);
+  });
+});
+
+const softwareRoleAbroadFrom = (start: Month): Role => ({
+  ...roleIn(Country.UnitedStates),
+  start,
+  end: start,
+});
+
+describe('the full years of software work abroad', () => {
+  it.each([
+    [2026, 12, 3],
+    [2027, 11, 3],
+    [2027, 12, 4],
+    [2033, 12, 10],
+  ])('a build in %i-%i gives %i', (year, month, years) => {
+    expect(
+      yearsOfSoftwareAbroad(ROLES, Country.Philippines, { year, month }),
+    ).toBe(years);
+  });
+
+  it('a build in 2024-11, a count of 0, stops the build with an error that names BUILD_MONTH', () => {
+    expect(() =>
+      yearsOfSoftwareAbroad(ROLES, Country.Philippines, {
+        year: 2024,
+        month: 11,
+      }),
+    ).toThrow(tooFewYearsAbroad(0));
+    expect(tooFewYearsAbroad(0)).toContain('BUILD_MONTH');
+    expect(tooFewYearsAbroad(0)).not.toBe(tooFewYears(0));
+  });
+
+  it('counts from a software role abroad that starts before the others', () => {
+    expect(
+      yearsOfSoftwareAbroad(
+        [softwareRoleAbroadFrom({ year: 2022, month: 12 }), ...ROLES],
+        Country.Philippines,
+        DECEMBER_2026,
+      ),
+    ).toBe(YEARS_ABROAD_FROM_DECEMBER_2022);
+  });
+
+  it('does not count a desktop role abroad, though it starts before the others', () => {
+    const desktopRoleAbroad: Role = {
+      ...softwareRoleAbroadFrom({ year: 2020, month: 1 }),
+      type: RoleType.Desktop,
+    };
+    expect(
+      yearsOfSoftwareAbroad(
+        [desktopRoleAbroad, ...ROLES],
+        Country.Philippines,
+        DECEMBER_2026,
+      ),
+    ).toBe(YEARS_ABROAD_IN_DECEMBER_2026);
+  });
+
+  it('does not count the software role at home, which starts in 2021', () => {
+    expect(
+      yearsOfSoftwareAbroad(ROLES, Country.Philippines, DECEMBER_2026),
+    ).toBeLessThan(yearsOfSoftware(ROLES, DECEMBER_2026));
+  });
+
+  it('follows the home country: with Australia as home, the role in the Philippines of 2021 is abroad', () => {
+    expect(yearsOfSoftwareAbroad(ROLES, Country.Australia, DECEMBER_2026)).toBe(
+      YEARS_ABROAD_OF_AUSTRALIA,
+    );
+  });
+
+  it('stops the build with an error that names the roles when no software role is abroad', () => {
+    const allAtHome = ROLES.map((role) => ({
+      ...role,
+      country: Country.Philippines,
+    }));
+    expect(() =>
+      yearsOfSoftwareAbroad(allAtHome, Country.Philippines, DECEMBER_2026),
+    ).toThrow(BuildError.NoSoftwareRoleAbroad);
+    expect(() =>
+      yearsOfSoftwareAbroad([], Country.Philippines, DECEMBER_2026),
+    ).toThrow(BuildError.NoSoftwareRoleAbroad);
+  });
+});
+
+describe('the first year of software work abroad', () => {
+  it('is 2023, the start of the earliest software role in a country other than the Philippines', () => {
+    expect(firstSoftwareYearAbroad(ROLES, Country.Philippines)).toBe(2023);
+  });
+
+  it('is 2021 with Australia as home, the start of the role in the Philippines', () => {
+    expect(firstSoftwareYearAbroad(ROLES, Country.Australia)).toBe(2021);
+  });
+
+  it('stops the build when no software role is abroad', () => {
+    expect(() => firstSoftwareYearAbroad([], Country.Philippines)).toThrow(
+      BuildError.NoSoftwareRoleAbroad,
+    );
   });
 });
 

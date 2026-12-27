@@ -5,6 +5,7 @@ import {
   monthIndex,
   stopBuild,
   tooFewYears,
+  tooFewYearsAbroad,
 } from './build-month';
 import { CONTINUE_BRAND_LABEL } from './measures';
 import { type Stack, Technology } from './technologies';
@@ -293,6 +294,33 @@ export const yearsOfSoftware = (
 ): number => {
   const years = fullYearsBetween(firstSoftwareMonth(roles), buildMonth);
   return years < 1 ? stopBuild(tooFewYears(years)) : years;
+};
+
+const firstSoftwareMonthAbroad = (
+  roles: ReadonlyArray<Role>,
+  home: Country,
+): Month =>
+  earliestStart(
+    roles.filter(
+      (role) => role.type === RoleType.Software && role.country !== home,
+    ),
+  ) ?? stopBuild(BuildError.NoSoftwareRoleAbroad);
+
+export const firstSoftwareYearAbroad = (
+  roles: ReadonlyArray<Role>,
+  home: Country,
+): number => firstSoftwareMonthAbroad(roles, home).year;
+
+export const yearsOfSoftwareAbroad = (
+  roles: ReadonlyArray<Role>,
+  home: Country,
+  buildMonth: Month,
+): number => {
+  const years = fullYearsBetween(
+    firstSoftwareMonthAbroad(roles, home),
+    buildMonth,
+  );
+  return years < 1 ? stopBuild(tooFewYearsAbroad(years)) : years;
 };
 
 export const regionsAbroad = (
