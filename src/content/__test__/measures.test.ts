@@ -23,20 +23,20 @@ describe('the brand count of Continue (R-07)', () => {
 });
 
 describe("ravel's numbers (R-07)", () => {
-  it('are 3,410 tests, 99.14% of lines and 18 implemented specs, counted on 3 December 2026', () => {
+  it('are 3,411 tests, 99.14% of lines and 18 implemented specs, counted on 28 December 2026', () => {
     expect(RAVEL_MEASURES).toEqual({
-      tests: 3410,
+      tests: 3411,
       lineCoveragePercent: 99.14,
       implementedSpecs: 18,
-      countedOn: { year: 2026, month: 12, day: 3 },
+      countedOn: { year: 2026, month: 12, day: 28 },
     });
   });
 });
 
 describe("line 2 of How I work, from ravel's numbers (home-sections R-02)", () => {
-  it('reads 3,410 tests and 99% line coverage', () => {
+  it('reads 3,411 tests and 99% line coverage', () => {
     expect(testingLine(RAVEL_MEASURES)).toBe(
-      'I test what I ship. ravel has 3,410 tests and 99% line coverage.',
+      'I test what I ship. ravel has 3,411 tests and 99% line coverage.',
     );
   });
 
