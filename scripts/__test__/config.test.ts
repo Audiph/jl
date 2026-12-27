@@ -692,8 +692,8 @@ describe('one home for the numbers and the URLs of the content (content I-02)', 
   it('names the eight values of the spec: the Continue store is the eighth (studies I-07)', () => {
     expect(ONE_HOME_VALUES).toEqual([
       '40+',
-      '3410',
-      '3,410',
+      '3411',
+      '3,411',
       '99.14',
       'https://github.com/Audiph',
       'https://www.linkedin.com/in/marc-joseph-lagarde-198652172/',

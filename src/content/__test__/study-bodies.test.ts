@@ -96,7 +96,7 @@ const STUDY_WORDS: Readonly<
     ],
     [
       'The result',
-      '18 specs implemented, each with the checks that say it’s done, and 3,410 tests at 99% line coverage.',
+      '18 specs implemented, each with the checks that say it’s done, and 3,411 tests at 99% line coverage.',
     ],
   ],
 };

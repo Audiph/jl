@@ -18,8 +18,8 @@ export const CONTINUE_BRAND_SUFFIX = '+';
 export const CONTINUE_BRAND_LABEL = `${CONTINUE_BRAND_COUNT}${CONTINUE_BRAND_SUFFIX}`;
 
 export const RAVEL_MEASURES: RavelMeasures = {
-  tests: 3_410,
+  tests: 3_411,
   lineCoveragePercent: 99.14,
   implementedSpecs: 18,
-  countedOn: { year: 2026, month: 12, day: 3 },
+  countedOn: { year: 2026, month: 12, day: 28 },
 };
