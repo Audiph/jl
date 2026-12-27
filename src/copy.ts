@@ -15,6 +15,7 @@ import type { Education } from './content/education';
 import {
   type Country,
   firstSoftwareYear,
+  firstSoftwareYearAbroad,
   type Region,
   regionsAbroad,
   type Role,
@@ -76,15 +77,16 @@ export const yearsLabel = (years: number): string =>
 export const listWithAnd = (items: ReadonlyArray<string>): string =>
   LIST_WITH_AND.format(items);
 
-const productionYears = (years: number): string =>
-  `${yearsLabel(years)} years of production TypeScript for remote teams`;
+const productionYears = (years: number, yearsAbroad: number): string =>
+  `${yearsLabel(years)} years of production TypeScript, ${yearsLabel(yearsAbroad).toLowerCase()} of them for remote teams`;
 
 export const heroBody = (
   profile: Profile,
   years: number,
+  yearsAbroad: number,
   regions: ReadonlyArray<Region>,
 ): string =>
-  `I’m ${profile.name}, a full stack engineer. ${productionYears(years)} in ${listWithAnd(regions)}. I work from ${profile.country}, ${profile.timeZone}.`;
+  `I’m ${profile.name}, a full stack engineer. ${productionYears(years, yearsAbroad)} in ${listWithAnd(regions)}. I work from ${profile.country}, ${profile.timeZone}.`;
 
 export enum WorkText {
   Heading = 'Work',
@@ -354,7 +356,7 @@ export const resumeSummary = (
   roles: ReadonlyArray<Role>,
   home: Country,
 ): string =>
-  `I have written production TypeScript since ${firstSoftwareYear(roles)} for remote teams in ${listWithAnd(regionsAbroad(roles, home))}.`;
+  `I have written production TypeScript since ${firstSoftwareYear(roles)}, and since ${firstSoftwareYearAbroad(roles, home)} for remote teams in ${listWithAnd(regionsAbroad(roles, home))}.`;
 
 export const resumeLocation = (profile: Profile): string =>
   [SHORT_NAME_OF_COUNTRY[profile.country], profile.timeZone].join(
@@ -395,8 +397,8 @@ export enum StudyDescription {
   Ravel = 'ravel is my own Discord music bot: one player message, and a queue that is still there after a deploy.',
 }
 
-export const homeDescription = (years: number): string =>
-  `${HeroText.Headline} ${productionYears(years)}.`;
+export const homeDescription = (years: number, yearsAbroad: number): string =>
+  `${HeroText.Headline} ${productionYears(years, yearsAbroad)}.`;
 
 export const resumeDescription = (name: string): string =>
   `The roles, dates and stack of ${nameAndRole(name)}. Print it or download the PDF.`;

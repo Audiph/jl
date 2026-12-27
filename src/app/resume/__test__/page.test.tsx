@@ -71,7 +71,7 @@ describe('the summary (R-03)', () => {
     renderPage();
     expect(
       screen.getByText(
-        'I have written production TypeScript since 2021 for remote teams in the UK, the US, Australia and Europe.',
+        'I have written production TypeScript since 2021, and since 2023 for remote teams in the UK, the US, Australia and Europe.',
       ),
     ).toBeTruthy();
   });

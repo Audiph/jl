@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE } from '../content/profile';
-import { RoleType, yearsOfSoftware } from '../content/roles';
+import {
+  RoleType,
+  yearsOfSoftware,
+  yearsOfSoftwareAbroad,
+} from '../content/roles';
 import { HERO_BODY } from './helpers/hero';
 import { studyOf } from './helpers/studies';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
@@ -80,7 +84,10 @@ const HEADLINE_WORDS = 13;
 const THREE = 3;
 const COUNTS_SHOWN_AS_WORDS = 10;
 const FIVE_YEARS = 5;
+const THREE_YEARS_ABROAD = 3;
 const TWELVE_YEARS = 12;
+const SEVEN_YEARS_ABROAD = 7;
+const ELEVEN_YEARS_ABROAD = 11;
 
 describe('the word count of a dimension line', () => {
   it('counts the 13 words of the headline', () => {
@@ -106,9 +113,9 @@ describe('the word count of a dimension line', () => {
 });
 
 describe('the hero body (R-01, R-02, R-03)', () => {
-  it('is the sentence of main for five years and the four regions', () => {
+  it('is the sentence of the first screen for five years, three of them abroad, and the four regions', () => {
     expect(
-      heroBody(PROFILE, FIVE_YEARS, [
+      heroBody(PROFILE, FIVE_YEARS, THREE_YEARS_ABROAD, [
         Region.UnitedKingdom,
         Region.UnitedStates,
         Region.Australia,
@@ -117,14 +124,27 @@ describe('the hero body (R-01, R-02, R-03)', () => {
     ).toBe(HERO_BODY);
   });
 
-  it('takes the years, the regions and the country from its arguments', () => {
+  it('takes the years, the years abroad, the regions and the country from its arguments', () => {
     expect(
-      heroBody({ ...PROFILE, country: Country.Australia }, TWELVE_YEARS, [
-        Region.Europe,
-        Region.Philippines,
-      ]),
+      heroBody(
+        { ...PROFILE, country: Country.Australia },
+        TWELVE_YEARS,
+        SEVEN_YEARS_ABROAD,
+        [Region.Europe, Region.Philippines],
+      ),
     ).toBe(
-      'I’m Jeff Lagarde, a full stack engineer. 12 years of production TypeScript for remote teams in Europe and the Philippines. I work from Australia, UTC+8.',
+      'I’m Jeff Lagarde, a full stack engineer. 12 years of production TypeScript, seven of them for remote teams in Europe and the Philippines. I work from Australia, UTC+8.',
+    );
+  });
+
+  it('shows the years abroad as a word with no capital up to ten, and as digits above ten', () => {
+    expect(
+      heroBody(PROFILE, TWELVE_YEARS, ELEVEN_YEARS_ABROAD, [Region.Europe]),
+    ).toContain(
+      '12 years of production TypeScript, 11 of them for remote teams',
+    );
+    expect(heroBody(PROFILE, TWELVE_YEARS, 1, [Region.Europe])).toContain(
+      '12 years of production TypeScript, one of them for remote teams',
     );
   });
 
@@ -521,11 +541,12 @@ describe('the parts of a study, in sequence (studies R-05)', () => {
 });
 
 const MANULIFE_INDEX = 6;
+const AMAZE_INDEX = 3;
 
 describe('the summary of the résumé (resume R-03)', () => {
-  it('gives the first year of software work and the regions abroad, from the roles', () => {
+  it('gives the first year of software work, the first year abroad and the regions abroad, from the roles', () => {
     expect(resumeSummary(ROLES, PROFILE.country)).toBe(
-      'I have written production TypeScript since 2021 for remote teams in the UK, the US, Australia and Europe.',
+      'I have written production TypeScript since 2021, and since 2023 for remote teams in the UK, the US, Australia and Europe.',
     );
   });
 
@@ -535,7 +556,30 @@ describe('the summary of the résumé (resume R-03)', () => {
         ? { ...role, start: { year: 2020, month: 3 } }
         : role,
     );
-    expect(resumeSummary(earlier, PROFILE.country)).toContain('since 2020 ');
+    expect(resumeSummary(earlier, PROFILE.country)).toContain(
+      'since 2020, and since 2023 for remote teams',
+    );
+  });
+
+  it('gives 2022 as the first year abroad for a copy whose earliest role abroad starts in 2022', () => {
+    const earlierAbroad = ROLES.map((role, index) =>
+      index === AMAZE_INDEX
+        ? { ...role, start: { year: 2022, month: 9 } }
+        : role,
+    );
+    expect(resumeSummary(earlierAbroad, PROFILE.country)).toContain(
+      'since 2021, and since 2022 for remote teams',
+    );
+  });
+
+  it('stops the build with the error of no software role abroad', () => {
+    const allAtHome = ROLES.map((role) => ({
+      ...role,
+      country: PROFILE.country,
+    }));
+    expect(() => resumeSummary(allAtHome, PROFILE.country)).toThrow(
+      BuildError.NoSoftwareRoleAbroad,
+    );
   });
 
   it('does not count the desktop role, which starts in 2019', () => {
@@ -626,16 +670,26 @@ describe('the titles of the pages (launch-meta R-01)', () => {
 });
 
 describe('the descriptions of the pages (launch-meta R-02)', () => {
-  it('gives / the headline and the years of the hero, from the build month', () => {
-    expect(homeDescription(yearsOfSoftware(ROLES, BUILD_MONTH_OF_2026))).toBe(
-      'I build web products from the database schema to the last hover state. Five years of production TypeScript for remote teams.',
+  it('gives / the headline and the two counts of years of the hero, from the build month', () => {
+    expect(
+      homeDescription(
+        yearsOfSoftware(ROLES, BUILD_MONTH_OF_2026),
+        yearsOfSoftwareAbroad(ROLES, PROFILE.country, BUILD_MONTH_OF_2026),
+      ),
+    ).toBe(
+      'I build web products from the database schema to the last hover state. Five years of production TypeScript, three of them for remote teams.',
     );
   });
 
-  it('says "Six years" in a build of 2027', () => {
+  it('says "Six years" and "four of them" in a build of December 2027', () => {
     expect(
-      homeDescription(yearsOfSoftware(ROLES, BUILD_MONTH_OF_2027)),
-    ).toContain('Six years of production TypeScript');
+      homeDescription(
+        yearsOfSoftware(ROLES, BUILD_MONTH_OF_2027),
+        yearsOfSoftwareAbroad(ROLES, PROFILE.country, BUILD_MONTH_OF_2027),
+      ),
+    ).toContain(
+      'Six years of production TypeScript, four of them for remote teams.',
+    );
   });
 
   it('gives each study its description, with the brand count and the Tempo year from the content', () => {
