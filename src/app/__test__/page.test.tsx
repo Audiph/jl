@@ -131,7 +131,7 @@ describe('the metadata of the home page (launch-meta R-01, R-02, I-01)', () => {
 
   it('has the description of the Pages table, with the years of the build month', () => {
     expect(metadata.description).toBe(
-      'I build web products from the database schema to the last hover state. Five years of production TypeScript for remote teams.',
+      'I build web products from the database schema to the last hover state. Five years of production TypeScript, three of them for remote teams.',
     );
   });
 
@@ -157,6 +157,19 @@ describe('the hero body, built from the content (R-01)', () => {
     render(<HomePage />);
     expect(
       screen.getByText(HERO_BODY.replace('Five years', 'Six years')),
+    ).toBeTruthy();
+  });
+
+  it('counts the years abroad to the build month: four in December 2027', () => {
+    vi.stubEnv('BUILD_MONTH', '2027-12');
+    render(<HomePage />);
+    expect(
+      screen.getByText(
+        HERO_BODY.replace('Five years', 'Six years').replace(
+          'three of them',
+          'four of them',
+        ),
+      ),
     ).toBeTruthy();
   });
 

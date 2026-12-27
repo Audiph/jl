@@ -20,6 +20,7 @@ import {
   roleKey,
   ROLES,
   yearsOfSoftware,
+  yearsOfSoftwareAbroad,
 } from '../content/roles';
 import { STUDIES } from '../content/studies';
 import {
@@ -47,7 +48,10 @@ import { CONTACT_MAILTO } from '../site';
 
 export const metadata: Metadata = {
   title: { absolute: nameAndRole(PROFILE.name) },
-  description: homeDescription(yearsOfSoftware(ROLES, buildMonth())),
+  description: homeDescription(
+    yearsOfSoftware(ROLES, buildMonth()),
+    yearsOfSoftwareAbroad(ROLES, PROFILE.country, buildMonth()),
+  ),
   alternates: { canonical: Route.Home },
 };
 
@@ -65,6 +69,7 @@ const HomePage = () => (
           {heroBody(
             PROFILE,
             yearsOfSoftware(ROLES, buildMonth()),
+            yearsOfSoftwareAbroad(ROLES, PROFILE.country, buildMonth()),
             regionsAbroad(ROLES, PROFILE.country),
           )}
         </p>
