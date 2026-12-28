@@ -6,6 +6,7 @@ import {
   yearsOfSoftwareAbroad,
 } from '../content/roles';
 import { HERO_BODY } from './helpers/hero';
+import { rolesAllIn } from './helpers/roles';
 import { studyOf } from './helpers/studies';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../content/measures';
 import {
@@ -88,6 +89,7 @@ const THREE_YEARS_ABROAD = 3;
 const TWELVE_YEARS = 12;
 const SEVEN_YEARS_ABROAD = 7;
 const ELEVEN_YEARS_ABROAD = 11;
+const ONE_YEAR_ABROAD = 1;
 
 describe('the word count of a dimension line', () => {
   it('counts the 13 words of the headline', () => {
@@ -143,7 +145,9 @@ describe('the hero body (R-01, R-02, R-03)', () => {
     ).toContain(
       '12 years of production TypeScript, 11 of them for remote teams',
     );
-    expect(heroBody(PROFILE, TWELVE_YEARS, 1, [Region.Europe])).toContain(
+    expect(
+      heroBody(PROFILE, TWELVE_YEARS, ONE_YEAR_ABROAD, [Region.Europe]),
+    ).toContain(
       '12 years of production TypeScript, one of them for remote teams',
     );
   });
@@ -573,13 +577,9 @@ describe('the summary of the résumé (resume R-03)', () => {
   });
 
   it('stops the build with the error of no software role abroad', () => {
-    const allAtHome = ROLES.map((role) => ({
-      ...role,
-      country: PROFILE.country,
-    }));
-    expect(() => resumeSummary(allAtHome, PROFILE.country)).toThrow(
-      BuildError.NoSoftwareRoleAbroad,
-    );
+    expect(() =>
+      resumeSummary(rolesAllIn(PROFILE.country), PROFILE.country),
+    ).toThrow(BuildError.NoSoftwareRoleAbroad);
   });
 
   it('does not count the desktop role, which starts in 2019', () => {
@@ -647,7 +647,6 @@ describe('the education line and the stack text (resume R-04, R-06)', () => {
 
 const BUILD_MONTH_OF_2026 = { year: 2026, month: 12 };
 const BUILD_MONTH_OF_2027 = { year: 2027, month: 12 };
-const FIFTY_BRANDS = 50;
 const YEAR_2026 = 2026;
 const YEAR_2027 = 2027;
 
@@ -702,8 +701,8 @@ describe('the descriptions of the pages (launch-meta R-02)', () => {
     });
   });
 
-  it('follows a brand count of 50, and a Tempo role that starts in another year', () => {
-    expect(continueDescription(FIFTY_BRANDS)).toBe(
+  it('follows a brand label of 50+, and a Tempo role that starts in another year', () => {
+    expect(continueDescription('50+')).toBe(
       'How one e-commerce platform serves 50+ brands, each with its own look.',
     );
     expect(

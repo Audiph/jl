@@ -173,6 +173,16 @@ describe('the hero body, built from the content (R-01)', () => {
     ).toBeTruthy();
   });
 
+  it('counts the two years of the description to the build month: six and four in December 2027', async () => {
+    vi.stubEnv('BUILD_MONTH', '2027-12');
+    vi.resetModules();
+    const { metadata: later } = await import('../page');
+    vi.resetModules();
+    expect(later.description).toBe(
+      'I build web products from the database schema to the last hover state. Six years of production TypeScript, four of them for remote teams.',
+    );
+  });
+
   it('stops when the build month is missing, and shows no count (R-09)', () => {
     vi.stubEnv('BUILD_MONTH', undefined);
     expect(() => render(<HomePage />)).toThrow('BUILD_MONTH');
