@@ -1,6 +1,7 @@
 import { type Month, stopBuild } from './content/build-month';
 import {
   CONTINUE_BRAND_COUNT,
+  CONTINUE_BRAND_LABEL,
   CONTINUE_BRAND_SUFFIX,
   RAVEL_MEASURES,
   type RavelMeasures,
@@ -403,14 +404,14 @@ export const homeDescription = (years: number, yearsAbroad: number): string =>
 export const resumeDescription = (name: string): string =>
   `The roles, dates and stack of ${nameAndRole(name)}. Print it or download the PDF.`;
 
-export const continueDescription = (brandCount: number): string =>
-  `How one e-commerce platform serves ${formatCount(brandCount)}${CONTINUE_BRAND_SUFFIX} brands, each with its own look.`;
+export const continueDescription = (brandLabel: string): string =>
+  `How one e-commerce platform serves ${brandLabel} brands, each with its own look.`;
 
 export const marysLandFarmDescription = (role: Role): string =>
   `A booking and QR ticket app for ${Client.MarysLandFarm}, ${WorkEntryText.BuiltAt} ${role.company} in ${role.start.year}.`;
 
 export const STUDY_DESCRIPTIONS: Readonly<Record<StudySlug, string>> = {
-  [StudySlug.Continue]: continueDescription(CONTINUE_BRAND_COUNT),
+  [StudySlug.Continue]: continueDescription(CONTINUE_BRAND_LABEL),
   [StudySlug.MarysLandFarm]: marysLandFarmDescription(TEMPO_ROLE),
   [StudySlug.Ravel]: StudyDescription.Ravel,
 };

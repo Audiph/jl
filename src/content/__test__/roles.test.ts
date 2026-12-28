@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthText } from '../../__test__/helpers/months';
+import { rolesAllIn } from '../../__test__/helpers/roles';
 import {
   repeatedTechnologies,
   STACK_SEPARATOR,
@@ -42,6 +43,9 @@ const YEARS_IF_DESKTOP_COUNTED = 7;
 const YEARS_ABROAD_IN_DECEMBER_2026 = 3;
 const YEARS_ABROAD_FROM_DECEMBER_2022 = 4;
 const YEARS_ABROAD_OF_AUSTRALIA = 5;
+const NO_FULL_YEAR = 0;
+const FIRST_YEAR_ABROAD = 2023;
+const FIRST_YEAR_ABROAD_OF_AUSTRALIA = 2021;
 
 enum RoleProblem {
   EndsBeforeItStarts = 'ends before it starts',
@@ -386,9 +390,9 @@ describe('the full years of software work abroad', () => {
         year: 2024,
         month: 11,
       }),
-    ).toThrow(tooFewYearsAbroad(0));
-    expect(tooFewYearsAbroad(0)).toContain('BUILD_MONTH');
-    expect(tooFewYearsAbroad(0)).not.toBe(tooFewYears(0));
+    ).toThrow(tooFewYearsAbroad(NO_FULL_YEAR));
+    expect(tooFewYearsAbroad(NO_FULL_YEAR)).toContain('BUILD_MONTH');
+    expect(tooFewYearsAbroad(NO_FULL_YEAR)).not.toBe(tooFewYears(NO_FULL_YEAR));
   });
 
   it('counts from a software role abroad that starts before the others', () => {
@@ -428,12 +432,12 @@ describe('the full years of software work abroad', () => {
   });
 
   it('stops the build with an error that names the roles when no software role is abroad', () => {
-    const allAtHome = ROLES.map((role) => ({
-      ...role,
-      country: Country.Philippines,
-    }));
     expect(() =>
-      yearsOfSoftwareAbroad(allAtHome, Country.Philippines, DECEMBER_2026),
+      yearsOfSoftwareAbroad(
+        rolesAllIn(Country.Philippines),
+        Country.Philippines,
+        DECEMBER_2026,
+      ),
     ).toThrow(BuildError.NoSoftwareRoleAbroad);
     expect(() =>
       yearsOfSoftwareAbroad([], Country.Philippines, DECEMBER_2026),
@@ -443,11 +447,15 @@ describe('the full years of software work abroad', () => {
 
 describe('the first year of software work abroad', () => {
   it('is 2023, the start of the earliest software role in a country other than the Philippines', () => {
-    expect(firstSoftwareYearAbroad(ROLES, Country.Philippines)).toBe(2023);
+    expect(firstSoftwareYearAbroad(ROLES, Country.Philippines)).toBe(
+      FIRST_YEAR_ABROAD,
+    );
   });
 
   it('is 2021 with Australia as home, the start of the role in the Philippines', () => {
-    expect(firstSoftwareYearAbroad(ROLES, Country.Australia)).toBe(2021);
+    expect(firstSoftwareYearAbroad(ROLES, Country.Australia)).toBe(
+      FIRST_YEAR_ABROAD_OF_AUSTRALIA,
+    );
   });
 
   it('stops the build when no software role is abroad', () => {

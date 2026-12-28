@@ -281,9 +281,20 @@ const earliestStart = (roles: ReadonlyArray<Role>): Month | undefined =>
     undefined,
   );
 
+const softwareRoles = (roles: ReadonlyArray<Role>): ReadonlyArray<Role> =>
+  roles.filter((role) => role.type === RoleType.Software);
+
 const firstSoftwareMonth = (roles: ReadonlyArray<Role>): Month =>
-  earliestStart(roles.filter((role) => role.type === RoleType.Software)) ??
-  stopBuild(BuildError.NoSoftwareRole);
+  earliestStart(softwareRoles(roles)) ?? stopBuild(BuildError.NoSoftwareRole);
+
+const fullYearsSince = (
+  start: Month,
+  buildMonth: Month,
+  tooFew: (years: number) => string,
+): number => {
+  const years = fullYearsBetween(start, buildMonth);
+  return years < 1 ? stopBuild(tooFew(years)) : years;
+};
 
 export const firstSoftwareYear = (roles: ReadonlyArray<Role>): number =>
   firstSoftwareMonth(roles).year;
@@ -291,20 +302,14 @@ export const firstSoftwareYear = (roles: ReadonlyArray<Role>): number =>
 export const yearsOfSoftware = (
   roles: ReadonlyArray<Role>,
   buildMonth: Month,
-): number => {
-  const years = fullYearsBetween(firstSoftwareMonth(roles), buildMonth);
-  return years < 1 ? stopBuild(tooFewYears(years)) : years;
-};
+): number => fullYearsSince(firstSoftwareMonth(roles), buildMonth, tooFewYears);
 
 const firstSoftwareMonthAbroad = (
   roles: ReadonlyArray<Role>,
   home: Country,
 ): Month =>
-  earliestStart(
-    roles.filter(
-      (role) => role.type === RoleType.Software && role.country !== home,
-    ),
-  ) ?? stopBuild(BuildError.NoSoftwareRoleAbroad);
+  earliestStart(softwareRoles(roles).filter((role) => role.country !== home)) ??
+  stopBuild(BuildError.NoSoftwareRoleAbroad);
 
 export const firstSoftwareYearAbroad = (
   roles: ReadonlyArray<Role>,
@@ -315,13 +320,12 @@ export const yearsOfSoftwareAbroad = (
   roles: ReadonlyArray<Role>,
   home: Country,
   buildMonth: Month,
-): number => {
-  const years = fullYearsBetween(
+): number =>
+  fullYearsSince(
     firstSoftwareMonthAbroad(roles, home),
     buildMonth,
+    tooFewYearsAbroad,
   );
-  return years < 1 ? stopBuild(tooFewYearsAbroad(years)) : years;
-};
 
 export const regionsAbroad = (
   roles: ReadonlyArray<Role>,
