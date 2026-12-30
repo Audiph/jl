@@ -12,7 +12,6 @@ interface CopyIconsProps {
 
 const COPY_LINE_WIDTH = 1.5;
 const CHECK_LINE_WIDTH = 1.8;
-const HIDDEN_ICON = ' opacity-0 motion-safe:scale-50 motion-safe:blur-xs';
 
 const SwapIcon = ({ isShown, lineWidth, children }: SwapIconProps) => (
   <svg
@@ -22,7 +21,7 @@ const SwapIcon = ({ isShown, lineWidth, children }: SwapIconProps) => (
     strokeWidth={lineWidth}
     strokeLinecap="round"
     strokeLinejoin="round"
-    className={`col-start-1 row-start-1 transition-icon duration-200 ease-out${isShown ? '' : HIDDEN_ICON}`}
+    className={`col-start-1 row-start-1 transition-icon duration-200 ease-out${isShown ? '' : ' opacity-0 motion-safe:scale-50 motion-safe:blur-xs'}`}
   >
     {children}
   </svg>

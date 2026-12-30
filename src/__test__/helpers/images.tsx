@@ -15,7 +15,5 @@ export const ExportImages = ({ children }: ExportImagesProps) => (
 
 const STYLE_ATTRIBUTE = /style="[^"]*"/g;
 
-export const NEXT_IMAGE_STYLE = 'style="color:transparent"';
-
 export const styleAttributesOf = (html: string): ReadonlyArray<string> =>
   html.match(STYLE_ATTRIBUTE) ?? [];

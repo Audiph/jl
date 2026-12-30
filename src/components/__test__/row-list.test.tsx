@@ -160,9 +160,10 @@ describe('RowList, the movement of the highlight (index-home R-04)', () => {
     ]);
   });
 
-  it('in view, it moves with its transitions', () => {
+  it('shown, it moves with its transitions, also when its opacity is still 0 at the start of its fade', () => {
     const highlight = renderList();
     enter(Row.First);
+    highlight.style.opacity = '0';
     expect(
       writesDuring(highlight, () => enter(Row.Second)).map(
         ({ isPlaced }) => isPlaced,

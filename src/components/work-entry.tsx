@@ -38,7 +38,7 @@ export const WorkEntry = ({ study }: WorkEntryProps) => {
                 </span>
               </span>
             </h3>
-            <p>{workMetaLine(study)}</p>
+            <p className="text-pretty">{workMetaLine(study)}</p>
           </div>
           <p className="type-value">
             {valueText(WORK_ENTRY_VALUES[study.slug])}

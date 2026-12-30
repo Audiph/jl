@@ -10,18 +10,20 @@ const CLIENT_DIRECTIVE = /^'use client';/;
 const EXPORTED_ENUM = /^export enum (\w+)/gm;
 const FOLDER_PREFIX = 'jl-client-modules-';
 
+const clientFilesOf = (folder: string): ReadonlyArray<string> =>
+  filesMatching(folder, CODE_FILE).filter(
+    (path) =>
+      !TEST_PATH.test(relative(folder, path)) &&
+      CLIENT_DIRECTIVE.test(readFileSync(path, 'utf8')),
+  );
+
 const enumsOfClientModules = (folder: string): ReadonlyArray<string> =>
-  filesMatching(folder, CODE_FILE)
-    .filter((path) => !TEST_PATH.test(relative(folder, path)))
-    .flatMap((path) => {
-      const text = readFileSync(path, 'utf8');
-      return CLIENT_DIRECTIVE.test(text)
-        ? Array.from(
-            text.matchAll(EXPORTED_ENUM),
-            (match) => `${relative(folder, path)} ${match[1]}`,
-          )
-        : [];
-    });
+  clientFilesOf(folder).flatMap((path) =>
+    Array.from(
+      readFileSync(path, 'utf8').matchAll(EXPORTED_ENUM),
+      (match) => `${relative(folder, path)} ${match[1]}`,
+    ),
+  );
 
 describe('a client module exports no enum (home-sections, the Entrance of the export)', () => {
   it('no file of src/ that starts with use client exports an enum, because a server component reads it as a client reference and not as its value', () => {
@@ -82,13 +84,6 @@ const modulesReachedFrom = (
     ? modulesReachedFrom(others, seen)
     : modulesReachedFrom([...others, ...valueImportsOf(path)], [...seen, path]);
 };
-
-const clientFilesOf = (folder: string): ReadonlyArray<string> =>
-  filesMatching(folder, CODE_FILE).filter(
-    (path) =>
-      !TEST_PATH.test(relative(folder, path)) &&
-      CLIENT_DIRECTIVE.test(readFileSync(path, 'utf8')),
-  );
 
 const clientFilesWithCopy = (folder: string): ReadonlyArray<string> =>
   clientFilesOf(folder)

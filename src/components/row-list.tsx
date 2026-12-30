@@ -46,9 +46,10 @@ const useRowHighlight = (): RowHighlight => {
     const row = rowBelow(event);
     const element = highlight.current;
     if (row === null || element === null) return;
+    const { offsetTop, offsetHeight } = row;
     element.toggleAttribute(HighlightState.Placed, isOutOfView(element));
-    element.style.setProperty(RowProperty.Top, `${row.offsetTop}px`);
-    element.style.setProperty(RowProperty.Height, `${row.offsetHeight}px`);
+    element.style.setProperty(RowProperty.Top, `${offsetTop}px`);
+    element.style.setProperty(RowProperty.Height, `${offsetHeight}px`);
     element.getBoundingClientRect();
     element.removeAttribute(HighlightState.Placed);
     element.setAttribute(HighlightState.Shown, '');
