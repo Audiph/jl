@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Column } from '../components/column';
 import { RouteFocus } from '../components/route-focus';
+import { RouteTop } from '../components/route-top';
 import { TopRow } from '../components/top-row';
 import { PROFILE } from '../content/profile';
 import { buildMonth } from '../content/build-month';
@@ -63,6 +64,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
             </div>
           </Column>
         </footer>
+        <RouteTop />
         <RouteFocus />
       </MotionProvider>
     </body>
