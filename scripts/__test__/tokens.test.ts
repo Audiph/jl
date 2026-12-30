@@ -1128,6 +1128,91 @@ describe('with less motion and in print, each line is complete (look-home R-07, 
   });
 });
 
+const HIGHLIGHT_RULE = '.row-highlight';
+const HIGHLIGHT_SHOWN_RULE = `${HIGHLIGHT_RULE}[data-shown]`;
+const HIGHLIGHT_PLACED_RULE = `${HIGHLIGHT_RULE}[data-placed]`;
+const LAYER_REDUCED_BLOCK =
+  /\n {2}@media \(prefers-reduced-motion: reduce\) \{\n((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
+const REDUCED_INDENT = ' {4}';
+const WHITE_SPACE = /\s+/g;
+
+interface HighlightRules {
+  readonly rest: Declarations;
+  readonly shown: Declarations;
+  readonly placed: Declarations;
+  readonly lessMotion: Declarations;
+}
+
+const onOneLine = (declarations: Declarations): Declarations =>
+  Object.fromEntries(
+    Object.entries(declarations).map(([property, value]) => [
+      property,
+      value.replace(WHITE_SPACE, ' '),
+    ]),
+  );
+
+const highlightRulesOf = (text: string): HighlightRules => ({
+  rest: onOneLine(layerRuleOf(text, HIGHLIGHT_RULE)),
+  shown: layerRuleOf(text, HIGHLIGHT_SHOWN_RULE),
+  placed: layerRuleOf(text, HIGHLIGHT_PLACED_RULE),
+  lessMotion: declarationsIn(
+    ruleBodyOf(
+      `\n${LAYER_REDUCED_BLOCK.exec(text)?.[1] ?? ''}`,
+      HIGHLIGHT_RULE,
+      REDUCED_INDENT,
+    ),
+  ),
+});
+
+const HIGHLIGHT_RULES: HighlightRules = {
+  rest: {
+    position: 'absolute',
+    top: '0',
+    'inset-inline': '--spacing(-3)',
+    'z-index': '-1',
+    height: 'var(--row-height, 0)',
+    'border-radius': 'var(--radius-row)',
+    'background-color': 'var(--color-muted)',
+    opacity: '0',
+    transform: 'translateY(var(--row-top, 0))',
+    'pointer-events': 'none',
+    transition:
+      'opacity 150ms var(--ease-standard), transform 200ms var(--ease-out), height 200ms var(--ease-out)',
+  },
+  shown: { opacity: '1' },
+  placed: { transition: 'none' },
+  lessMotion: { transition: 'opacity 150ms var(--ease-standard)' },
+};
+
+describe('the highlight of a row (index-home R-04, R-05, I-03)', () => {
+  it('is --muted with a corner of 10px, 12px wider than the row on each side, behind the rows, takes no pointer event, fades in 150ms, and moves and changes its height in 200ms on --ease-out. With less motion only its opacity has a transition', () => {
+    expect(highlightRulesOf(css)).toEqual(HIGHLIGHT_RULES);
+  });
+
+  it.each([
+    ['no pointer-events', '    pointer-events: none;\n', ''],
+    [
+      'the two transitions of a movement only while it shows, the first form of the scratch copy',
+      '  .row-highlight[data-shown] {\n    opacity: 1;',
+      '  .row-highlight[data-shown] {\n    opacity: 1;\n    transition: transform 200ms var(--ease-out);',
+    ],
+    [
+      'transitions that run while it gets its position',
+      '  .row-highlight[data-placed] {\n    transition: none;',
+      '  .row-highlight[data-placed] {\n    opacity: 0;',
+    ],
+    [
+      'a movement with less motion',
+      '    .row-highlight {\n      transition: opacity 150ms var(--ease-standard);',
+      '    .row-highlight {\n      transition: transform 200ms var(--ease-out);',
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(highlightRulesOf(changed)).not.toEqual(HIGHLIGHT_RULES);
+  });
+});
+
 const PRINT_BLOCK = /\n@media print \{\n([\s\S]*?)\n\}\n/;
 
 const printRulesOf = (stylesheet: string): string =>
