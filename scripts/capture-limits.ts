@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 
 export const CAPTURE_SIDE_PX = 960;
+export const CAPTURE_SMALL_SIDE_PX = 216;
 export const PORTRAIT_SMALL_SIDE_PX = 120;
 export const CAPTURE_MAX_BYTES = 65_000;
+export const CAPTURE_SMALL_MAX_BYTES = 8_000;
 export const PORTRAIT_SMALL_MAX_BYTES = 2_000;
 export const CAPTURE_WEBP_QUALITY = 50;
 export const PORTRAIT_WEBP_QUALITY = 80;
@@ -18,10 +20,18 @@ export const CaptureSlug = {
 } as const;
 export type CaptureSlug = (typeof CaptureSlug)[keyof typeof CaptureSlug];
 
+export const SmallCapture = {
+  ContinueSmall: 'continue-small',
+  MarysLandFarmSmall: 'marys-land-farm-small',
+  RavelSmall: 'ravel-small',
+} as const;
+export type SmallCapture = (typeof SmallCapture)[keyof typeof SmallCapture];
+
 export const PORTRAIT_FOLDER = CONTENT_FOLDER;
 
 export const ImageName = {
   ...CaptureSlug,
+  ...SmallCapture,
   Portrait: 'portrait',
   PortraitSmall: 'portrait-small',
 } as const;
@@ -53,10 +63,18 @@ export const folderOf = (name: ImageName): string =>
 export const webpQualityOf = (name: ImageName): number =>
   isPortrait(name) ? PORTRAIT_WEBP_QUALITY : CAPTURE_WEBP_QUALITY;
 
-export const sideOf = (name: ImageName): number =>
-  name === ImageName.PortraitSmall ? PORTRAIT_SMALL_SIDE_PX : CAPTURE_SIDE_PX;
+const SMALL_CAPTURE_NAMES: ReadonlyArray<ImageName> =
+  Object.values(SmallCapture);
 
-export const maxBytesOf = (name: ImageName): number =>
-  name === ImageName.PortraitSmall
-    ? PORTRAIT_SMALL_MAX_BYTES
-    : CAPTURE_MAX_BYTES;
+const isSmallCapture = (name: ImageName): boolean =>
+  SMALL_CAPTURE_NAMES.includes(name);
+
+export const sideOf = (name: ImageName): number => {
+  if (name === ImageName.PortraitSmall) return PORTRAIT_SMALL_SIDE_PX;
+  return isSmallCapture(name) ? CAPTURE_SMALL_SIDE_PX : CAPTURE_SIDE_PX;
+};
+
+export const maxBytesOf = (name: ImageName): number => {
+  if (name === ImageName.PortraitSmall) return PORTRAIT_SMALL_MAX_BYTES;
+  return isSmallCapture(name) ? CAPTURE_SMALL_MAX_BYTES : CAPTURE_MAX_BYTES;
+};
