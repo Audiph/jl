@@ -38,7 +38,7 @@ export const CaptureError = {
 export type CaptureError = (typeof CaptureError)[keyof typeof CaptureError];
 
 export const unknownName = (name: string): string =>
-  `${name} is not a study slug or the portrait: ${Object.values(ImageName).join(', ')}`;
+  `${name} is not the name of an image: ${Object.values(ImageName).join(', ')}`;
 
 export const squareTooSmall = (size: number): string =>
   `the square is ${size}px, less than ${CAPTURE_SIDE_PX}px`;

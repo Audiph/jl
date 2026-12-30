@@ -7,6 +7,8 @@ import {
   CAPTURE_FOLDER,
   CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
+  CAPTURE_SMALL_MAX_BYTES,
+  CAPTURE_SMALL_SIDE_PX,
   captureFileName,
   CaptureSlug,
   folderOf,
@@ -18,6 +20,7 @@ import {
   PORTRAIT_SMALL_PATH,
   PORTRAIT_SMALL_SIDE_PX,
   sideOf,
+  SmallCapture,
   webpQualityOf,
 } from '../capture-limits.ts';
 import { ExitCode } from '../exit-code.ts';
@@ -317,9 +320,9 @@ describe('make-capture reads its arguments (work R-13)', () => {
     expect(readRequest(args)).toEqual({ problem });
   });
 
-  it('names the three slugs and the two files of the portrait when the name is not one of them', () => {
+  it('names the three slugs, the three small captures and the two files of the portrait when the name is not one of them', () => {
     expect(unknownName('nudgyt')).toBe(
-      'nudgyt is not a study slug or the portrait: continue, marys-land-farm, ravel, portrait, portrait-small',
+      'nudgyt is not the name of an image: continue, marys-land-farm, ravel, continue-small, marys-land-farm-small, ravel-small, portrait, portrait-small',
     );
   });
 
@@ -366,6 +369,9 @@ describe('make-capture: the portrait (home-sections R-14)', () => {
       [CaptureSlug.Continue, CAPTURE_FOLDER],
       [CaptureSlug.MarysLandFarm, CAPTURE_FOLDER],
       [CaptureSlug.Ravel, CAPTURE_FOLDER],
+      [SmallCapture.ContinueSmall, CAPTURE_FOLDER],
+      [SmallCapture.MarysLandFarmSmall, CAPTURE_FOLDER],
+      [SmallCapture.RavelSmall, CAPTURE_FOLDER],
       [ImageName.Portrait, PORTRAIT_FOLDER],
       [ImageName.PortraitSmall, PORTRAIT_FOLDER],
     ]);
@@ -427,13 +433,16 @@ describe('make-capture: the portrait (home-sections R-14)', () => {
 });
 
 describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', () => {
-  it('gives quality 50 to each study slug and quality 80 to the two files of the portrait', () => {
+  it('gives quality 50 to each study slug and to each small capture (index-home D1), and quality 80 to the two files of the portrait', () => {
     expect(
       Object.values(ImageName).map((name) => [name, webpQualityOf(name)]),
     ).toEqual([
       [CaptureSlug.Continue, QUALITY_OF_A_STUDY_CAPTURE],
       [CaptureSlug.MarysLandFarm, QUALITY_OF_A_STUDY_CAPTURE],
       [CaptureSlug.Ravel, QUALITY_OF_A_STUDY_CAPTURE],
+      [SmallCapture.ContinueSmall, QUALITY_OF_A_STUDY_CAPTURE],
+      [SmallCapture.MarysLandFarmSmall, QUALITY_OF_A_STUDY_CAPTURE],
+      [SmallCapture.RavelSmall, QUALITY_OF_A_STUDY_CAPTURE],
       [ImageName.Portrait, QUALITY_OF_THE_PORTRAIT],
       [ImageName.PortraitSmall, QUALITY_OF_THE_PORTRAIT],
     ]);
@@ -476,7 +485,7 @@ describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', (
 });
 
 describe('make-capture: the small photograph (index-foundation R-17)', () => {
-  it('gives the side 120 and the limit 2,000 to the small photograph, and 960 and 65,000 to each other name', () => {
+  it('gives the side 120 and the limit 2,000 to the small photograph, 216 and 8,000 to each small capture (index-home I-02), and 960 and 65,000 to each other name', () => {
     expect(
       Object.values(ImageName).map((name) => [
         name,
@@ -487,6 +496,9 @@ describe('make-capture: the small photograph (index-foundation R-17)', () => {
       [CaptureSlug.Continue, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
       [CaptureSlug.MarysLandFarm, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
       [CaptureSlug.Ravel, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
+      [SmallCapture.ContinueSmall, 216, 8_000],
+      [SmallCapture.MarysLandFarmSmall, 216, 8_000],
+      [SmallCapture.RavelSmall, 216, 8_000],
       [ImageName.Portrait, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
       [ImageName.PortraitSmall, 120, 2_000],
     ]);
@@ -543,5 +555,52 @@ describe('make-capture: the small photograph (index-foundation R-17)', () => {
         { width: CAPTURE_SIDE_PX, height: CAPTURE_SIDE_PX },
       ),
     ).toBe(squareTooSmall(CAPTURE_SIDE_PX - 1));
+  });
+});
+
+describe('make-capture: a small capture (index-home R-19)', () => {
+  it('runs from the command line into src/content/captures, a WebP of 216 by 216px, and prints its side', async () => {
+    const root = temporaryFolder(FOLDER_PREFIX);
+    const run = runIn(root, [
+      await plainSource(root),
+      'ravel-small',
+      '0',
+      '0',
+      '960',
+    ]);
+    expect(run.status).toBe(ExitCode.Success);
+    expect(run.stdout).toMatch(/216 by 216px, [\d,]+ bytes/);
+    const path = join(root, CAPTURE_FOLDER, 'ravel-small.webp');
+    expect(filesIn(join(root, 'src'))).toEqual([path]);
+    const { format, width, height } = await sharp(path).metadata();
+    expect([format, width, height]).toEqual([
+      'webp',
+      CAPTURE_SMALL_SIDE_PX,
+      CAPTURE_SMALL_SIDE_PX,
+    ]);
+  });
+
+  it('a picture of coarse noise gives more than 8,000 bytes: it stops, gives the bytes and the limit, and leaves the earlier file as it was', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await pngSource(
+      folder,
+      'coarse.png',
+      noiseBetweenTheLimits(),
+    );
+    const earlier = join(folder, 'ravel-small.webp');
+    writeFileSync(earlier, EARLIER_BYTES);
+    const outcome = await makeCapture(
+      requestOf(source, { name: SmallCapture.RavelSmall }),
+      folder,
+    );
+    expect(outcome).toEqual({
+      problem: expect.stringMatching(
+        new RegExp(
+          `^the output is \\d+ bytes, more than ${CAPTURE_SMALL_MAX_BYTES}$`,
+        ),
+      ),
+    });
+    expect(filesIn(folder)).toEqual([source, earlier].toSorted());
+    expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
   });
 });

@@ -70,9 +70,15 @@ The first two change in a pull request, the other two by hand.
 
 ## Captures
 
-The three images of the Work section are in `src/content/captures/`: WebP files of 960 by 960px, 65,000 bytes at most, which a test checks. Each one is made by hand, with `node scripts/make-capture.ts <source> <slug> <left> <top> <size>`. It cuts the square of `<size>` pixels at `<left>` and `<top>` from the source, resizes it to the side of that name, 960px here, and encodes it at WebP quality 50. The source file is not in git.
+The three captures of the studies are in `src/content/captures/`: WebP files of 960 by 960px, 65,000 bytes at most, which a test checks. Each one is made by hand, with `node scripts/make-capture.ts <source> <slug> <left> <top> <size>`. It cuts the square of `<size>` pixels at `<left>` and `<top>` from the source, resizes it to the side of that name, 960px here, and encodes it at WebP quality 50. The source file is not in git.
 
-The photograph of How I work is made by the same script with the name `portrait` in the place of the slug. It is written to `src/content/portrait.webp` at WebP quality 80, with the same limits, and a test refuses it if it holds EXIF, XMP, IPTC or ICC data.
+Each row of the Work section shows a small copy of its capture, `<slug>-small.webp` in the same folder: 216 by 216px, 8,000 bytes at most, at WebP quality 50. A test makes each one again from the large file and compares the bytes, so a new capture, and a new version of `sharp` that encodes in a different way, need new small files. Look at the pictures, then run the command one time for each study:
+
+```
+node scripts/make-capture.ts src/content/captures/<slug>.webp <slug>-small 0 0 960
+```
+
+The photograph from which the one of the top row is made, and which no page shows, is made by the same script with the name `portrait` in the place of the slug. It is written to `src/content/portrait.webp` at WebP quality 80, with the same limits, and a test refuses it if it holds EXIF, XMP, IPTC or ICC data.
 
 The photograph of the top row, `src/content/portrait-small.webp`, is a copy of it at 120 by 120px, 2,000 bytes at most. A test compares the two pictures, so a new photograph needs a new small file: `node scripts/make-capture.ts src/content/portrait.webp portrait-small 0 0 960`.
 
@@ -85,13 +91,16 @@ git show 813b1d6:src/content/captures/<slug>.webp > "$TMPDIR/<slug>-813b1d6.webp
 node scripts/make-capture.ts "$TMPDIR/<slug>-813b1d6.webp" <slug> 0 0 960
 ```
 
-| Study             | Source                                                                             | Viewport                                                      | Square of the source, in pixels | Date       | Encoded again                                                                                         | WebP quality |
-| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- | ------------ |
-| `continue`        | `https://resurgence.thrudark.com/`                                                 | 1440 by 900 CSS px, scale 2                                   | left 0, top 0, size 1800        | 2026-12-04 | from `src/content/captures/continue.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23        | 50           |
-| `marys-land-farm` | `https://it.maryslandfarm.com/`                                                    | 1440 by 1440 CSS px, scale 2                                  | left 0, top 0, size 2880        | 2026-12-04 | from `src/content/captures/marys-land-farm.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23 | 50           |
-| `ravel`           | Jeff's screenshot of ravel's player in his own Discord server, in Chrome           | the full screen of 2560 by 1600px, at a zoom of 300%          | left 818, top 345, size 1040    | 2026-12-04 | from `src/content/captures/ravel.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23           | 50           |
-| `portrait`        | `profile.webp`, the photograph of the earlier site, 896 by 951px, with no metadata | enlarged with `sharp` to 960 by 1019px, out of the repository | left 0, top 0, size 960         | 2026-12-06 | no                                                                                                    | 80           |
-| `portrait-small`  | `src/content/portrait.webp`                                                        | 960 by 960px, resized to 120 by 120px                         | left 0, top 0, size 960         | 2026-12-31 | no                                                                                                    | 80           |
+| Study                   | Source                                                                             | Viewport                                                      | Square of the source, in pixels | Date       | Encoded again                                                                                         | WebP quality |
+| ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- | ------------ |
+| `continue`              | `https://resurgence.thrudark.com/`                                                 | 1440 by 900 CSS px, scale 2                                   | left 0, top 0, size 1800        | 2026-12-04 | from `src/content/captures/continue.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23        | 50           |
+| `marys-land-farm`       | `https://it.maryslandfarm.com/`                                                    | 1440 by 1440 CSS px, scale 2                                  | left 0, top 0, size 2880        | 2026-12-04 | from `src/content/captures/marys-land-farm.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23 | 50           |
+| `ravel`                 | Jeff's screenshot of ravel's player in his own Discord server, in Chrome           | the full screen of 2560 by 1600px, at a zoom of 300%          | left 818, top 345, size 1040    | 2026-12-04 | from `src/content/captures/ravel.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23           | 50           |
+| `continue-small`        | `src/content/captures/continue.webp`                                               | 960 by 960px, resized to 216 by 216px                         | left 0, top 0, size 960         | 2026-12-31 | no                                                                                                    | 50           |
+| `marys-land-farm-small` | `src/content/captures/marys-land-farm.webp`                                        | 960 by 960px, resized to 216 by 216px                         | left 0, top 0, size 960         | 2026-12-31 | no                                                                                                    | 50           |
+| `ravel-small`           | `src/content/captures/ravel.webp`                                                  | 960 by 960px, resized to 216 by 216px                         | left 0, top 0, size 960         | 2026-12-31 | no                                                                                                    | 50           |
+| `portrait`              | `profile.webp`, the photograph of the earlier site, 896 by 951px, with no metadata | enlarged with `sharp` to 960 by 1019px, out of the repository | left 0, top 0, size 960         | 2026-12-06 | no                                                                                                    | 80           |
+| `portrait-small`        | `src/content/portrait.webp`                                                        | 960 by 960px, resized to 120 by 120px                         | left 0, top 0, size 960         | 2026-12-31 | no                                                                                                    | 80           |
 
 ## Licence
 
