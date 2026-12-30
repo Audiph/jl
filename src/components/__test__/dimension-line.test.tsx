@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
 import { LineClass } from '../../motion/settings';
-import { DimensionLine, LineElement } from '../dimension-line';
+import { DimensionLine } from '../dimension-line';
 
 const TESTS = { count: 2048, after: ' tests' };
 
@@ -40,20 +40,9 @@ describe('DimensionLine (R-09)', () => {
     expect(classesOf(screen.getByText('13 words'))).toEqual(['type-label']);
   });
 
-  it('is a paragraph by default, as each line of today', () => {
+  it('is a paragraph', () => {
     const { container } = render(<DimensionLine value="13 words" />);
     expect(container.firstElementChild?.tagName).toBe('P');
-  });
-
-  it('is a span with the same parts when it must sit in a heading (hero R-05)', () => {
-    const { container: paragraph } = render(<DimensionLine value="13 words" />);
-    const { container } = render(
-      <DimensionLine element={LineElement.Span} value="13 words" />,
-    );
-    const line = container.firstElementChild;
-    expect(line?.tagName).toBe('SPAN');
-    expect(line?.className).toBe(paragraph.firstElementChild?.className);
-    expect(line?.innerHTML).toBe(paragraph.firstElementChild?.innerHTML);
   });
 
   it('puts the id on its value, for the description of a link (work R-02)', () => {

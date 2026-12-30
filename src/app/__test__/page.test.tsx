@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   classesOf,
+  classesOfAll,
   introClassesOf,
   isIntroClass,
 } from '../../__test__/helpers/classes';
@@ -103,8 +104,8 @@ describe('the intro of the home page (index-foundation R-09, I-07)', () => {
     expect(intro?.textContent).not.toContain('words');
     expect(intro?.querySelectorAll('span[aria-hidden]')).toHaveLength(0);
     expect(
-      Array.from(intro?.querySelectorAll(':not(a)') ?? [])
-        .flatMap(classesOf)
+      classesOfAll(intro, ':not(a)')
+        .flat()
         .filter((name) => ANIMATED_CLASS.test(name)),
     ).toEqual([]);
     expect(renderToStaticMarkup(<HomePage />)).not.toContain(IntroClass.Play);

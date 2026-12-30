@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation';
 import { describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { ExportImages } from '../../__test__/helpers/images';
+import { currentLinkTexts } from '../../__test__/helpers/links';
 import { StudySlug } from '../../content/studies';
 import { LinkLabel } from '../../copy';
 import { Route, studyRoute } from '../../routes';
@@ -17,10 +18,7 @@ const renderOn = (pathname: string): HTMLElement => {
 };
 
 const currentLinksOn = (pathname: string): ReadonlyArray<string | null> =>
-  within(renderOn(pathname))
-    .getAllByRole('link')
-    .filter((link) => link.getAttribute('aria-current') === 'page')
-    .map((link) => link.textContent);
+  currentLinkTexts(within(renderOn(pathname)).getAllByRole('link'));
 
 describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
   it('has a navigation named Main with the links Work and Résumé, 20px apart, after the block of the name', () => {
@@ -58,6 +56,7 @@ describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
       expect.arrayContaining([
         'flex-col',
         'items-start',
+        'gap-x-3',
         'gap-y-4',
         'xs:flex-row',
         'xs:flex-wrap',
@@ -74,4 +73,27 @@ describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
     );
     expect(classesOf(navigation)).toEqual(['print:hidden']);
   });
+});
+
+describe('the photograph of the top row (index-foundation, the top row)', () => {
+  it.each([Route.Home, Route.Resume])(
+    'on %s it is the small file at 40px, round, with an edge in --border and an empty alt, and loads at once',
+    (pathname) => {
+      const image = renderOn(pathname).parentElement?.querySelector('img');
+      expect(image?.getAttribute('src')).toMatch(/portrait-small\.webp$/);
+      expect([
+        image?.getAttribute('width'),
+        image?.getAttribute('height'),
+        image?.getAttribute('alt'),
+        image?.getAttribute('loading'),
+      ]).toEqual(['120', '120', '', 'eager']);
+      expect(classesOf(image)).toEqual([
+        'size-10',
+        'rounded-full',
+        'outline-1',
+        '-outline-offset-1',
+        'outline-border',
+      ]);
+    },
+  );
 });

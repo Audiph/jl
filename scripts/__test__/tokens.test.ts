@@ -63,8 +63,8 @@ enum ThemeProblem {
   SchemeRules = 'globals.css does not hold one rule of prefers-color-scheme',
   UsesDarkVariant = 'uses the variant dark:',
   SetsDarkClass = 'sets the class dark',
-  SmallSizeNotRead = 'type-body does not read --text-sm and its line height',
-  SmallSizeWritten = 'a type rule writes the font-size of --text-sm',
+  BodySizeNotRead = 'type-body does not read --text-sm and its line height',
+  BodySizeWritten = 'a type rule writes the font-size of --text-sm',
   StudyLineStart = 'a rule sets another start for the line of a study',
   StillLineMoves = 'with less motion or in print a line still moves',
   NamespaceNotCleared = '@theme does not clear',
@@ -388,6 +388,26 @@ const colourOf = (
     ? parseOklch(value)
     : colourOf(text, reference, theme);
 };
+
+interface TranslucentFill {
+  readonly label: Role;
+  readonly fill: Role;
+  readonly alpha: number;
+}
+
+const contrastOnFill = (
+  text: string,
+  theme: Theme,
+  { label, fill, alpha }: TranslucentFill,
+): number =>
+  srgbContrastRatio(
+    toSrgb(colourOf(text, label, theme)),
+    over(
+      toSrgb(colourOf(text, fill, theme)),
+      alpha,
+      toSrgb(colourOf(text, Role.Background, theme)),
+    ),
+  );
 
 const ratioOf = (text: string, pair: ThemedPair): number =>
   contrastRatio(
@@ -756,17 +776,9 @@ const DEMO_SELECTION_ALPHA = 0.22;
 const onSelection = (
   text: string,
   theme: Theme,
-  role: Role,
+  label: Role,
   alpha: number = SELECTION_ALPHA,
-): number =>
-  srgbContrastRatio(
-    toSrgb(colourOf(text, role, theme)),
-    over(
-      toSrgb(colourOf(text, Role.Primary, theme)),
-      alpha,
-      toSrgb(colourOf(text, Role.Background, theme)),
-    ),
-  );
+): number => contrastOnFill(text, theme, { label, fill: Role.Primary, alpha });
 
 describe('selected text (index-foundation R-19, I-02)', () => {
   it('has the ink at 15% behind it, and keeps its own colour', () => {
@@ -1283,11 +1295,11 @@ const bodySizeProblems = (text: string): ReadonlyArray<string> => {
     ...(body['font-size'] === 'var(--text-sm)' &&
     body['line-height'] === 'var(--text-sm--line-height)'
       ? []
-      : [ThemeProblem.SmallSizeNotRead]),
+      : [ThemeProblem.BodySizeNotRead]),
     ...Array.from(outside.matchAll(FONT_SIZE_DECLARATION))
       .map(([, value = '']) => value.trim())
       .filter((value) => value === BODY_SIZE)
-      .map(() => ThemeProblem.SmallSizeWritten),
+      .map(() => ThemeProblem.BodySizeWritten),
   ];
 };
 
@@ -1346,8 +1358,8 @@ describe('15px has one home (index-foundation I-05)', () => {
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(bodySizeProblems(changed)).toEqual([
-      ThemeProblem.SmallSizeNotRead,
-      ThemeProblem.SmallSizeWritten,
+      ThemeProblem.BodySizeNotRead,
+      ThemeProblem.BodySizeWritten,
     ]);
   });
 });
@@ -1615,14 +1627,11 @@ const alphaOfClass = (source: string, name: string): number =>
 
 const HOVER_FILL_ALPHA = alphaOfClass(GENERATED_SOURCE, HOVER_FILL_CLASS);
 const labelOnHoverFill = (text: string, theme: Theme): number =>
-  srgbContrastRatio(
-    toSrgb(colourOf(text, Role.PrimaryForeground, theme)),
-    over(
-      toSrgb(colourOf(text, Role.Primary, theme)),
-      HOVER_FILL_ALPHA,
-      toSrgb(colourOf(text, Role.Background, theme)),
-    ),
-  );
+  contrastOnFill(text, theme, {
+    label: Role.PrimaryForeground,
+    fill: Role.Primary,
+    alpha: HOVER_FILL_ALPHA,
+  });
 
 describe('the label of Write to me keeps its contrast on the hover fill (index-foundation I-02)', () => {
   it('reads the alpha from the class hover:bg-primary/80 of the generated button', () => {
@@ -1660,14 +1669,11 @@ const labelOnOutlineFill = (
   theme: Theme,
   alpha: number,
 ): number =>
-  srgbContrastRatio(
-    toSrgb(colourOf(text, Role.Foreground, theme)),
-    over(
-      toSrgb(colourOf(text, Role.Input, theme)),
-      alpha,
-      toSrgb(colourOf(text, Role.Background, theme)),
-    ),
-  );
+  contrastOnFill(text, theme, {
+    label: Role.Foreground,
+    fill: Role.Input,
+    alpha,
+  });
 
 describe('the label of the copy button keeps its contrast on its fills, and its edge on the page (look-home I-04, index-foundation I-02)', () => {
   it('reads the two alphas from the generated file: bg-input/30 and hover:bg-input/50', () => {

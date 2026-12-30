@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { describe, expect, it, vi } from 'vitest';
-import { classesOf } from '../../__test__/helpers/classes';
-import { ExportImages } from '../../__test__/helpers/images';
+import { classesOf, classesOfAll } from '../../__test__/helpers/classes';
 import { PROFILE } from '../../content/profile';
 import { StudySlug } from '../../content/studies';
 import { ResumeText } from '../../copy';
@@ -11,6 +10,7 @@ import { SiteIdentity } from '../site-identity';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
 
+const PHOTOGRAPH = 'photograph';
 const UNKNOWN_ADDRESS = '/not-a-page';
 const LINK_NAME = 'Jeff Lagarde Full stack engineer';
 const OTHER_PAGES: ReadonlyArray<string> = [
@@ -21,9 +21,13 @@ const OTHER_PAGES: ReadonlyArray<string> = [
 
 const renderOn = (pathname: string): HTMLElement => {
   vi.mocked(usePathname).mockReturnValue(pathname);
-  return render(<SiteIdentity name={PROFILE.name} role={ResumeText.Role} />, {
-    wrapper: ExportImages,
-  }).container;
+  return render(
+    <SiteIdentity
+      name={PROFILE.name}
+      role={ResumeText.Role}
+      photograph={<span data-testid={PHOTOGRAPH} />}
+    />,
+  ).container;
 };
 
 describe('SiteIdentity on / (index-foundation R-06, I-07)', () => {
@@ -42,8 +46,8 @@ describe('SiteIdentity on / (index-foundation R-06, I-07)', () => {
   it('prints: no part of it is hidden in a print (R-13)', () => {
     const container = renderOn(Route.Home);
     expect(
-      Array.from(container.querySelectorAll('*'))
-        .flatMap(classesOf)
+      classesOfAll(container, '*')
+        .flat()
         .filter((name) => name.startsWith('print:')),
     ).toEqual([]);
   });
@@ -58,7 +62,7 @@ describe('SiteIdentity on each other page (index-foundation R-06, I-07)', () => 
       expect(container.children).toHaveLength(1);
       expect(container.firstElementChild).toBe(link);
       expect(link.getAttribute('href')).toBe(Route.Home);
-      expect(link.querySelectorAll('img')).toHaveLength(1);
+      expect(link.firstElementChild).toBe(screen.getByTestId(PHOTOGRAPH));
       expect(screen.queryByRole('heading')).toBeNull();
     },
   );
@@ -85,28 +89,7 @@ describe('SiteIdentity on each other page (index-foundation R-06, I-07)', () => 
   });
 });
 
-describe('the photograph of the top row (index-foundation, the top row)', () => {
-  it.each([Route.Home, Route.Resume])(
-    'on %s it is the small file at 40px, round, with an edge in --border and an empty alt, and loads at once',
-    (pathname) => {
-      const image = renderOn(pathname).querySelector('img');
-      expect(image?.getAttribute('src')).toMatch(/portrait-small\.webp$/);
-      expect([
-        image?.getAttribute('width'),
-        image?.getAttribute('height'),
-        image?.getAttribute('alt'),
-        image?.getAttribute('loading'),
-      ]).toEqual(['120', '120', '', 'eager']);
-      expect(classesOf(image)).toEqual([
-        'size-10',
-        'rounded-full',
-        'outline-1',
-        '-outline-offset-1',
-        'outline-border',
-      ]);
-    },
-  );
-
+describe('the block of the name (index-foundation R-07)', () => {
   it.each([Route.Home, Route.Resume])(
     'on %s no text of the block wraps',
     (pathname) => {

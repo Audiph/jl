@@ -40,6 +40,7 @@ describe('the link of a client study is the page that its capture shows (I-04)',
       'marys-land-farm',
       'ravel',
       'portrait',
+      'portrait-small',
     ]);
   });
 

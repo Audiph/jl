@@ -333,7 +333,7 @@ describe('the look and the press of the copy button (look-home R-05, D1)', () =>
     );
   });
 
-  it('moves 1px down on a push, as generated, with no scale and no class of the built look', () => {
+  it('keeps the push class of the generated button, which a rule of globals.css replaces, and has no scale class of its own', () => {
     renderButton();
     const classes = classesOf(buttonOf());
     expect(
