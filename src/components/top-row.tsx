@@ -1,9 +1,9 @@
-import Image from 'next/image';
 import portrait from '../content/portrait-small.webp';
 import { PROFILE } from '../content/profile';
 import { LandmarkLabel, LinkLabel, ResumeText } from '../copy';
 import { Route } from '../routes';
 import { NavLink } from './nav-link';
+import { Picture } from './picture';
 import { SiteIdentity } from './site-identity';
 
 interface NavItem {
@@ -22,12 +22,9 @@ export const TopRow = () => (
       name={PROFILE.name}
       role={ResumeText.Role}
       photograph={
-        <Image
-          src={portrait.src}
-          width={portrait.width}
-          height={portrait.height}
+        <Picture
+          image={portrait}
           alt=""
-          loading="eager"
           className="size-10 rounded-full outline-1 -outline-offset-1 outline-border"
         />
       }

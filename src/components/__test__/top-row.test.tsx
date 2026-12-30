@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
-import { ExportImages } from '../../__test__/helpers/images';
 import { currentLinkTexts } from '../../__test__/helpers/links';
 import { StudySlug } from '../../content/studies';
 import { LinkLabel } from '../../copy';
@@ -13,7 +12,7 @@ vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
 
 const renderOn = (pathname: string): HTMLElement => {
   vi.mocked(usePathname).mockReturnValue(pathname);
-  render(<TopRow />, { wrapper: ExportImages });
+  render(<TopRow />);
   return screen.getByRole('navigation', { name: 'Main' });
 };
 
@@ -77,7 +76,7 @@ describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
 
 describe('the photograph of the top row (index-foundation, the top row)', () => {
   it.each([Route.Home, Route.Resume])(
-    'on %s it is the small file at 40px, round, with an edge in --border and an empty alt, and loads at once',
+    'on %s it is the small file at 40px, round, with an edge in --border and an empty alt, a plain img that loads at once (index-home D3)',
     (pathname) => {
       const image = renderOn(pathname).parentElement?.querySelector('img');
       expect(image?.getAttribute('src')).toMatch(/portrait-small\.webp$/);
@@ -86,7 +85,7 @@ describe('the photograph of the top row (index-foundation, the top row)', () => 
         image?.getAttribute('height'),
         image?.getAttribute('alt'),
         image?.getAttribute('loading'),
-      ]).toEqual(['120', '120', '', 'eager']);
+      ]).toEqual(['120', '120', '', null]);
       expect(classesOf(image)).toEqual([
         'size-10',
         'rounded-full',

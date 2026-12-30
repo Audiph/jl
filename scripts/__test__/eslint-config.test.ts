@@ -5,6 +5,8 @@ enum ExampleFile {
   App = 'src/app/example.tsx',
   AppModule = 'src/example.ts',
   Component = 'src/components/example.tsx',
+  Picture = 'src/components/picture.tsx',
+  OtherPicture = 'src/app/picture.tsx',
   Generated = 'src/components/ui/example.tsx',
   GeneratedModule = 'src/components/ui/example.ts',
   Script = 'scripts/example.ts',
@@ -150,6 +152,34 @@ describe('a comment is an error', () => {
     ['the #! line of a script', '#!/usr/bin/env node\nexport const one = 1;\n'],
   ])('%s passes', async (_name, code) => {
     expect(await findingsOf(code, ExampleFile.Script)).toEqual([]);
+  });
+});
+
+describe('one file of src/ can hold an img element (index-home I-05)', () => {
+  const IMAGE = 'export const Example = () => <img src="/a.png" alt="" />;\n';
+
+  it('src/components/picture.tsx passes', async () => {
+    expect(await findingsOf(IMAGE, ExampleFile.Picture)).toEqual([]);
+  });
+
+  it.each([
+    ExampleFile.App,
+    ExampleFile.Component,
+    ExampleFile.OtherPicture,
+    ExampleFile.Generated,
+  ])('%s fails', async (filePath) => {
+    expect(await findingsOf(IMAGE, filePath)).toEqual([
+      errorOf(RuleId.NoImgElement),
+    ]);
+  });
+
+  it('the other rules still hold in src/components/picture.tsx', async () => {
+    expect(
+      await findingsOf(
+        'export const Example = () => <div style={{ color: 1 }} />;\n',
+        ExampleFile.Picture,
+      ),
+    ).toEqual([errorOf(RuleId.RestrictedSyntax)]);
   });
 });
 
