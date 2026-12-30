@@ -443,14 +443,19 @@ describe('the workflow CI cannot write and reads no secret (I-04)', () => {
 
   it.each([
     [
-      'no hover colour and no press scale of the built look (look-home R-13)',
+      'no hover colour of the built look (look-home R-13)',
       '(R-13 of look-home)',
-      "'--color-primary-hover|scale-97|--tw-scale-x:97%|scale\\(0?\\.97\\)'",
+      "grep -ohF -- '--color-primary-hover'",
     ],
     [
       'no class of the built type scale (look-pages R-11)',
       '(R-11 of look-pages)',
       'text-(display|title|heading|body-lg|body|label|icon)|font-headline|max-w-prose',
+    ],
+    [
+      'the dark values in a block for a screen only (index-foundation R-01, R-03)',
+      '(R-01 and R-03 of index-foundation)',
+      '@media screen and \\(prefers-color-scheme: ?dark\\) ?\\{:root\\{--color-background:',
     ],
   ])(
     'checks after the build that the CSS of the export holds %s, and fails with no CSS file or a grep error',

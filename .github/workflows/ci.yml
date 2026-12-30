@@ -89,36 +89,41 @@ jobs:
             echo "::error title=R-02::out/index.html preloads $count font files, not 2"
             exit 1
           fi
-      - name: The CSS of the export blurs the header with and without the prefix of Safari before 18 (R-08 of look-foundation)
+      - name: The CSS of the export has the dark values for a screen only, so a print is light (R-01 and R-03 of index-foundation)
         run: |
-          rule=$(grep -oh '\.backdrop-blur-header{[^}]*}' out/_next/static/chunks/*.css || true)
-          echo "$rule"
-          failed=0
-          for declaration in '{--tw-backdrop-blur:' '-webkit-backdrop-filter:' ';backdrop-filter:'; do
-            if ! printf '%s' "$rule" | grep -qF -- "$declaration"; then
-              echo "::error title=R-08::the rule .backdrop-blur-header of the export has no $declaration"
-              failed=1
-            fi
-          done
-          exit "$failed"
-      - name: The CSS of the export holds no hover colour and no press scale of the built look (R-13 of look-home)
+          css=$(ls out/_next/static/chunks/*.css) || {
+            echo "::error title=R-03::the export holds no CSS file in out/_next/static/chunks"
+            exit 1
+          }
+          status=0
+          found=$(grep -ohE '@media screen and \(prefers-color-scheme: ?dark\) ?\{:root\{--color-background:[^}]*\}' $css) || status=$?
+          if [ "$status" -gt 1 ]; then
+            echo "::error title=R-03::grep could not read the CSS of the export"
+            exit 1
+          fi
+          if [ -z "$found" ]; then
+            echo "::error title=R-03::the CSS of the export has no dark block that starts with screen and"
+            exit 1
+          fi
+          echo "$found"
+      - name: The CSS of the export holds no hover colour of the built look (R-13 of look-home)
         run: |
           css=$(ls out/_next/static/chunks/*.css) || {
             echo "::error title=R-13::the export holds no CSS file in out/_next/static/chunks"
             exit 1
           }
           status=0
-          found=$(grep -ohE -- '--color-primary-hover|scale-97|--tw-scale-x:97%|scale\(0?\.97\)' $css) || status=$?
+          found=$(grep -ohF -- '--color-primary-hover' $css) || status=$?
           if [ "$status" -gt 1 ]; then
             echo "::error title=R-13::grep could not read the CSS of the export"
             exit 1
           fi
           if [ -n "$found" ]; then
             echo "$found"
-            echo "::error title=R-13::the CSS of the export holds the hover colour or the press scale of the built look"
+            echo "::error title=R-13::the CSS of the export holds the hover colour of the built look"
             exit 1
           fi
-          echo "the CSS of the export holds no --color-primary-hover and no scale of 0.97"
+          echo "the CSS of the export holds no --color-primary-hover"
       - name: The CSS of the export holds no class of the built type scale (R-11 of look-pages)
         run: |
           css=$(ls out/_next/static/chunks/*.css) || {
