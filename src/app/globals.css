@@ -205,6 +205,37 @@
 }
 
 @layer components {
+  .row-highlight {
+    position: absolute;
+    top: 0;
+    inset-inline: --spacing(-3);
+    z-index: -1;
+    height: var(--row-height, 0);
+    border-radius: var(--radius-row);
+    background-color: var(--color-muted);
+    opacity: 0;
+    transform: translateY(var(--row-top, 0));
+    pointer-events: none;
+    transition:
+      opacity 150ms var(--ease-standard),
+      transform 200ms var(--ease-out),
+      height 200ms var(--ease-out);
+  }
+
+  .row-highlight[data-shown] {
+    opacity: 1;
+  }
+
+  .row-highlight[data-placed] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row-highlight {
+      transition: opacity 150ms var(--ease-standard);
+    }
+  }
+
   .intro-play .intro-line .line-rule {
     animation: line-extend var(--line-duration) var(--ease-out-expo) both;
     animation-delay: var(--intro-line-delay);
