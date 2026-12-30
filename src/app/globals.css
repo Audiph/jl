@@ -1,32 +1,28 @@
 @import 'tailwindcss' source('..');
 
-@custom-variant dark (&:is(.dark *));
-
-@custom-variant solid-header {
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    @slot;
-  }
-}
-
 @theme {
   --color-*: initial;
-  --color-background: oklch(0.985 0.003 250);
-  --color-foreground: oklch(0.21 0.011 250);
-  --color-muted: oklch(0.967 0.004 250);
-  --color-muted-foreground: oklch(0.445 0.014 250);
-  --color-border: oklch(0.925 0.006 250);
-  --color-input: oklch(0.555 0.014 250);
-  --color-primary: oklch(0.42 0.101 250);
-  --color-primary-foreground: oklch(0.985 0.003 250);
-  --color-ring: oklch(0.21 0.011 250);
-  --color-accent: oklch(0.935 0.019 250);
+  --color-background: oklch(0.992 0.002 250);
+  --color-foreground: oklch(0.22 0.012 250);
+  --color-muted-foreground: oklch(0.5 0.012 250);
+  --color-muted: oklch(0.965 0.003 250);
+  --color-card: oklch(0.978 0.003 250);
+  --color-border: oklch(0.925 0.004 250);
+  --color-input: oklch(0.62 0.01 250);
+  --color-primary: oklch(0.4 0.1 250);
+  --color-primary-foreground: var(--color-background);
+  --color-ring: var(--color-primary);
   --color-image-edge: oklch(0 0 0 / 0.1);
 
   --text-*: initial;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: calc(20 / 14);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: calc(24 / 15);
 
   --radius-*: initial;
+  --radius-link: 0.375rem;
+  --radius-panel: 0.5rem;
+  --radius-row: 0.625rem;
+  --radius-box: 0.875rem;
   --radius-2xl: 1rem;
   --radius-4xl: calc(infinity * 1px);
 
@@ -36,13 +32,12 @@
   --ease-standard: ease;
   --default-transition-timing-function: var(--ease-standard);
 
-  --breakpoint-xs: 24rem;
-
-  --spacing-header: 3.25rem;
-
-  --blur-header: 20px;
+  --breakpoint-xs: 25rem;
+  --breakpoint-sm: 35rem;
 
   --container-*: initial;
+  --container-column: 43rem;
+  --container-measure: 34em;
   --container-page: 75rem;
   --container-lead: 36rem;
   --container-body: 30rem;
@@ -50,17 +45,13 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-archivo), sans-serif;
+  --font-sans: var(--font-inter), sans-serif;
   --font-mono: var(--font-plex-mono), monospace;
 }
 
-@utility z-header {
-  z-index: 10;
-}
-
 @utility link-underline {
-  text-decoration-thickness: 0.09em;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 @utility transition-link {
@@ -130,17 +121,20 @@
 }
 
 @utility type-body {
-  font-size: 1rem;
-  line-height: calc(24 / 16);
-  letter-spacing: 0;
-  font-weight: 400;
-}
-
-@utility type-small {
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   letter-spacing: 0;
   font-weight: 400;
+}
+
+@utility type-value {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: calc(24 / 13);
+  letter-spacing: 0;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 @utility type-label {
@@ -164,16 +158,35 @@
   html {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    color-scheme: light;
+    color-scheme: light dark;
     font-synthesis: none;
-    scroll-padding-top: calc(var(--spacing-header) + --spacing(2));
+    scroll-padding-top: --spacing(6);
+    scroll-padding-bottom: --spacing(2);
   }
 
   :root {
     --intro-line-delay: 200ms;
     --line-duration: 500ms;
-    --hover-line-duration: 200ms;
-    --hover-line-delay: 100ms;
+  }
+
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      --color-background: oklch(0.155 0.004 250);
+      --color-foreground: oklch(0.93 0.004 250);
+      --color-muted-foreground: oklch(0.68 0.01 250);
+      --color-muted: oklch(0.205 0.005 250);
+      --color-card: oklch(0.18 0.005 250);
+      --color-border: oklch(0.26 0.006 250);
+      --color-input: oklch(0.52 0.01 250);
+      --color-primary: oklch(0.74 0.09 250);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --color-border: var(--color-input);
+      --color-muted-foreground: var(--color-foreground);
+    }
   }
 
   :focus-visible {
@@ -182,8 +195,7 @@
   }
 
   ::selection {
-    background-color: var(--color-accent);
-    color: var(--color-foreground);
+    background-color: --alpha(var(--color-primary) / 15%);
   }
 
   a,
@@ -204,30 +216,6 @@
 
   .line-play .line-rule {
     animation: line-extend var(--line-duration) var(--ease-out-expo) both;
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .hover-line {
-      pointer-events: none;
-    }
-
-    .hover-line > * {
-      clip-path: inset(0 100% 0 0);
-      transition: clip-path var(--hover-line-duration) var(--ease-out);
-    }
-
-    .hover-wrap:hover > .hover-line {
-      pointer-events: auto;
-    }
-
-    .hover-wrap:hover > .hover-line > * {
-      clip-path: inset(0);
-      transition-delay: var(--hover-line-delay);
-    }
-
-    .intro-play .hover-line .line-rule {
-      animation: none;
-    }
   }
 
   @media (prefers-reduced-motion: reduce), print {
@@ -263,11 +251,20 @@
 }
 
 [data-slot='button'] {
-  transition-property: color, background-color, translate;
+  transition-property: color, background-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function:
+    var(--ease-standard), var(--ease-standard), var(--ease-out);
+}
+
+[data-slot='button']:active {
+  scale: 0.97;
+  translate: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot='button']:active {
+    scale: none;
     translate: none;
   }
 
@@ -284,6 +281,10 @@
   @page {
     size: A4;
     margin: 16mm;
+  }
+
+  :root {
+    color-scheme: light;
   }
 
   html {

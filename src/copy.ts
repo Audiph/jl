@@ -35,8 +35,6 @@ import type { Paragraphs, StudyBody } from './content/study-bodies';
 import type { Technology } from './content/technologies';
 
 export enum LinkLabel {
-  Home = 'Jeff Lagarde',
-  HomeShort = 'JL',
   Work = 'Work',
   Resume = 'Résumé',
   WriteToMe = 'Write to me',
@@ -47,10 +45,12 @@ export enum LinkLabel {
   LinkedIn = 'LinkedIn',
 }
 
+export enum LandmarkLabel {
+  Main = 'Main',
+}
+
 export enum HeroText {
   Headline = 'I build web products from the database schema to the last hover state.',
-  HoverPhrase = 'hover state',
-  HoverValue = '200ms · ease-out',
 }
 
 export enum NumberWord {
@@ -87,7 +87,7 @@ export const heroBody = (
   yearsAbroad: number,
   regions: ReadonlyArray<Region>,
 ): string =>
-  `I’m ${profile.name}, a full stack engineer. ${productionYears(years, yearsAbroad)} in ${listWithAnd(regions)}. I work from ${profile.country}, ${profile.timeZone}.`;
+  `${productionYears(years, yearsAbroad)} in ${listWithAnd(regions)}. I work from ${profile.country}, ${profile.timeZone}.`;
 
 export enum WorkText {
   Heading = 'Work',
@@ -166,12 +166,8 @@ export enum NotFoundText {
   Body = 'This address has no page.',
 }
 
-export enum FooterText {
-  PublicCode = 'The code of this site is public to read.',
-}
-
 export const footerLine = (name: string, year: number): string =>
-  `${Glyph.Copyright} ${year} ${name}. ${FooterText.PublicCode}`;
+  `${Glyph.Copyright} ${year} ${name}`;
 
 const WORD_BREAK = /\s+/;
 

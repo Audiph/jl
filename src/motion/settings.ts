@@ -8,11 +8,6 @@ export enum IntroClass {
 export const introPlayClass = (plays: boolean): string =>
   plays ? ` ${IntroClass.Play}` : '';
 
-export enum HoverLineClass {
-  Wrap = 'hover-wrap',
-  Line = 'hover-line',
-}
-
 export enum LineClass {
   Rule = 'line-rule',
   Pending = 'line-pending',

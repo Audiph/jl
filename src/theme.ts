@@ -1,1 +1,4 @@
-export const THEME_COLOR = '#f9fafc';
+export enum ThemeColor {
+  Light = '#fbfcfe',
+  Dark = '#0b0c0e',
+}

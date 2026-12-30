@@ -4,7 +4,6 @@ export enum Route {
   Home = '/',
   Work = '/#work',
   Resume = '/resume',
-  Contact = '/#contact',
   ResumePdf = '/jeff-lagarde-resume.pdf',
   Sitemap = '/sitemap.xml',
 }

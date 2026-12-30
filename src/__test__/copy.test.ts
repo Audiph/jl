@@ -135,7 +135,7 @@ describe('the hero body (R-01, R-02, R-03)', () => {
         [Region.Europe, Region.Philippines],
       ),
     ).toBe(
-      'I’m Jeff Lagarde, a full stack engineer. 12 years of production TypeScript, seven of them for remote teams in Europe and the Philippines. I work from Australia, UTC+8.',
+      '12 years of production TypeScript, seven of them for remote teams in Europe and the Philippines. I work from Australia, UTC+8.',
     );
   });
 
@@ -191,21 +191,6 @@ describe('the hero body (R-01, R-02, R-03)', () => {
       expect(listWithAnd(items)).toBe(text);
     },
   );
-});
-
-const membersWithoutTheName = (name: string): ReadonlyArray<string> =>
-  [{ member: 'LinkLabel.Home', holdsName: LinkLabel.Home === name }]
-    .filter((entry) => !entry.holdsName)
-    .map((entry) => entry.member);
-
-describe('the name in copy.ts (I-05)', () => {
-  it('LinkLabel.Home is the name of the profile', () => {
-    expect(membersWithoutTheName(PROFILE.name)).toEqual([]);
-  });
-
-  it('a profile with a different name fails', () => {
-    expect(membersWithoutTheName('Marc Lagarde')).toEqual(['LinkLabel.Home']);
-  });
 });
 
 const TWO_YEAR_ROLE: Role = {
@@ -729,12 +714,8 @@ describe('the letters of the icon (launch-meta R-05)', () => {
 });
 
 describe('the line of the footer (launch-meta R-11)', () => {
-  it('gives the year it is given, then the name', () => {
-    expect(footerLine(PROFILE.name, YEAR_2026)).toBe(
-      '© 2026 Jeff Lagarde. The code of this site is public to read.',
-    );
-    expect(footerLine(PROFILE.name, YEAR_2027)).toBe(
-      '© 2027 Jeff Lagarde. The code of this site is public to read.',
-    );
+  it('gives the year it is given, then the name, and nothing after it (index-foundation R-10)', () => {
+    expect(footerLine(PROFILE.name, YEAR_2026)).toBe('© 2026 Jeff Lagarde');
+    expect(footerLine(PROFILE.name, YEAR_2027)).toBe('© 2027 Jeff Lagarde');
   });
 });

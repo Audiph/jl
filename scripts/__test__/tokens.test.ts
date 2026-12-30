@@ -1,10 +1,8 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { HeroText } from '../../src/copy.ts';
-import { HoverLineClass } from '../../src/motion/settings.ts';
 import { PERCENT_SCALE } from '../../src/numbers.ts';
-import { THEME_COLOR } from '../../src/theme.ts';
+import { ThemeColor } from '../../src/theme.ts';
 import { isTestPath, SOURCE_FOLDER } from '../check-coverage.ts';
 import {
   filesIn,
@@ -14,8 +12,8 @@ import {
   temporaryFolder,
 } from './helpers/files.ts';
 import {
-  BLACK,
   contrastRatio,
+  type Oklch,
   over,
   parseOklch,
   srgbContrastRatio,
@@ -28,13 +26,18 @@ enum Role {
   Foreground = 'foreground',
   Muted = 'muted',
   MutedForeground = 'muted-foreground',
+  Card = 'card',
   Input = 'input',
   Primary = 'primary',
   PrimaryForeground = 'primary-foreground',
   Ring = 'ring',
   Border = 'border',
-  Accent = 'accent',
   ImageEdge = 'image-edge',
+}
+
+enum Theme {
+  Light = 'light',
+  Dark = 'dark',
 }
 
 enum Namespace {
@@ -46,15 +49,21 @@ enum Namespace {
 }
 
 enum Container {
+  Column = 'column',
+  Measure = 'measure',
   Page = 'page',
   Lead = 'lead',
   Body = 'body',
 }
 
 enum ThemeProblem {
-  NoDarkVariant = 'globals.css does not hold the custom variant dark',
+  NoDarkValue = 'the dark block has no value for',
+  NameOutsideTable = 'the dark block sets a name that is not a role with a literal value:',
+  DarkCustomVariant = 'globals.css holds the custom variant dark',
+  SchemeRules = 'globals.css does not hold one rule of prefers-color-scheme',
+  UsesDarkVariant = 'uses the variant dark:',
   SetsDarkClass = 'sets the class dark',
-  SmallSizeNotRead = 'type-small does not read --text-sm and its line height',
+  SmallSizeNotRead = 'type-body does not read --text-sm and its line height',
   SmallSizeWritten = 'a type rule writes the font-size of --text-sm',
   StudyLineStart = 'a rule sets another start for the line of a study',
   StillLineMoves = 'with less motion or in print a line still moves',
@@ -66,7 +75,6 @@ enum ThemeProblem {
   ContainerNotOfDesign = 'a container is not of the design:',
   BreakpointNotRem = 'a breakpoint is not in rem:',
   DefaultCurveNotStandard = 'the default curve of @theme is not the standard curve:',
-  ScrollPaddingNotHeader = 'scroll-padding-top of html is not calculated from the header:',
   FontWithNoLicence = 'a font file has no licence beside it:',
   FontsOverBudget = 'the font files total more bytes than the budget:',
   BuiltTextToken = 'a text token of the built scale:',
@@ -80,6 +88,10 @@ interface ColourPair {
   readonly foreground: Role;
   readonly background: Role;
   readonly minimum: number;
+}
+
+interface ThemedPair extends ColourPair {
+  readonly theme: Theme;
 }
 
 interface Stylesheet {
@@ -113,10 +125,17 @@ const FORBIDDEN_OUTSIDE_THEME: ReadonlyArray<RegExp> = [
 ];
 const DARK_VARIANT = /\bdark:/;
 const DARK_CLASS = /(?<![\w./-])dark(?![\w:./-])/;
-const DARK_CUSTOM_VARIANT = '@custom-variant dark (&:is(.dark *));';
+const SCHEME_OF_THE_BROWSER =
+  /\(prefers-color-scheme: dark\)|colorScheme: 'light dark'/g;
+const DARK_CUSTOM_VARIANT = '@custom-variant dark';
+const DARK_OPENING =
+  '  @media screen and (prefers-color-scheme: dark) {\n    :root {\n';
+const DARK_END = '\n    }\n  }\n';
+const COLOUR_REFERENCE = /^var\(--color-([\w-]+)\)$/;
 const GENERATED_FOLDER = join('src', 'components', 'ui');
 const TYPESCRIPT_FILE = /\.tsx?$/;
-const COLOUR_SCHEME_QUERY = 'prefers-color-scheme';
+const COLOUR_SCHEME_QUERY = /prefers-color-scheme/g;
+const ONE_RULE = 1;
 const CONTAINER_CLEAR = '--container-*: initial;';
 const PROSE_CLEAR = '--max-width-prose: initial;';
 const CONTAINER_NAME = /--container-[\w-]+:/;
@@ -128,25 +147,25 @@ const BREAKPOINT_TOKEN = tokenPattern('breakpoint');
 const DEFAULT_CURVE_TOKEN =
   /^\s*--default-transition-timing-function:\s*([^;]+);/m;
 const BASE_HTML_RULE = /@layer base\s*\{\s*html\s*\{([^}]*)\}/;
-const SCROLL_PADDING_DECLARATION = /scroll-padding-top:\s*([^;]+);/;
-const SCROLL_PADDING = 'calc(var(--spacing-header) + --spacing(2))';
 const DEFAULT_CURVE = 'var(--ease-standard)';
 const REM_VALUE = /^\d+(\.\d+)?rem$/;
-const XS_BREAKPOINT = '24rem';
+const XS_BREAKPOINT = '25rem';
+const SM_BREAKPOINT = '35rem';
+
+const TEXT_GROUNDS: ReadonlyArray<Role> = [
+  Role.Background,
+  Role.Card,
+  Role.Muted,
+];
 
 const PAIRS: ReadonlyArray<ColourPair> = [
-  ...[Role.Foreground, Role.MutedForeground, Role.Primary].map(
-    (foreground) => ({
+  ...[Role.Foreground, Role.MutedForeground].flatMap((foreground) =>
+    TEXT_GROUNDS.map((background) => ({
       foreground,
-      background: Role.Background,
+      background,
       minimum: TEXT_CONTRAST,
-    }),
+    })),
   ),
-  {
-    foreground: Role.MutedForeground,
-    background: Role.Muted,
-    minimum: TEXT_CONTRAST,
-  },
   {
     foreground: Role.PrimaryForeground,
     background: Role.Primary,
@@ -158,6 +177,12 @@ const PAIRS: ReadonlyArray<ColourPair> = [
     minimum: EDGE_CONTRAST,
   })),
 ];
+
+const THEMES: ReadonlyArray<Theme> = Object.values(Theme);
+
+const THEMED_PAIRS: ReadonlyArray<ThemedPair> = THEMES.flatMap((theme) =>
+  PAIRS.map((pair) => ({ ...pair, theme })),
+);
 
 const css = readFileSync(STYLESHEET, 'utf8');
 
@@ -171,6 +196,11 @@ const split = (text: string): Stylesheet => {
         outside: text.slice(0, start) + text.slice(end),
       };
 };
+
+interface DarkSplit {
+  readonly block: string;
+  readonly rest: string;
+}
 
 type Declarations = Readonly<Record<string, string>>;
 
@@ -205,6 +235,52 @@ const tokensOf = (
 const coloursOf = (text: string): Readonly<Record<string, string>> =>
   tokensOf(text, COLOUR_TOKEN);
 
+const splitDark = (text: string): DarkSplit => {
+  const start = text.indexOf(DARK_OPENING);
+  const end = start === NOT_FOUND ? NOT_FOUND : text.indexOf(DARK_END, start);
+  return end === NOT_FOUND
+    ? { block: '', rest: text }
+    : {
+        block: text.slice(start + DARK_OPENING.length, end),
+        rest: text.slice(0, start) + text.slice(end + DARK_END.length),
+      };
+};
+
+const darkDeclarationsOf = (text: string): Declarations =>
+  declarationsIn(splitDark(text).block);
+
+const colourName = (role: string): string => `--color-${role}`;
+
+const colourTokensOf = (text: string, theme: Theme): Declarations => ({
+  ...Object.fromEntries(
+    Object.entries(coloursOf(text)).map(([role, value]) => [
+      colourName(role),
+      value,
+    ]),
+  ),
+  ...(theme === Theme.Dark ? darkDeclarationsOf(text) : {}),
+});
+
+const isReference = (value: string): boolean => COLOUR_REFERENCE.test(value);
+
+const literalRolesOf = (text: string): ReadonlyArray<string> =>
+  Object.entries(coloursOf(text))
+    .filter(([role, value]) => role !== Role.ImageEdge && !isReference(value))
+    .map(([role]) => colourName(role));
+
+const darkBlockProblems = (text: string): ReadonlyArray<string> => {
+  const roles = literalRolesOf(text);
+  const names = Object.keys(darkDeclarationsOf(text));
+  return [
+    ...roles
+      .filter((role) => !names.includes(role))
+      .map((role) => `${ThemeProblem.NoDarkValue} ${role}`),
+    ...names
+      .filter((name) => !roles.includes(name))
+      .map((name) => `${ThemeProblem.NameOutsideTable} ${name}`),
+  ];
+};
+
 const tokenProblems = (text: string): ReadonlyArray<string> => {
   const { theme, outside } = split(text);
   const cleared = Array.from(theme.matchAll(CLEARED_NAMESPACE)).map(
@@ -216,15 +292,15 @@ const tokenProblems = (text: string): ReadonlyArray<string> => {
       .map(
         (namespace) => `${ThemeProblem.NamespaceNotCleared} --${namespace}-*`,
       ),
-    ...Object.entries(coloursOf(text))
-      .filter(([, value]) => !value.startsWith('oklch('))
+    ...THEMES.flatMap((name) => Object.entries(colourTokensOf(text, name)))
+      .filter(([, value]) => !value.startsWith('oklch(') && !isReference(value))
       .map(
-        ([name, value]) =>
-          `${ThemeProblem.ColourNotOklch} --color-${name}: ${value}`,
-      ),
-    ...FORBIDDEN_OUTSIDE_THEME.filter((pattern) => pattern.test(outside)).map(
-      (pattern) => `${ThemeProblem.ValueOutsideTheme} ${pattern}`,
-    ),
+        ([name, value]) => `${ThemeProblem.ColourNotOklch} ${name}: ${value}`,
+      )
+      .filter((problem, index, all) => all.indexOf(problem) === index),
+    ...FORBIDDEN_OUTSIDE_THEME.filter((pattern) =>
+      pattern.test(splitDark(outside).rest),
+    ).map((pattern) => `${ThemeProblem.ValueOutsideTheme} ${pattern}`),
   ];
 };
 
@@ -258,14 +334,6 @@ const defaultCurveProblems = (text: string): ReadonlyArray<string> => {
   return value === DEFAULT_CURVE
     ? []
     : [`${ThemeProblem.DefaultCurveNotStandard} ${value}`];
-};
-
-const scrollPaddingProblems = (text: string): ReadonlyArray<string> => {
-  const rule = BASE_HTML_RULE.exec(text)?.[1] ?? '';
-  const value = SCROLL_PADDING_DECLARATION.exec(rule)?.[1]?.trim();
-  return value === SCROLL_PADDING
-    ? []
-    : [`${ThemeProblem.ScrollPaddingNotHeader} ${value}`];
 };
 
 const codeFilesHolding = (
@@ -308,16 +376,23 @@ const committedFontBytes = (): number =>
     .filter((path) => FONT_FILE.test(path))
     .reduce((sum, path) => sum + statSync(path).size, 0);
 
-const colourOf = (text: string, role: Role) => {
-  const value = coloursOf(text)[role];
-  if (value === undefined) throw new Error(`--color-${role} is missing`);
-  return parseOklch(value);
+const colourOf = (
+  text: string,
+  role: string,
+  theme: Theme = Theme.Light,
+): Oklch => {
+  const value = colourTokensOf(text, theme)[colourName(role)];
+  if (value === undefined) throw new Error(`${colourName(role)} is missing`);
+  const reference = COLOUR_REFERENCE.exec(value)?.[1];
+  return reference === undefined
+    ? parseOklch(value)
+    : colourOf(text, reference, theme);
 };
 
-const ratioOf = (text: string, pair: ColourPair): number =>
+const ratioOf = (text: string, pair: ThemedPair): number =>
   contrastRatio(
-    colourOf(text, pair.foreground),
-    colourOf(text, pair.background),
+    colourOf(text, pair.foreground, pair.theme),
+    colourOf(text, pair.background, pair.theme),
   );
 
 const fontFolderWith = (changes: Readonly<Record<string, number>>): string => {
@@ -335,11 +410,11 @@ const fontFolderWith = (changes: Readonly<Record<string, number>>): string => {
 };
 
 describe('each value the site uses is a token of @theme (I-01)', () => {
-  it('globals.css clears the five namespaces, writes each colour as oklch(), and writes no colour or curve outside @theme', () => {
+  it('globals.css clears the five namespaces, writes each colour as oklch() or as another role, and writes no colour or curve outside @theme and the dark block', () => {
     expect(tokenProblems(css)).toEqual([]);
   });
 
-  it('has the 10 colour roles of the Colour table and the image edge of the Surfaces table, and no other: no --color-primary-hover (look-home R-13)', () => {
+  it('has the 10 colour roles of the Colour table and the image edge of the built frames, and no other: no --color-accent', () => {
     expect(Object.keys(coloursOf(css)).toSorted()).toEqual(
       Object.values(Role).toSorted(),
     );
@@ -360,13 +435,19 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
     ],
     [
       'a colour that is not oklch()',
-      '--color-accent: oklch(0.935 0.019 250);',
-      '--color-accent: #e5ecf6;',
-      `${ThemeProblem.ColourNotOklch} --color-accent: #e5ecf6`,
+      '--color-card: oklch(0.978 0.003 250);',
+      '--color-card: #f7f9fb;',
+      `${ThemeProblem.ColourNotOklch} --color-card: #f7f9fb`,
+    ],
+    [
+      'a dark colour that is not oklch()',
+      '--color-card: oklch(0.18 0.005 250);',
+      '--color-card: #101214;',
+      `${ThemeProblem.ColourNotOklch} --color-card: #101214`,
     ],
     [
       'a colour outside @theme',
-      'background-color: var(--color-accent);',
+      'background-color: --alpha(var(--color-primary) / 15%);',
       'background-color: rgb(229 236 246);',
       `${ThemeProblem.ValueOutsideTheme} ${RGB_VALUE}`,
     ],
@@ -400,10 +481,12 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   });
 });
 
-describe('the container scale holds the page and the two measures (tokens-followup I-01, look-foundation R-01, look-pages)', () => {
-  it('clears the scale first, then names only the three containers: 75rem, 36rem and 30rem, with no prose of the built look', () => {
+describe('the container scale holds the column, its measure, and the three containers of the built look (index-foundation R-05, tokens-followup I-01)', () => {
+  it('clears the scale first, then names only the column of 43rem, the measure of 34em, and the built 75rem, 36rem and 30rem', () => {
     expect(containerProblems(css)).toEqual([]);
     expect(tokensOf(css, CONTAINER_TOKEN)).toEqual({
+      [Container.Column]: '43rem',
+      [Container.Measure]: '34em',
       [Container.Page]: '75rem',
       [Container.Lead]: '36rem',
       [Container.Body]: '30rem',
@@ -454,25 +537,43 @@ describe('the container scale holds the page and the two measures (tokens-follow
   });
 });
 
-describe('the scroll padding is calculated from the header (tokens-followup I-02)', () => {
-  it('the html rule of @layer base is the header token plus --spacing(2)', () => {
-    expect(scrollPaddingProblems(css)).toEqual([]);
+const scrollPaddingOf = (text: string): Declarations =>
+  Object.fromEntries(
+    Object.entries(declarationsIn(BASE_HTML_RULE.exec(text)?.[1] ?? '')).filter(
+      ([property]) => property.startsWith('scroll-padding'),
+    ),
+  );
+
+const SCROLL_PADDING: Declarations = {
+  'scroll-padding-top': '--spacing(6)',
+  'scroll-padding-bottom': '--spacing(2)',
+};
+
+describe('a hash link stops 24px below the top, and a focus ring at the lower edge is whole (index-foundation R-15, R-20)', () => {
+  it('the html rule of @layer base has a scroll padding of 24px at the top and 8px at the bottom', () => {
+    expect(scrollPaddingOf(css)).toEqual(SCROLL_PADDING);
   });
 
-  it('a copy with a fixed value fails the check', () => {
-    const changed = css.replace(SCROLL_PADDING, '4rem');
+  it.each([
+    ['the 60px of the fixed header', '--spacing(6)', '--spacing(15)'],
+    [
+      'no space at the bottom',
+      '    scroll-padding-bottom: --spacing(2);\n',
+      '',
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(scrollPaddingProblems(changed)).toEqual([
-      `${ThemeProblem.ScrollPaddingNotHeader} 4rem`,
-    ]);
+    expect(scrollPaddingOf(changed)).not.toEqual(SCROLL_PADDING);
   });
 });
 
 describe('each breakpoint is in rem (tokens-followup I-03)', () => {
-  it('defines xs as 24rem (look-foundation D4), and every breakpoint in rem', () => {
-    expect(tokensOf(css, BREAKPOINT_TOKEN)).toEqual(
-      expect.objectContaining({ xs: XS_BREAKPOINT }),
-    );
+  it('defines xs as 25rem for the top row and sm as 35rem for the column, and no other (index-foundation R-07)', () => {
+    expect(tokensOf(css, BREAKPOINT_TOKEN)).toEqual({
+      xs: XS_BREAKPOINT,
+      sm: SM_BREAKPOINT,
+    });
     expect(breakpointProblems(css)).toEqual([]);
   });
 
@@ -527,23 +628,164 @@ describe('the curves of @theme are those of the Motion table (motion-foundation 
   });
 });
 
-describe('the colour pairs meet WCAG 2 AA (I-02)', () => {
-  it.each(PAIRS)('$foreground on $background is $minimum:1 or more', (pair) => {
-    expect(ratioOf(css, pair)).toBeGreaterThanOrEqual(pair.minimum);
+interface ThemedRole {
+  readonly role: Role;
+  readonly light: string;
+  readonly dark: string;
+}
+
+const COLOUR_TABLE: ReadonlyArray<ThemedRole> = [
+  { role: Role.Background, light: '0.992 0.002', dark: '0.155 0.004' },
+  { role: Role.Foreground, light: '0.22 0.012', dark: '0.93 0.004' },
+  { role: Role.MutedForeground, light: '0.5 0.012', dark: '0.68 0.01' },
+  { role: Role.Muted, light: '0.965 0.003', dark: '0.205 0.005' },
+  { role: Role.Card, light: '0.978 0.003', dark: '0.18 0.005' },
+  { role: Role.Border, light: '0.925 0.004', dark: '0.26 0.006' },
+  { role: Role.Input, light: '0.62 0.01', dark: '0.52 0.01' },
+  { role: Role.Primary, light: '0.4 0.1', dark: '0.74 0.09' },
+];
+
+const HUE = 250;
+
+describe('each role has the two values of the Colour table (index-foundation R-01, I-01)', () => {
+  it.each(COLOUR_TABLE)(
+    '$role is $light and $dark',
+    ({ role, light, dark }) => {
+      expect(coloursOf(css)[role]).toBe(`oklch(${light} ${HUE})`);
+      expect(darkDeclarationsOf(css)[colourName(role)]).toBe(
+        `oklch(${dark} ${HUE})`,
+      );
+    },
+  );
+
+  it('the label on the ink reads the page, and the ring reads the ink, so the two follow the theme', () => {
+    expect(coloursOf(css)[Role.PrimaryForeground]).toBe(
+      'var(--color-background)',
+    );
+    expect(coloursOf(css)[Role.Ring]).toBe('var(--color-primary)');
   });
 
-  it('the pair on muted fails when muted-foreground is neutral-500', () => {
+  it('the dark block has a value for each role with a literal value, apart from the edge of a built frame, and sets no other name', () => {
+    expect(darkBlockProblems(css)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'no dark --color-card',
+      '      --color-card: oklch(0.18 0.005 250);\n',
+      '',
+      `${ThemeProblem.NoDarkValue} --color-card`,
+    ],
+    [
+      'a dark --color-ring, which reads the ink',
+      '      --color-card: oklch(0.18 0.005 250);\n',
+      '      --color-card: oklch(0.18 0.005 250);\n      --color-ring: oklch(0.7 0.01 250);\n',
+      `${ThemeProblem.NameOutsideTable} --color-ring`,
+    ],
+  ])('a copy with %s fails the check', (_name, from, to, problem) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(darkBlockProblems(changed)).toEqual([problem]);
+  });
+
+  it('the dark block is for a screen only, so a print has the light values (R-03)', () => {
     const changed = css.replace(
-      '--color-muted-foreground: oklch(0.445 0.014 250);',
-      '--color-muted-foreground: oklch(0.555 0.014 250);',
+      '@media screen and (prefers-color-scheme: dark)',
+      '@media (prefers-color-scheme: dark)',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(darkBlockProblems(changed)).toHaveLength(COLOUR_TABLE.length);
+  });
+});
+
+describe('the colour pairs meet WCAG 2 AA in each theme (index-foundation I-02)', () => {
+  it.each(THEMED_PAIRS)(
+    '$theme: $foreground on $background is $minimum:1 or more',
+    (pair) => {
+      expect(ratioOf(css, pair)).toBeGreaterThanOrEqual(pair.minimum);
+    },
+  );
+
+  it('a copy with a dark --color-muted-foreground of 0.5 fails on the page', () => {
+    const changed = css.replace(
+      '--color-muted-foreground: oklch(0.68 0.01 250);',
+      '--color-muted-foreground: oklch(0.5 0.012 250);',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(
       ratioOf(changed, {
+        theme: Theme.Dark,
         foreground: Role.MutedForeground,
-        background: Role.Muted,
+        background: Role.Background,
         minimum: TEXT_CONTRAST,
       }),
+    ).toBeLessThan(TEXT_CONTRAST);
+  });
+});
+
+const CONTRAST_BLOCK =
+  /\n {2}@media \(prefers-contrast: more\) \{\n {4}:root \{\n([^{}]*)\}/;
+const MORE_CONTRAST: Declarations = {
+  '--color-border': 'var(--color-input)',
+  '--color-muted-foreground': 'var(--color-foreground)',
+};
+
+const moreContrastOf = (text: string): Declarations =>
+  declarationsIn(CONTRAST_BLOCK.exec(text)?.[1] ?? '');
+
+describe('more contrast (index-foundation R-04)', () => {
+  it('a hairline reads --input and the quiet text reads --foreground, of the theme that applies', () => {
+    expect(moreContrastOf(css)).toEqual(MORE_CONTRAST);
+  });
+
+  it('the block comes after the dark block, so it wins in the dark theme', () => {
+    expect(css.search(CONTRAST_BLOCK)).toBeGreaterThan(
+      css.indexOf(DARK_OPENING),
+    );
+    expect(css.indexOf(DARK_OPENING)).toBeGreaterThan(NOT_FOUND);
+  });
+});
+
+const PERCENT_OF_SELECTION = 15;
+const SELECTION_ALPHA = PERCENT_OF_SELECTION / PERCENT_SCALE;
+const SELECTION: Declarations = {
+  'background-color': `--alpha(var(--color-primary) / ${PERCENT_OF_SELECTION}%)`,
+};
+const DEMO_SELECTION_ALPHA = 0.22;
+
+const onSelection = (
+  text: string,
+  theme: Theme,
+  role: Role,
+  alpha: number = SELECTION_ALPHA,
+): number =>
+  srgbContrastRatio(
+    toSrgb(colourOf(text, role, theme)),
+    over(
+      toSrgb(colourOf(text, Role.Primary, theme)),
+      alpha,
+      toSrgb(colourOf(text, Role.Background, theme)),
+    ),
+  );
+
+describe('selected text (index-foundation R-19, I-02)', () => {
+  it('has the ink at 15% behind it, and keeps its own colour', () => {
+    expect(declarationsIn(ruleBodyOf(css, '::selection', ANY_INDENT))).toEqual(
+      SELECTION,
+    );
+  });
+
+  it.each(
+    THEMES.flatMap((theme) =>
+      [Role.Foreground, Role.MutedForeground].map((role) => ({ theme, role })),
+    ),
+  )('$theme: $role has 4.5:1 or more on it', ({ theme, role }) => {
+    expect(onSelection(css, theme, role)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+  });
+
+  it('the 22% of the demo page fails for the quiet text in the light theme', () => {
+    expect(
+      onSelection(css, Theme.Light, Role.MutedForeground, DEMO_SELECTION_ALPHA),
     ).toBeLessThan(TEXT_CONTRAST);
   });
 });
@@ -568,37 +810,59 @@ describe('the font files (I-03)', () => {
 const isGenerated = (path: string): boolean =>
   path.startsWith(`${GENERATED_FOLDER}/`);
 
-const darkThemeProblems = (
+const themeSelectionProblems = (
   text: string,
   folder: string,
 ): ReadonlyArray<string> => [
-  ...(text.includes(DARK_CUSTOM_VARIANT) ? [] : [ThemeProblem.NoDarkVariant]),
-  ...codeFilesHolding(folder, DARK_CLASS)
+  ...(text.includes(DARK_CUSTOM_VARIANT)
+    ? [ThemeProblem.DarkCustomVariant]
+    : []),
+  ...(Array.from(text.matchAll(COLOUR_SCHEME_QUERY)).length === ONE_RULE
+    ? []
+    : [ThemeProblem.SchemeRules]),
+  ...codeFilesHolding(folder, DARK_VARIANT)
+    .filter((path) => !isGenerated(path))
+    .map((path) => `${path} ${ThemeProblem.UsesDarkVariant}`),
+  ...filesIn(folder)
     .filter((path) => TYPESCRIPT_FILE.test(path))
+    .filter((path) =>
+      DARK_CLASS.test(
+        readFileSync(path, 'utf8').replaceAll(SCHEME_OF_THE_BROWSER, ''),
+      ),
+    )
     .map((path) => `${path} ${ThemeProblem.SetsDarkClass}`),
 ];
 
-describe('the site has one theme (I-04, look-foundation I-05)', () => {
-  it('no file of src/ uses the dark: variant, apart from the files that the shadcn CLI writes', () => {
-    expect(
-      codeFilesHolding(SOURCE_FOLDER, DARK_VARIANT).filter(
-        (path) => !isGenerated(path),
-      ),
-    ).toEqual([]);
+const emptyFolder = (): string => temporaryFolder('jl-dark-');
+
+describe('only the system selects a theme (index-foundation I-03)', () => {
+  it('no file of src/ outside the generated folder uses dark:, no file sets the class dark, and globals.css has one prefers-color-scheme rule and no custom variant', () => {
+    expect(themeSelectionProblems(css, SOURCE_FOLDER)).toEqual([]);
   });
 
-  it('a dark: class selects only the class dark, and no file of src/ sets it, the generated folder included', () => {
-    expect(darkThemeProblems(css, SOURCE_FOLDER)).toEqual([]);
-  });
-
-  it('a copy without the custom variant fails the check', () => {
-    const changed = css.replace(`${DARK_CUSTOM_VARIANT}\n`, '');
+  it.each([
+    [
+      '@custom-variant dark',
+      `${css}\n@custom-variant dark (&:is(.dark *));\n`,
+      ThemeProblem.DarkCustomVariant,
+    ],
+    [
+      'a second prefers-color-scheme rule',
+      `${css}\n@media (prefers-color-scheme: light) {\n}\n`,
+      ThemeProblem.SchemeRules,
+    ],
+    [
+      'no prefers-color-scheme rule',
+      splitDark(css).rest,
+      ThemeProblem.SchemeRules,
+    ],
+  ])('a copy with %s fails the check', (_name, changed, problem) => {
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(darkThemeProblems(changed, SOURCE_FOLDER)).toHaveLength(1);
+    expect(themeSelectionProblems(changed, emptyFolder())).toEqual([problem]);
   });
 
-  it('a file with the class dark fails the check, and a dark: class or a word with dark in it passes', () => {
-    const folder = temporaryFolder('jl-dark-');
+  it('a component with a dark: class fails the check, and so does one that sets the class dark', () => {
+    const folder = emptyFolder();
     writeFileSync(
       join(folder, 'band.tsx'),
       'export const Band = () => <section className="dark py-8" />;',
@@ -607,70 +871,48 @@ describe('the site has one theme (I-04, look-foundation I-05)', () => {
       join(folder, 'part.tsx'),
       "export const PART = 'dark:bg-muted https://thrudark.com/';",
     );
-    expect(darkThemeProblems(css, folder)).toEqual([
+    expect(themeSelectionProblems(css, folder)).toEqual([
+      `${join(folder, 'part.tsx')} ${ThemeProblem.UsesDarkVariant}`,
       `${join(folder, 'band.tsx')} ${ThemeProblem.SetsDarkClass}`,
     ]);
   });
 
-  it('globals.css has no prefers-color-scheme rule', () => {
-    expect(css).not.toContain(COLOUR_SCHEME_QUERY);
+  it('the page tells the browser that it has the two schemes', () => {
+    expect(declarationsIn(BASE_HTML_RULE.exec(css)?.[1] ?? '')).toMatchObject({
+      'color-scheme': 'light dark',
+    });
   });
 });
 
-describe('THEME_COLOR is the paper colour (I-05)', () => {
-  it('is the sRGB hex of --color-background', () => {
-    expect(THEME_COLOR).toBe(toHex(colourOf(css, Role.Background)));
-  });
-});
-
-const HOVER_LINE_RULE = /(?:^|\n)\s*\.hover-line > \*\s*\{([^}]*)\}/;
-const HOVER_LINE_TRANSITION =
-  /transition:\s*clip-path\s+var\((--[\w-]+)\)\s+var\(--([\w-]+)\);/;
-const VALUE_SEPARATOR = ' · ';
-
-const customPropertyOf = (text: string, name: string): string | undefined =>
-  new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]?.trim();
-
-const hoverLineValueOf = (text: string): string | undefined => {
-  const rule = HOVER_LINE_RULE.exec(text)?.[1] ?? '';
-  const [, durationProperty, curve] = HOVER_LINE_TRANSITION.exec(rule) ?? [];
-  const duration =
-    durationProperty === undefined
-      ? undefined
-      : customPropertyOf(text, durationProperty);
-  return duration === undefined || curve === undefined
-    ? undefined
-    : `${duration}${VALUE_SEPARATOR}${curve}`;
+const COLOUR_OF_THEME: Readonly<Record<Theme, ThemeColor>> = {
+  [Theme.Light]: ThemeColor.Light,
+  [Theme.Dark]: ThemeColor.Dark,
 };
 
-describe('the value of the hover line is its own transition (hero I-03)', () => {
-  it('the rule .hover-line > * of globals.css is 200ms on --ease-out, the value of the copy', () => {
-    expect(hoverLineValueOf(css)).toBe(HeroText.HoverValue);
+describe('each ThemeColor is the page colour of its theme (index-foundation I-04)', () => {
+  it.each(THEMES)('%s is the sRGB hex of --color-background', (theme) => {
+    expect(COLOUR_OF_THEME[theme]).toBe(
+      toHex(colourOf(css, Role.Background, theme)),
+    );
   });
 
   it.each([
-    [
-      'a changed time',
-      '--hover-line-duration: 200ms;',
-      '--hover-line-duration: 250ms;',
-    ],
-    [
-      'a changed curve',
-      'var(--hover-line-duration) var(--ease-out)',
-      'var(--hover-line-duration) var(--ease-out-expo)',
-    ],
-  ])('a copy with %s fails the check', (_name, from, to) => {
-    const changed = css.replace(from, to);
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(hoverLineValueOf(changed)).not.toBe(HeroText.HoverValue);
-  });
-
-  it('a copy with no rule .hover-line > * fails the check', () => {
-    expect(hoverLineValueOf(css.replace('.hover-line > * {', '.line {'))).toBe(
-      undefined,
-    );
-  });
+    [Theme.Light, 'oklch(0.992 0.002 250)', 'oklch(0.985 0.003 250)'],
+    [Theme.Dark, 'oklch(0.155 0.004 250)', 'oklch(0.2 0.004 250)'],
+  ])(
+    'a copy with another %s page colour fails the check',
+    (theme, from, to) => {
+      const changed = css.replace(from, to);
+      expect(changed, 'the change did not apply').not.toBe(css);
+      expect(toHex(colourOf(changed, Role.Background, theme))).not.toBe(
+        COLOUR_OF_THEME[theme],
+      );
+    },
+  );
 });
+
+const customPropertyOf = (text: string, name: string): string | undefined =>
+  new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]?.trim();
 
 const INTRO_PROPERTY_PREFIX = '--intro-';
 
@@ -717,7 +959,7 @@ const introRulesOutsidePlay = (text: string): ReadonlyArray<string> =>
     )
     .map(({ selector }) => selector);
 
-describe('without intro-play the hero is complete (hero I-06)', () => {
+describe('without intro-play a first screen is complete (hero I-06)', () => {
   it('each rule that moves or hides an intro-* class is below .intro-play', () => {
     expect(introRulesOutsidePlay(css)).toEqual([]);
   });
@@ -752,84 +994,13 @@ describe('without intro-play the hero is complete (hero I-06)', () => {
   );
 });
 
-const HOVER_ONLY_BLOCK =
-  /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
-const HOVER_LINE_CLASS = /\.hover-line\b/;
-const CLIP_PATH = /(?:^|[;\s])clip-path\s*:/;
-const POINTER_EVENTS = /pointer-events:\s*([\w-]+);/;
-
-const hoverLineClipsOutsideHover = (text: string): ReadonlyArray<string> =>
-  Array.from(text.replace(HOVER_ONLY_BLOCK, '').matchAll(INNER_RULE))
-    .map(([, selector = '', body = '']) => ({
-      selector: selector.trim(),
-      body,
-    }))
-    .filter(
-      ({ selector, body }) =>
-        HOVER_LINE_CLASS.test(selector) && CLIP_PATH.test(body),
-    )
-    .map(({ selector }) => selector);
-
-describe('the hover line is hidden only on a device that can hover, with no reduced motion (hero I-06)', () => {
-  it('each rule that sets clip-path on .hover-line is in that media query', () => {
-    expect(hoverLineClipsOutsideHover(css)).toEqual([]);
-  });
-
-  it('the media query holds the rules that hide and show the line, so the check reads them', () => {
-    const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
-    expect(
-      hoverLineClipsOutsideHover(block.replace(/^@media[^{]*\{/, '')),
-    ).toEqual([
-      `.${HoverLineClass.Line} > *`,
-      `.${HoverLineClass.Wrap}:hover > .${HoverLineClass.Line} > *`,
-    ]);
-  });
-
-  it('the line takes the pointer only while its wrapper is hovered, so a part of the line still hidden keeps the hover and a hidden line does not start it', () => {
-    const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
-    expect(
-      Array.from(block.replace(/^@media[^{]*\{/, '').matchAll(INNER_RULE))
-        .map(([, selector = '', body = '']) => [
-          selector.trim(),
-          POINTER_EVENTS.exec(body)?.[1],
-        ])
-        .filter(([, value]) => value !== undefined),
-    ).toEqual([
-      [`.${HoverLineClass.Line}`, 'none'],
-      [`.${HoverLineClass.Wrap}:hover > .${HoverLineClass.Line}`, 'auto'],
-    ]);
-  });
-
-  it.each([
-    [
-      'in no media query',
-      '@layer components {',
-      '@layer components {\n  .hover-line {\n    clip-path: inset(0 100% 0 0);\n  }\n',
-    ],
-    [
-      'in the reduced-motion query',
-      '@media (prefers-reduced-motion: reduce) {',
-      '@media (prefers-reduced-motion: reduce) {\n    .hover-line {\n      clip-path: inset(0 100% 0 0);\n    }\n',
-    ],
-  ])(
-    'a copy with a clip-path on .hover-line %s fails the check',
-    (_name, from, to) => {
-      const changed = css.replace(from, to);
-      expect(changed, 'the change did not apply').not.toBe(css);
-      expect(hoverLineClipsOutsideHover(changed)).toEqual(['.hover-line']);
-    },
-  );
-});
-
 const LINE_KEYFRAMES =
   /@keyframes line-extend\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
 const KEYFRAME_STEP = /(from|to)\s*\{\s*transform:\s*([^;]+);\s*\}/g;
 const LAYER_INDENT = ' {2}';
-const NESTED_RULE_INDENT = ' {4}';
 const FIRST_SCREEN_RULE = '.intro-play .intro-line .line-rule';
 const PENDING_RULE = '.line-pending .line-rule';
 const PLAY_RULE = '.line-play .line-rule';
-const TOUCH_FREE_HOVER_RULE = '.intro-play .hover-line .line-rule';
 const LINE_ANIMATION =
   'line-extend var(--line-duration) var(--ease-out-expo) both';
 const STILL_BLOCK =
@@ -899,15 +1070,6 @@ describe('each line extends its two rules from scaleX(0), and the ticks and the 
     expect(layerRuleOf(css, PLAY_RULE)).toEqual({ animation: LINE_ANIMATION });
   });
 
-  it('on a device that can hover, the hover line does not extend with the first screen', () => {
-    const block = css.match(HOVER_ONLY_BLOCK)?.[0] ?? '';
-    expect(
-      declarationsIn(
-        ruleBodyOf(block, TOUCH_FREE_HOVER_RULE, NESTED_RULE_INDENT),
-      ),
-    ).toEqual({ animation: 'none' });
-  });
-
   it('no keyframes of the clip of the full line are left', () => {
     expect(css).not.toContain('@keyframes intro-line');
     expect(css).not.toMatch(/\.intro-line\s*\{/);
@@ -969,6 +1131,12 @@ describe('the print style (resume R-08)', () => {
     );
   });
 
+  it('prints in the light scheme, so the browser draws no part of a dark page (index-foundation R-03)', () => {
+    expect(declarationsIn(declarationsOf(printRulesOf(css), ':root'))).toEqual({
+      'color-scheme': 'light',
+    });
+  });
+
   it('prints no background', () => {
     expect(declarationsOf(printRulesOf(css), 'html')).toContain(
       'background-color: transparent;',
@@ -982,7 +1150,7 @@ enum TypeRole {
   Heading = 'heading',
   Lead = 'lead',
   Body = 'body',
-  Small = 'small',
+  Value = 'value',
   Label = 'label',
 }
 
@@ -1007,7 +1175,7 @@ const VARIANT_BLOCK = /@variant (\w+) \{([^{}]*)\}/g;
 const REM_SIZE = /^([\d.]+)rem$/;
 const RATIO = /^calc\((\d+) \/ (\d+)\)$/;
 const THEME_REFERENCE = /^var\((--[\w-]+)\)$/;
-const SMALL_SIZE = '0.875rem';
+const BODY_SIZE = '0.9375rem';
 const FONT_SIZE_DECLARATION = /font-size:\s*([^;]+);/g;
 
 const rowOf = (
@@ -1040,8 +1208,8 @@ const TYPE_TABLE: Readonly<Record<TypeRole, TypeRow>> = {
     [TypeStep.Medium]: rowOf(20, 28, '0', '400'),
     [TypeStep.Large]: rowOf(20, 28, '0', '400'),
   },
-  [TypeRole.Body]: allSteps(rowOf(16, 24, '0', '400')),
-  [TypeRole.Small]: allSteps(rowOf(14, 20, '0', '400')),
+  [TypeRole.Body]: allSteps(rowOf(15, 24, '0', '400')),
+  [TypeRole.Value]: allSteps(rowOf(13, 24, '0', '400')),
   [TypeRole.Label]: allSteps(rowOf(12, 16, '0.06em', '400')),
 };
 
@@ -1108,22 +1276,22 @@ const typeTableOf = (text: string, role: TypeRole): TypeRow => {
   };
 };
 
-const smallSizeProblems = (text: string): ReadonlyArray<string> => {
-  const small = stepsOf(text, TypeRole.Small)[TypeStep.Base];
+const bodySizeProblems = (text: string): ReadonlyArray<string> => {
+  const body = stepsOf(text, TypeRole.Body)[TypeStep.Base];
   const { outside } = split(text);
   return [
-    ...(small['font-size'] === 'var(--text-sm)' &&
-    small['line-height'] === 'var(--text-sm--line-height)'
+    ...(body['font-size'] === 'var(--text-sm)' &&
+    body['line-height'] === 'var(--text-sm--line-height)'
       ? []
       : [ThemeProblem.SmallSizeNotRead]),
     ...Array.from(outside.matchAll(FONT_SIZE_DECLARATION))
       .map(([, value = '']) => value.trim())
-      .filter((value) => value === SMALL_SIZE)
+      .filter((value) => value === BODY_SIZE)
       .map(() => ThemeProblem.SmallSizeWritten),
   ];
 };
 
-describe('the type roles of the new look are those of the Type table (look-foundation R-01)', () => {
+describe('the type roles are those of the Type table, and of the built look until index-pages (index-foundation R-05)', () => {
   it.each(Object.values(TypeRole))(
     'type-%s has the size, line height, tracking and weight of its row at each step',
     (role) => {
@@ -1139,6 +1307,20 @@ describe('the type roles of the new look are those of the Type table (look-found
     });
   });
 
+  it('type-value is the mono face with tabular figures, on one line, and not in capitals', () => {
+    const value = stepsOf(css, TypeRole.Value)[TypeStep.Base];
+    expect(value).toMatchObject({
+      'font-family': 'var(--font-mono)',
+      'font-variant-numeric': 'tabular-nums',
+      'white-space': 'nowrap',
+    });
+    expect(value).not.toHaveProperty('text-transform');
+  });
+
+  it('no type-small is left', () => {
+    expect(css).not.toContain('type-small');
+  });
+
   it('a copy with a changed step fails the check', () => {
     const changed = css.replace(
       'font-size: 5rem;\n    line-height: calc(84 / 80);',
@@ -1151,22 +1333,33 @@ describe('the type roles of the new look are those of the Type table (look-found
   });
 });
 
-describe('14px has one home (look-foundation I-01)', () => {
-  it('--text-sm is 14px on a line of 20px, and type-small reads the two', () => {
-    expect(customPropertyOf(split(css).theme, '--text-sm')).toBe(SMALL_SIZE);
-    expect(smallSizeProblems(css)).toEqual([]);
+describe('15px has one home (index-foundation I-05)', () => {
+  it('--text-sm is 15px on a line of 24px, for the generated button, and type-body reads the two', () => {
+    expect(customPropertyOf(split(css).theme, '--text-sm')).toBe(BODY_SIZE);
+    expect(bodySizeProblems(css)).toEqual([]);
   });
 
-  it('a copy with font-size: 0.875rem in type-small fails the check', () => {
+  it('a copy with font-size: 0.9375rem in type-body fails the check', () => {
     const changed = css.replace(
       'font-size: var(--text-sm);',
-      `font-size: ${SMALL_SIZE};`,
+      `font-size: ${BODY_SIZE};`,
     );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(smallSizeProblems(changed)).toEqual([
+    expect(bodySizeProblems(changed)).toEqual([
       ThemeProblem.SmallSizeNotRead,
       ThemeProblem.SmallSizeWritten,
     ]);
+  });
+});
+
+const UNDERLINE_UTILITY = 'link-underline';
+
+describe('the underline of a link in text (index-foundation R-18)', () => {
+  it('is 1px thick, 3px below the text', () => {
+    expect(declarationsIn(utilityBodyOf(css, UNDERLINE_UTILITY))).toEqual({
+      'text-decoration-thickness': '1px',
+      'text-underline-offset': '3px',
+    });
   });
 });
 
@@ -1235,19 +1428,22 @@ describe('the type of the icon (look-pages R-09)', () => {
 
 const RADIUS_TOKEN = tokenPattern('radius');
 const SPACING_TOKEN = tokenPattern('spacing');
-const BLUR_TOKEN = tokenPattern('blur');
 
-describe('the space, radius and blur tokens of the new look (look-foundation R-01)', () => {
-  it('the radius steps are the frame of 16px and the pill, and no other', () => {
+describe('the corners (index-foundation, the stores table)', () => {
+  it('are 6px for a link, 8px for a panel, 10px for a row and 14px for a box, with the frame of 16px of the built look and the pill', () => {
     expect(tokensOf(css, RADIUS_TOKEN)).toEqual({
+      link: '0.375rem',
+      panel: '0.5rem',
+      row: '0.625rem',
+      box: '0.875rem',
       '2xl': '1rem',
       '4xl': 'calc(infinity * 1px)',
     });
   });
 
-  it('the header is 52px high, with a blur of 20px', () => {
-    expect(tokensOf(css, SPACING_TOKEN)).toEqual({ header: '3.25rem' });
-    expect(tokensOf(css, BLUR_TOKEN)).toEqual({ header: '20px' });
+  it('no token of the fixed header is left', () => {
+    expect(tokensOf(css, SPACING_TOKEN)).toEqual({});
+    expect(css).not.toContain('--blur-');
   });
 });
 
@@ -1290,8 +1486,16 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
     });
   });
 
+  it('a push scales a button to 0.97, with no move of 1px and no change of its fill (index-foundation R-11)', () => {
+    expect(unlayeredRuleOf(css, `${SLOT_SELECTOR}:active`)).toEqual({
+      scale: '0.97',
+      translate: 'none',
+    });
+  });
+
   it('with less motion a pushed button does not move, and the default variant shows its hover fill', () => {
     expect(reducedRuleOf(css, `${SLOT_SELECTOR}:active`)).toEqual({
+      scale: 'none',
       translate: 'none',
     });
     expect(reducedRuleOf(css, `${SLOT_SELECTOR}.bg-primary:active`)).toEqual({
@@ -1310,7 +1514,7 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
       'min-width: --spacing(11);',
       'min-width: --spacing(10);',
     ],
-    ['a push that moves', 'translate: none;', 'translate: 0 1px;'],
+    ['a push that moves with less motion', 'scale: none;', 'scale: 0.97;'],
   ])('a copy with %s fails the check', (_name, from, to) => {
     const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
@@ -1328,16 +1532,23 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
 
 const TRANSITION_SELECTOR = `${SLOT_SELECTOR} {\n  transition-property`;
 const OUTLINE_PUSH_SELECTOR = `${SLOT_SELECTOR}.bg-input\\/30:active`;
-const BUTTON_TRANSITION = 'color, background-color, translate';
+const BUTTON_TRANSITION: Declarations = {
+  'transition-property': 'color, background-color, scale',
+  'transition-duration': '150ms',
+  'transition-timing-function':
+    'var(--ease-standard), var(--ease-standard), var(--ease-out)',
+};
 
-const transitionOfButtons = (text: string): string | undefined =>
-  new RegExp(
-    `\\n${TRANSITION_SELECTOR.replace(REGEX_SPECIAL, '\\$&')}:\\s*([^;]+);\\s*\\}`,
-  ).exec(text)?.[1];
+const transitionOfButtons = (text: string): Declarations => {
+  const start = text.indexOf(`\n${TRANSITION_SELECTOR}`);
+  return start === NOT_FOUND
+    ? {}
+    : unlayeredRuleOf(text.slice(start), SLOT_SELECTOR);
+};
 
 describe('a button shows its focus outline at once, and the outline variant has its push with less motion (look-home R-05, R-10, D4)', () => {
-  it('one rule with no layer limits the transition of a button to its text, its fill and its push, so the outline does not grow from 3px and the border of focus-visible does not fade', () => {
-    expect(transitionOfButtons(css)).toBe(BUTTON_TRANSITION);
+  it('one rule with no layer limits the transition of a button to its text and its fill on ease and its scale on --ease-out, 150ms each, so the outline does not grow from 3px and the border of focus-visible does not fade', () => {
+    expect(transitionOfButtons(css)).toEqual(BUTTON_TRANSITION);
   });
 
   it('the rule has no layer, so it wins over transition-all', () => {
@@ -1360,23 +1571,23 @@ describe('a button shows its focus outline at once, and the outline variant has 
   it.each([
     [
       'the outline in the transition',
-      'transition-property: color, background-color, translate;',
-      'transition-property: color, background-color, translate, outline;',
+      'transition-property: color, background-color, scale;',
+      'transition-property: color, background-color, scale, outline;',
     ],
     [
       'the border in the transition',
-      'transition-property: color, background-color, translate;',
-      'transition-property: color, background-color, border-color, translate;',
+      'transition-property: color, background-color, scale;',
+      'transition-property: color, background-color, border-color, scale;',
     ],
     [
       'all the properties',
-      'transition-property: color, background-color, translate;',
+      'transition-property: color, background-color, scale;',
       'transition-property: all;',
     ],
   ])('a copy with %s fails the check', (_name, from, to) => {
     const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(transitionOfButtons(changed)).not.toBe(BUTTON_TRANSITION);
+    expect(transitionOfButtons(changed)).not.toEqual(BUTTON_TRANSITION);
   });
 
   it('a copy with the push fill of the outline variant at 30% fails the check', () => {
@@ -1392,9 +1603,7 @@ describe('a button shows its focus outline at once, and the outline variant has 
 });
 
 const CONTRAST_DIGITS = 2;
-const LAYOUT_MODULE = join('src', 'app', 'layout.tsx');
 const GENERATED_SOURCE = readFileSync(GENERATED_BUTTON, 'utf8');
-const HEADER_FILL_CLASS = 'bg-background';
 const HOVER_FILL_CLASS = 'hover:bg-primary';
 
 const alphaOfClass = (source: string, name: string): number =>
@@ -1404,83 +1613,36 @@ const alphaOfClass = (source: string, name: string): number =>
     ).exec(source)?.[1] ?? Number.NaN,
   ) / PERCENT_SCALE;
 
-const HEADER_FILL_ALPHA = alphaOfClass(
-  readFileSync(LAYOUT_MODULE, 'utf8'),
-  HEADER_FILL_CLASS,
-);
 const HOVER_FILL_ALPHA = alphaOfClass(GENERATED_SOURCE, HOVER_FILL_CLASS);
-const HEADER_TEXT: ReadonlyArray<Role> = [Role.Foreground, Role.Primary];
-
-const onHeaderOverBlack = (
-  text: string,
-  role: Role,
-  alpha: number = HEADER_FILL_ALPHA,
-): number =>
+const labelOnHoverFill = (text: string, theme: Theme): number =>
   srgbContrastRatio(
-    toSrgb(colourOf(text, role)),
-    over(toSrgb(colourOf(text, Role.Background)), alpha, BLACK),
-  );
-
-const labelOnHoverFill = (
-  text: string,
-  alpha: number = HOVER_FILL_ALPHA,
-): number =>
-  srgbContrastRatio(
-    toSrgb(colourOf(text, Role.PrimaryForeground)),
+    toSrgb(colourOf(text, Role.PrimaryForeground, theme)),
     over(
-      toSrgb(colourOf(text, Role.Primary)),
-      alpha,
-      toSrgb(colourOf(text, Role.Background)),
+      toSrgb(colourOf(text, Role.Primary, theme)),
+      HOVER_FILL_ALPHA,
+      toSrgb(colourOf(text, Role.Background, theme)),
     ),
   );
 
-describe('the text on the header and on the hover fill keeps its contrast (look-foundation I-03)', () => {
-  it.each(HEADER_TEXT)(
-    '%s has 4.5:1 or more over a black picture through the fill of the header, with no blur',
-    (role) => {
-      expect(onHeaderOverBlack(css, role)).toBeGreaterThanOrEqual(
-        TEXT_CONTRAST,
-      );
-    },
-  );
-
-  it('the label of Write to me has 4.5:1 or more on --primary at 80% on the paper', () => {
-    expect(labelOnHoverFill(css)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
-  });
-
-  it('gives the values of the Surfaces table: 10.58, 5.05, and 4.90 on the hover fill', () => {
-    expect(onHeaderOverBlack(css, Role.Foreground)).toBeCloseTo(
-      10.58,
-      CONTRAST_DIGITS,
-    );
-    expect(onHeaderOverBlack(css, Role.Primary)).toBeCloseTo(
-      5.05,
-      CONTRAST_DIGITS,
-    );
-    expect(labelOnHoverFill(css)).toBeCloseTo(4.9, CONTRAST_DIGITS);
-  });
-
-  it('reads the alpha of each fill from its class: bg-background/80 in the layout, hover:bg-primary/80 in the generated button', () => {
-    expect([HEADER_FILL_ALPHA, HOVER_FILL_ALPHA]).toEqual([0.8, 0.8]);
-    expect(
-      alphaOfClass(
-        'className="fixed bg-background/60 flex"',
-        HEADER_FILL_CLASS,
-      ),
-    ).toBe(0.6);
-    expect(alphaOfClass('className="bg-background"', HEADER_FILL_CLASS)).toBe(
+describe('the label of Write to me keeps its contrast on the hover fill (index-foundation I-02)', () => {
+  it('reads the alpha from the class hover:bg-primary/80 of the generated button', () => {
+    expect(HOVER_FILL_ALPHA).toBe(0.8);
+    expect(alphaOfClass('className="hover:bg-primary"', HOVER_FILL_CLASS)).toBe(
       Number.NaN,
     );
   });
 
-  it('--input on the header fails, and a lighter primary fails on the hover fill', () => {
-    expect(onHeaderOverBlack(css, Role.Input)).toBeLessThan(TEXT_CONTRAST);
+  it.each(THEMES)('%s: has 4.5:1 or more', (theme) => {
+    expect(labelOnHoverFill(css, theme)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+  });
+
+  it('a lighter ink fails in the light theme', () => {
     const changed = css.replace(
-      '--color-primary: oklch(0.42 0.101 250);',
+      '--color-primary: oklch(0.4 0.1 250);',
       '--color-primary: oklch(0.5 0.12 250);',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(labelOnHoverFill(changed)).toBeLessThan(TEXT_CONTRAST);
+    expect(labelOnHoverFill(changed, Theme.Light)).toBeLessThan(TEXT_CONTRAST);
   });
 });
 
@@ -1492,56 +1654,54 @@ const OUTLINE_HOVER_FILL_ALPHA = alphaOfClass(
   OUTLINE_HOVER_FILL_CLASS,
 );
 const SOLID_FILL = 1;
-const LAST_PASSING_ALPHA = 0.9;
 
-const labelOnOutlineFill = (text: string, alpha: number): number =>
+const labelOnOutlineFill = (
+  text: string,
+  theme: Theme,
+  alpha: number,
+): number =>
   srgbContrastRatio(
-    toSrgb(colourOf(text, Role.Foreground)),
+    toSrgb(colourOf(text, Role.Foreground, theme)),
     over(
-      toSrgb(colourOf(text, Role.Input)),
+      toSrgb(colourOf(text, Role.Input, theme)),
       alpha,
-      toSrgb(colourOf(text, Role.Background)),
+      toSrgb(colourOf(text, Role.Background, theme)),
     ),
   );
 
-describe('the label of the copy button keeps its contrast on its fills, and its edge on the paper (look-home I-04, D1)', () => {
+describe('the label of the copy button keeps its contrast on its fills, and its edge on the page (look-home I-04, index-foundation I-02)', () => {
   it('reads the two alphas from the generated file: bg-input/30 and hover:bg-input/50', () => {
     expect([OUTLINE_FILL_ALPHA, OUTLINE_HOVER_FILL_ALPHA]).toEqual([0.3, 0.5]);
   });
 
-  it.each([
-    ['the fill', OUTLINE_FILL_ALPHA, 11.65],
-    ['the hover fill', OUTLINE_HOVER_FILL_ALPHA, 8.78],
-  ])(
-    '--foreground on %s has 4.5:1 or more, the value of the Colour table',
-    (_name, alpha, ratio) => {
-      expect(labelOnOutlineFill(css, alpha)).toBeGreaterThanOrEqual(
+  it.each(
+    THEMES.flatMap((theme) =>
+      [OUTLINE_FILL_ALPHA, OUTLINE_HOVER_FILL_ALPHA].map((alpha) => ({
+        theme,
+        alpha,
+      })),
+    ),
+  )(
+    '$theme: --foreground on --input at $alpha has 4.5:1 or more',
+    ({ theme, alpha }) => {
+      expect(labelOnOutlineFill(css, theme, alpha)).toBeGreaterThanOrEqual(
         TEXT_CONTRAST,
-      );
-      expect(labelOnOutlineFill(css, alpha)).toBeCloseTo(
-        ratio,
-        CONTRAST_DIGITS,
       );
     },
   );
 
-  it('the edge --input has 3:1 or more on the paper: 4.55', () => {
+  it('the lowest of the two themes on the hover fill is 9.19', () => {
     expect(
-      ratioOf(css, {
-        foreground: Role.Input,
-        background: Role.Background,
-        minimum: EDGE_CONTRAST,
-      }),
-    ).toBeCloseTo(4.55, CONTRAST_DIGITS);
+      Math.min(
+        ...THEMES.map((theme) =>
+          labelOnOutlineFill(css, theme, OUTLINE_HOVER_FILL_ALPHA),
+        ),
+      ),
+    ).toBeCloseTo(9.19, CONTRAST_DIGITS);
   });
 
-  it('a solid fill of --input fails the check: 3.73, where 90% still gives 4.51', () => {
-    expect(labelOnOutlineFill(css, SOLID_FILL)).toBeLessThan(TEXT_CONTRAST);
-    expect(labelOnOutlineFill(css, SOLID_FILL)).toBeCloseTo(
-      3.73,
-      CONTRAST_DIGITS,
-    );
-    expect(labelOnOutlineFill(css, LAST_PASSING_ALPHA)).toBeGreaterThanOrEqual(
+  it('a solid fill of --input fails the check in the dark theme', () => {
+    expect(labelOnOutlineFill(css, Theme.Dark, SOLID_FILL)).toBeLessThan(
       TEXT_CONTRAST,
     );
   });
@@ -1620,16 +1780,16 @@ describe('the theme holds no token or face of the built scale (look-pages I-02)'
   it('@theme holds --text-sm and its line height, for the generated button, and no other text token; no --font-headline and no condensed face', () => {
     expect(builtTokenProblems(css)).toEqual([]);
     expect(tokensOf(css, TEXT_TOKEN)).toEqual({
-      [KeptTextToken.Small]: '0.875rem',
-      [KeptTextToken.SmallLineHeight]: 'calc(20 / 14)',
+      [KeptTextToken.Small]: BODY_SIZE,
+      [KeptTextToken.SmallLineHeight]: 'calc(24 / 15)',
     });
   });
 
   it.each([
     [
       '--text-display',
-      '  --text-sm: 0.875rem;',
-      '  --text-display: 5rem;\n  --text-sm: 0.875rem;',
+      `  --text-sm: ${BODY_SIZE};`,
+      `  --text-display: 5rem;\n  --text-sm: ${BODY_SIZE};`,
       `${ThemeProblem.BuiltTextToken} --text-display`,
     ],
     [
@@ -1656,7 +1816,6 @@ describe('the theme holds no token or face of the built scale (look-pages I-02)'
 
 const FIRST_SCREEN_HOME = join('components', 'section-band.ts');
 const FIRST_SCREEN_USERS: ReadonlyArray<string> = [
-  join('components', 'hero-intro.tsx'),
   join('components', 'study-intro.tsx'),
   join('app', 'resume', 'page.tsx'),
   join('app', 'not-found.tsx'),
@@ -1664,8 +1823,8 @@ const FIRST_SCREEN_USERS: ReadonlyArray<string> = [
 const FIRST_SCREEN_IMPORT =
   /import\s*\{[^}]*\bFIRST_SCREEN_BAND\b[^}]*\}\s*from\s*'[^']*\/section-band'/;
 const FIRST_SCREEN_TOP = /(?<![\w-])lg:pt-32(?![\w-])/;
-const OWN_HERO_INTRO =
-  'export const HeroIntro = () => <section className="pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36" />;';
+const OWN_STUDY_INTRO =
+  'export const StudyIntro = () => <section className="pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36" />;';
 
 const firstScreenProblems = (root: string): ReadonlyArray<string> => [
   ...FIRST_SCREEN_USERS.filter(
@@ -1691,28 +1850,28 @@ const firstScreenFolderWith = (
   });
 
 describe('one constant holds the padding of a first screen (look-pages I-03)', () => {
-  it('the hero, a study, the résumé and the 404 page import FIRST_SCREEN_BAND, and no other file of src/ writes lg:pt-32', () => {
+  it('a study, the résumé and the 404 page import FIRST_SCREEN_BAND, and no other file of src/ writes lg:pt-32', () => {
     expect(firstScreenProblems(SOURCE_FOLDER)).toEqual([]);
   });
 
-  it('a copy of the four parts with the constant passes, and a test that names the class is let through', () => {
+  it('a copy of the three parts with the constant passes, and a test that names the class is let through', () => {
     expect(
       firstScreenProblems(
         firstScreenFolderWith({
-          'components/__test__/hero-intro.test.tsx':
+          'components/__test__/study-intro.test.tsx':
             "const OLD = ['lg:pt-32'];",
         }),
       ),
     ).toEqual([]);
   });
 
-  it('a copy of HeroIntro that writes pt-24 lg:pt-32 in its own string fails the check', () => {
-    const hero = join('components', 'hero-intro.tsx');
+  it('a copy of StudyIntro that writes pt-24 lg:pt-32 in its own string fails the check', () => {
+    const study = join('components', 'study-intro.tsx');
     expect(
-      firstScreenProblems(firstScreenFolderWith({ [hero]: OWN_HERO_INTRO })),
+      firstScreenProblems(firstScreenFolderWith({ [study]: OWN_STUDY_INTRO })),
     ).toEqual([
-      `${hero} ${ThemeProblem.NoFirstScreenImport}`,
-      `${hero} ${ThemeProblem.WritesFirstScreenTop}`,
+      `${study} ${ThemeProblem.NoFirstScreenImport}`,
+      `${study} ${ThemeProblem.WritesFirstScreenTop}`,
     ]);
   });
 

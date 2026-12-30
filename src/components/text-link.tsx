@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Glyph } from '../copy';
+import { HIT_AREA } from './hit-area';
 
 interface TextLinkProps {
   readonly href: string;
@@ -10,8 +11,7 @@ interface TextLinkProps {
 
 const EXTERNAL_ADDRESS = /^https?:\/\//;
 
-const LINK_CLASSES =
-  'relative inline-block underline decoration-muted-foreground transition-link duration-150 ease-standard link-underline before:absolute before:top-1/2 before:left-1/2 before:size-full before:min-h-11 before:min-w-11 before:-translate-1/2 hover:decoration-foreground active:decoration-foreground active:transition-none';
+const LINK_CLASSES = `relative inline-block rounded-link underline decoration-current/35 transition-link duration-150 ease-standard link-underline hover:text-foreground hover:decoration-current active:text-foreground active:decoration-current active:transition-none ${HIT_AREA}`;
 
 export const TextLink = ({
   href,

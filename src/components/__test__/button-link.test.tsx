@@ -26,9 +26,14 @@ describe('ButtonLink (look-foundation R-03)', () => {
     expect(renderedLink().getAttribute('data-slot')).toBe(SLOT);
   });
 
-  it('has the classes of the generated button in the default variant and the size lg, and no other', () => {
-    expect(classesOf(renderedLink())).toEqual(
-      buttonVariants({ size: 'lg' }).split(' '),
+  it('has the classes of the generated button in the default variant and size, 36px high, with 16px at each side in the place of 12px (index-foundation, the links and the button)', () => {
+    const classes = classesOf(renderedLink());
+    expect(classes.toSorted()).toEqual(
+      buttonVariants({ size: 'default' })
+        .split(' ')
+        .map((name) => (name === 'px-3' ? 'px-4' : name))
+        .toSorted(),
     );
+    expect(classes).toEqual(expect.arrayContaining(['h-9', 'px-4']));
   });
 });

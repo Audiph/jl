@@ -5,11 +5,12 @@ import { classesOf } from '../../__test__/helpers/classes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { PROFILE } from '../../content/profile';
-import { LinkLabel } from '../../copy';
+import { LinkLabel, ResumeText } from '../../copy';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
-import { MAIN_ID, Route } from '../../routes';
+import { StudySlug } from '../../content/studies';
+import { MAIN_ID, Route, studyRoute } from '../../routes';
 import { SITE_URL } from '../../site';
-import { THEME_COLOR } from '../../theme';
+import { ThemeColor } from '../../theme';
 
 vi.mock('next/font/local', () => ({ default: localFontMock }));
 vi.mock('next/navigation', () => ({ usePathname: vi.fn(() => Route.Home) }));
@@ -21,18 +22,6 @@ const { default: RootLayout, metadata, viewport } = await import('../layout');
 
 const SECURE_PROTOCOL = 'https:';
 const PAGE_TEXT = 'the page';
-
-interface HeaderLink {
-  readonly name: LinkLabel;
-  readonly href: Route;
-}
-
-const HEADER_LINKS: ReadonlyArray<HeaderLink> = [
-  { name: LinkLabel.Home, href: Route.Home },
-  { name: LinkLabel.Work, href: Route.Work },
-  { name: LinkLabel.Resume, href: Route.Resume },
-  { name: LinkLabel.WriteToMe, href: Route.Contact },
-];
 
 const headerOf = (): HTMLElement =>
   within(renderedDocument().body).getByRole('banner');
@@ -70,7 +59,7 @@ describe('the root layout', () => {
     const html = renderedDocument().documentElement;
     expect(html.getAttribute('lang')).toBe('en');
     expect(classesOf(html)).toEqual([
-      'variable--font-archivo',
+      'variable--font-inter',
       'variable--font-plex-mono',
     ]);
   });
@@ -83,8 +72,10 @@ describe('the root layout', () => {
     expect(body.getByRole('main').textContent).toBe(PAGE_TEXT);
   });
 
-  it('sets a text with no type class of its own in type-body, 16px on 24px (look-home R-02)', () => {
-    expect(classesOf(renderedDocument().body)).toContain('type-body');
+  it('sets a text with no type class of its own in type-body, 15px on 24px, smoothed as on the demo page (index-foundation R-05)', () => {
+    expect(classesOf(renderedDocument().body)).toEqual(
+      expect.arrayContaining(['type-body', 'antialiased']),
+    );
   });
 
   it('makes body a column of the small viewport height, and main takes the free height, so the footer of a short page is at the bottom (frontend design, Pages)', () => {
@@ -94,6 +85,7 @@ describe('the root layout', () => {
       'min-h-svh',
       'flex-col',
       'type-body',
+      'antialiased',
     ]);
     expect(classesOf(within(body).getByRole('main'))).toContain('flex-1');
     expect(classesOf(within(body).getByRole('contentinfo'))).not.toContain(
@@ -126,108 +118,77 @@ describe('the root layout', () => {
     expect(metadata.description).toBeUndefined();
   });
 
-  it('shows the name of the profile in the title, the home link and the footer (R-04)', () => {
+  it('shows the name of the profile in the title, the top row and the footer (R-04)', () => {
     const document = renderedDocument();
     expect(metadata.title).toEqual(
       expect.objectContaining({ default: PROFILE.name }),
     );
-    expect(
-      navigationOf(document).getByRole('link', { name: PROFILE.name }),
-    ).toBeTruthy();
+    expect(headerOf().textContent).toContain(PROFILE.name);
     expect(
       within(document.body).getByRole('contentinfo').textContent,
     ).toContain(PROFILE.name);
   });
 });
 
-describe('the header (R-03)', () => {
-  it('holds the four links, in this order, named for a screen reader, to these paths', () => {
-    const navigation = navigationOf(renderedDocument());
-    const named = HEADER_LINKS.map(({ name }) =>
-      navigation.getByRole('link', { name }),
-    );
-    expect(navigation.getAllByRole('link')).toEqual(named);
-    expect(named.map((link) => link.getAttribute('href'))).toEqual(
-      HEADER_LINKS.map(({ href }) => href),
-    );
+const headingsOn = (pathname: string): ReadonlyArray<string | null> => {
+  vi.mocked(usePathname).mockReturnValue(pathname);
+  return within(renderedDocument().body)
+    .queryAllByRole('heading', { level: 1 })
+    .map((heading) => heading.textContent);
+};
+
+const classesInHeader = (): ReadonlyArray<string> => {
+  const header = headerOf();
+  return [header, ...Array.from(header.querySelectorAll('*'))].flatMap(
+    classesOf,
+  );
+};
+
+const FIXED_LAYER_CLASS = /^(fixed|sticky|z-|backdrop-|bg-background\/)/;
+
+describe('the header holds the top row (index-foundation R-06, R-08, R-14, I-07)', () => {
+  afterEach(() => {
+    vi.mocked(usePathname).mockReturnValue(Route.Home);
   });
 
-  it('marks only the home link as current on /', () => {
-    const navigation = navigationOf(renderedDocument());
-    expect(
-      navigation
-        .getAllByRole('link')
-        .filter((link) => link.getAttribute('aria-current') === 'page'),
-    ).toEqual([navigation.getByRole('link', { name: LinkLabel.Home })]);
-  });
-
-  it('marks only the link Résumé as current on /resume (resume R-01)', () => {
-    vi.mocked(usePathname).mockReturnValue(Route.Resume);
-    const navigation = navigationOf(renderedDocument());
-    expect(
-      navigation
-        .getAllByRole('link')
-        .filter((link) => link.getAttribute('aria-current') === 'page'),
-    ).toEqual([navigation.getByRole('link', { name: LinkLabel.Resume })]);
-  });
-
-  it('names the home link Jeff Lagarde, with JL shown below xs (tokens-followup R-01)', () => {
-    const navigation = navigationOf(renderedDocument());
-    const home = navigation.getByRole('link', { name: LinkLabel.Home });
-    expect(home.getAttribute('href')).toBe(Route.Home);
-    expect(
-      within(home).getByText(LinkLabel.HomeShort).getAttribute('aria-hidden'),
-    ).toBe('true');
-    expect(
-      navigation.queryByRole('link', { name: LinkLabel.HomeShort }),
-    ).toBeNull();
-  });
-
-  it('is fixed at the top, one header high, on the layer of the header', () => {
-    expect(classesOf(headerOf())).toEqual(
-      expect.arrayContaining(['fixed', 'top-0', 'h-header', 'z-header']),
-    );
-  });
-});
-
-const MUTED_TEXT = 'text-muted-foreground';
-const SOLID_VARIANT = 'solid-header:';
-
-describe('the header of the new look (look-foundation R-06, R-07, I-03)', () => {
-  it('is the paper at 80% with the blur of the header, and no hairline', () => {
-    const classes = classesOf(headerOf());
-    expect(classes).toEqual(
-      expect.arrayContaining(['bg-background/80', 'backdrop-blur-header']),
-    );
-    expect(classes.filter((name) => name.startsWith('border'))).toEqual([]);
-  });
-
-  it('is solid with a hairline in --border and no blur under less transparency or more contrast', () => {
-    expect(
-      classesOf(headerOf()).filter((name) => name.startsWith(SOLID_VARIANT)),
-    ).toEqual([
-      'solid-header:border-b',
-      'solid-header:border-border',
-      'solid-header:bg-background',
-      'solid-header:backdrop-blur-none',
-    ]);
-  });
-
-  it('holds no text in --muted-foreground, which is 4.54:1 over a black picture', () => {
+  it('has the name and the role, then the navigation Main with Work and Résumé', () => {
     const header = headerOf();
+    expect(header.textContent).toBe(
+      [
+        LinkLabel.SkipToContent,
+        PROFILE.name,
+        ResumeText.Role,
+        LinkLabel.Work,
+        LinkLabel.Resume,
+      ].join(''),
+    );
     expect(
-      [header, ...Array.from(header.querySelectorAll('*'))].filter((element) =>
-        classesOf(element).includes(MUTED_TEXT),
-      ),
-    ).toEqual([]);
+      within(header).getByRole('navigation', { name: 'Main' }),
+    ).toBeTruthy();
   });
 
-  it('pulls the row of links out by the padding of a link, 12px on each side', () => {
-    expect(classesOf(headerOf().querySelector('ul'))).toEqual([
-      '-mx-3',
-      'flex',
-      'items-center',
-    ]);
+  it('gives the h1 on / only: each other page has its own', () => {
+    expect(headingsOn(Route.Home)).toEqual([PROFILE.name]);
+    expect(headingsOn(Route.Resume)).toEqual([]);
+    expect(headingsOn(studyRoute(StudySlug.Ravel))).toEqual([]);
+    expect(headingsOn('/not-a-page')).toEqual([]);
+  });
+
+  it('marks no link as current on /, and only Résumé on /resume (resume R-01)', () => {
+    const current = (): ReadonlyArray<string | null> =>
+      navigationOf(renderedDocument())
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page')
+        .map((link) => link.textContent);
+    expect(current()).toEqual([]);
+    vi.mocked(usePathname).mockReturnValue(Route.Resume);
+    expect(current()).toEqual([LinkLabel.Resume]);
+  });
+
+  it('scrolls with the page: no part of it has a fixed position, a layer, a blur or a translucent fill', () => {
+    expect(
+      classesInHeader().filter((name) => FIXED_LAYER_CLASS.test(name)),
+    ).toEqual([]);
   });
 });
 
@@ -258,34 +219,47 @@ describe('the skip link (R-04)', () => {
     );
   });
 
-  it('is set in type-body, 16px on 24px, and in no class of the built scale (look-pages)', () => {
+  it('is 44px high, 4px from the top, at the left edge of the column, so it ends where the line of the name starts (index-foundation R-15)', () => {
     const [first] = Array.from(
       renderedDocument().body.getElementsByTagName('a'),
     );
-    expect(classesOf(first)).toContain('type-body');
-    expect(classesOf(first)).not.toContain('text-body');
+    expect(classesOf(first)).toEqual(
+      expect.arrayContaining(['absolute', 'top-1', 'min-h-11', 'rounded-link']),
+    );
+    expect(
+      classesOf(first).filter((name) => /^(\w+:)?(left|px|pl)-/.test(name)),
+    ).toEqual([]);
+    expect(classesOf(first?.parentElement)).toContain('max-w-column');
+    expect(classesOf(headerOf())).toEqual(['relative']);
   });
 });
 
 const footerText = (): string | null => footerOf().textContent;
 
-describe('the footer of the new look (look-foundation R-09)', () => {
-  it('shows its line in type-small and --muted-foreground, 32px above and below', () => {
-    const line = footerOf().querySelector('p');
-    expect(classesOf(line)).toEqual([
-      'py-8',
-      'type-small',
+describe('the look of the footer (index-foundation R-10)', () => {
+  it('is 96px below main, and does not print', () => {
+    expect(classesOf(footerOf())).toEqual(['pt-24', 'print:hidden']);
+  });
+
+  it('has a row below a hairline, 20px below it, in the quiet colour, with 96px below and 160px from sm', () => {
+    const row = footerOf().querySelector('p')?.parentElement;
+    expect(classesOf(row)).toEqual([
+      'flex',
+      'justify-between',
+      'gap-6',
+      'border-t',
+      'border-border',
+      'pt-5',
+      'pb-24',
       'text-muted-foreground',
+      'sm:pb-40',
     ]);
   });
 
-  it('has no hairline', () => {
-    const footer = footerOf();
-    expect(
-      [footer, ...Array.from(footer.querySelectorAll('*'))].flatMap((element) =>
-        classesOf(element).filter((name) => name.startsWith('border')),
-      ),
-    ).toEqual([]);
+  it('ends the row with UTC+8 in type-value', () => {
+    const [, value] = Array.from(footerOf().querySelectorAll('p'));
+    expect(value?.textContent).toBe('UTC+8');
+    expect(classesOf(value)).toEqual(['type-value']);
   });
 });
 
@@ -295,38 +269,43 @@ describe('the footer (R-05, launch-meta R-11)', () => {
   });
 
   it('holds the line of the footer, with the year of the build month', () => {
-    expect(footerText()).toBe(
-      '© 2026 Jeff Lagarde. The code of this site is public to read.',
-    );
+    expect(footerText()).toBe('© 2026 Jeff LagardeUTC+8');
   });
 
   it('says 2027 in a build of 2027', () => {
     vi.stubEnv('BUILD_MONTH', '2027-03');
-    expect(footerText()).toBe(
-      '© 2027 Jeff Lagarde. The code of this site is public to read.',
-    );
+    expect(footerText()).toBe('© 2027 Jeff LagardeUTC+8');
   });
 });
 
-describe('print (resume R-08)', () => {
-  it('hides the header, the skip link and the footer, and gives main no top padding', () => {
+describe('print (index-foundation R-13)', () => {
+  it('hides the navigation, the skip link and the footer, and leaves the header, whose name prints on /', () => {
     const body = within(renderedDocument().body);
     const [skipLink] = Array.from(document.body.getElementsByTagName('a'));
     expect(
-      [body.getByRole('banner'), skipLink, body.getByRole('contentinfo')].map(
-        (element) => classesOf(element).includes('print:hidden'),
-      ),
-    ).toEqual([true, true, true]);
-    expect(classesOf(body.getByRole('main'))).toEqual(
-      expect.arrayContaining(['pt-header', 'print:pt-0']),
-    );
+      [
+        body.getByRole('navigation'),
+        skipLink,
+        body.getByRole('contentinfo'),
+        body.getByRole('banner'),
+      ].map((element) => classesOf(element).includes('print:hidden')),
+    ).toEqual([true, true, true, false]);
+  });
+
+  it('main has no padding for a header', () => {
+    expect(
+      classesOf(within(renderedDocument().body).getByRole('main')),
+    ).toEqual(['flex-1', FOCUS_TARGET_CLASS]);
   });
 });
 
 describe('the viewport (R-12)', () => {
-  it('gives the paper colour as theme-color, and a light colour scheme', () => {
-    expect(viewport.themeColor).toBe(THEME_COLOR);
-    expect(viewport.colorScheme).toBe('light');
+  it('gives the page colour of each theme as theme-color, each with its media, and the two colour schemes (index-foundation R-02)', () => {
+    expect(viewport.themeColor).toEqual([
+      { media: '(prefers-color-scheme: light)', color: ThemeColor.Light },
+      { media: '(prefers-color-scheme: dark)', color: ThemeColor.Dark },
+    ]);
+    expect(viewport).toMatchObject({ colorScheme: 'light dark' });
   });
 
   it('does not lock the zoom', () => {

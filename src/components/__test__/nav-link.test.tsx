@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { classesOf, transitionClassesOf } from '../../__test__/helpers/classes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LinkLabel } from '../../copy';
 import { focusTargetWithId } from '../../__test__/helpers/focus';
 import { StudySlug } from '../../content/studies';
 import { Route, SectionId, studyRoute } from '../../routes';
@@ -16,29 +15,28 @@ const renderLinkOn = (pathname: string, href: Route) => {
   return screen.getByRole('link', { name: 'The link' });
 };
 
-describe('NavLink (R-03)', () => {
-  it('marks the link of the current page, with aria-current and the underline', () => {
+describe('NavLink (index-foundation R-08)', () => {
+  it('marks the link of the current page, with aria-current and --foreground', () => {
     const link = renderLinkOn(Route.Resume, Route.Resume);
     expect(link.getAttribute('aria-current')).toBe('page');
-    expect(link.classList).toContain('underline');
+    expect(classesOf(link)).toContain('text-foreground');
+    expect(classesOf(link)).not.toContain('text-muted-foreground');
   });
 
-  it('leaves a link to another page unmarked', () => {
+  it('leaves a link to another page unmarked, in --muted-foreground', () => {
     const link = renderLinkOn(Route.Home, Route.Resume);
     expect(link.hasAttribute('aria-current')).toBe(false);
-    expect(link.classList).toContain('no-underline');
+    expect(classesOf(link)).toContain('text-muted-foreground');
+    expect(classesOf(link)).not.toContain('text-foreground');
   });
 
-  it.each([Route.Work, Route.Contact])(
-    'never marks %s, a link with a fragment, on the home page',
-    (href) => {
-      expect(renderLinkOn(Route.Home, href).hasAttribute('aria-current')).toBe(
-        false,
-      );
-    },
-  );
+  it('never marks Work, a link with a fragment, on the home page', () => {
+    expect(
+      renderLinkOn(Route.Home, Route.Work).hasAttribute('aria-current'),
+    ).toBe(false);
+  });
 
-  it('on / only the home link is current, and on /resume only the résumé', () => {
+  it('on / only a link to / is current, and on /resume only the résumé', () => {
     const routes = Object.values(Route);
     expect(routes.filter((href) => isCurrentPage(href, Route.Home))).toEqual([
       Route.Home,
@@ -51,25 +49,30 @@ describe('NavLink (R-03)', () => {
     );
   });
 
-  it('has a hit area at least 44px by 44px, touching its neighbours by a padding of 12px (look-foundation D4)', () => {
-    expect(classesOf(renderLinkOn(Route.Home, Route.Home))).toEqual(
-      expect.arrayContaining(['min-h-11', 'min-w-11', 'px-3']),
+  it('makes a hit area of at least 44px by 44px around its text (R-12)', () => {
+    expect(classesOf(renderLinkOn(Route.Home, Route.Resume))).toEqual(
+      expect.arrayContaining([
+        'relative',
+        'inline-block',
+        'before:absolute',
+        'before:min-h-11',
+        'before:min-w-11',
+      ]),
     );
   });
 
-  it('is 14px at weight 500 in --foreground, with its colour on hover in 150ms on ease (look-foundation R-06)', () => {
+  it('has no underline and no wrap, a corner of 6px for its ring, and its hover colour in 150ms on ease', () => {
     const classes = classesOf(renderLinkOn(Route.Home, Route.Work));
     expect(classes).toEqual(
       expect.arrayContaining([
-        'type-small',
-        'font-medium',
-        'text-foreground',
-        'transition-link',
+        'rounded-link',
+        'whitespace-nowrap',
         'duration-150',
         'ease-standard',
+        'hover:text-foreground',
       ]),
     );
-    expect(classes).not.toContain('text-body');
+    expect(classes.filter((name) => name.includes('underline'))).toEqual([]);
   });
 
   it('transitions its colour and its underline only, so the focus outline shows at once (look-pages R-10, D3)', () => {
@@ -79,55 +82,14 @@ describe('NavLink (R-03)', () => {
   });
 });
 
-describe('NavLink on a push (tokens-followup R-06)', () => {
-  it('shows the ink of its hover at once while it is pressed', () => {
+describe('NavLink on a push (index-foundation R-08)', () => {
+  it('shows the colour of its hover at once while it is pressed', () => {
     expect(classesOf(renderLinkOn(Route.Home, Route.Work))).toEqual(
       expect.arrayContaining([
-        'hover:text-primary',
-        'active:text-primary',
+        'active:text-foreground',
         'active:transition-none',
       ]),
     );
-  });
-});
-
-describe('NavLink with a short label (tokens-followup R-01)', () => {
-  const renderHomeLink = () => {
-    vi.mocked(usePathname).mockReturnValue(Route.Home);
-    render(
-      <NavLink href={Route.Home} shortLabel={LinkLabel.HomeShort}>
-        {LinkLabel.Home}
-      </NavLink>,
-    );
-  };
-
-  it('shows the short label below xs, hidden from a screen reader', () => {
-    renderHomeLink();
-    const short = screen.getByText(LinkLabel.HomeShort);
-    expect(short.getAttribute('aria-hidden')).toBe('true');
-    expect(classesOf(short)).toEqual(['xs:hidden']);
-  });
-
-  it('shows the full label from xs, and keeps it for a screen reader below xs', () => {
-    renderHomeLink();
-    expect(classesOf(screen.getByText(LinkLabel.Home))).toEqual([
-      'sr-only',
-      'xs:not-sr-only',
-    ]);
-  });
-
-  it('is named by the full label, and not by the short one', () => {
-    renderHomeLink();
-    expect(screen.getByRole('link', { name: LinkLabel.Home })).toBeTruthy();
-    expect(
-      screen.queryByRole('link', { name: LinkLabel.HomeShort }),
-    ).toBeNull();
-  });
-
-  it('holds only its label when it has no short label', () => {
-    const link = renderLinkOn(Route.Home, Route.Work);
-    expect(link.children).toHaveLength(0);
-    expect(link.textContent).toBe('The link');
   });
 });
 
@@ -136,19 +98,13 @@ describe('NavLink to a section of the page (Next 34, backlog item 27 (c))', () =
     document.body.replaceChildren();
   });
 
-  it.each([
-    [Route.Work, SectionId.Work],
-    [Route.Contact, SectionId.Contact],
-  ])(
-    'on the home page, a click on %s focuses section#%s with no scroll, so the next Tab goes into it',
-    (href, id) => {
-      const section = focusTargetWithId(id);
-      const focus = vi.spyOn(section, 'focus');
-      fireEvent.click(renderLinkOn(Route.Home, href));
-      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
-      expect(document.activeElement).toBe(section);
-    },
-  );
+  it('on the home page, a click on Work focuses its section with no scroll, so the next Tab goes into it', () => {
+    const section = focusTargetWithId(SectionId.Work);
+    const focus = vi.spyOn(section, 'focus');
+    fireEvent.click(renderLinkOn(Route.Home, Route.Work));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(section);
+  });
 
   it('on a study, a click on Work moves no focus: the change of route does it', () => {
     const section = focusTargetWithId(SectionId.Work);

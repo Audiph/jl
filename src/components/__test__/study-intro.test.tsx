@@ -11,7 +11,6 @@ import { IntroContext } from '../../motion/intro-context';
 import { MotionProvider } from '../../motion/motion-provider';
 import { IntroClass } from '../../motion/settings';
 import { type IntroRoute, Route, studyRoute } from '../../routes';
-import { HeroIntro } from '../hero-intro';
 import { FIRST_SCREEN_BAND } from '../section-band';
 import { StudyIntro } from '../study-intro';
 
@@ -20,12 +19,10 @@ const OTHER_ROUTE = studyRoute(StudySlug.Continue);
 
 interface PageProps {
   readonly route?: IntroRoute;
-  readonly hero?: boolean;
 }
 
-const Page = ({ route, hero = false }: PageProps) => (
+const Page = ({ route }: PageProps) => (
   <MotionProvider>
-    {hero ? <HeroIntro>Headline</HeroIntro> : null}
     {route === undefined ? null : <StudyIntro route={route}>Title</StudyIntro>}
   </MotionProvider>
 );
@@ -44,7 +41,7 @@ describe('StudyIntro (studies R-07)', () => {
     expect(introClassesOf(studyOf(container))).toEqual([IntroClass.Play]);
   });
 
-  it('has the padding of a first screen, the one of / (look-pages R-01, I-03)', () => {
+  it('has the padding of a first screen (look-pages R-01, I-03)', () => {
     const { container } = render(<StudyIntro route={ROUTE}>Title</StudyIntro>);
     expect(classesOf(studyOf(container))).toEqual([
       ...classListOf(FIRST_SCREEN_BAND),
@@ -78,20 +75,7 @@ describe('StudyIntro (studies R-07)', () => {
     expect(classesOf(studyOf(container))).toContain(IntroClass.Play);
   });
 
-  it('a study and the hero play one time each in one provider: the hero after a return shows complete (R-09)', () => {
-    const { container, rerender } = render(<Page hero />);
-    expect(
-      classesOf(container.querySelector('section')).includes(IntroClass.Play),
-    ).toBe(true);
-    rerender(<Page route={ROUTE} />);
-    expect(classesOf(studyOf(container))).toContain(IntroClass.Play);
-    rerender(<Page hero />);
-    expect(classesOf(container.querySelector('section'))).not.toContain(
-      IntroClass.Play,
-    );
-  });
-
-  it('marks its own route played, and not the route of the hero', () => {
+  it('marks its own route played, and not the route of /', () => {
     const markPlayed = vi.fn();
     render(
       <IntroContext value={{ played: new Set<IntroRoute>(), markPlayed }}>
@@ -100,5 +84,34 @@ describe('StudyIntro (studies R-07)', () => {
     );
     expect(markPlayed.mock.calls).toEqual([[ROUTE]]);
     expect(markPlayed).not.toHaveBeenCalledWith(Route.Home);
+  });
+
+  it('keeps its decision while it is mounted: a set that gains its route does not stop the line, and one that loses it does not start it (hero I-05)', () => {
+    const markPlayed = vi.fn();
+    const none = { played: new Set<IntroRoute>(), markPlayed };
+    const played = { played: new Set<IntroRoute>([ROUTE]), markPlayed };
+    const first = render(
+      <IntroContext value={none}>
+        <StudyIntro route={ROUTE}>Title</StudyIntro>
+      </IntroContext>,
+    );
+    first.rerender(
+      <IntroContext value={played}>
+        <StudyIntro route={ROUTE}>Title</StudyIntro>
+      </IntroContext>,
+    );
+    expect(classesOf(studyOf(first.container))).toContain(IntroClass.Play);
+    first.unmount();
+    const second = render(
+      <IntroContext value={played}>
+        <StudyIntro route={ROUTE}>Title</StudyIntro>
+      </IntroContext>,
+    );
+    second.rerender(
+      <IntroContext value={none}>
+        <StudyIntro route={ROUTE}>Title</StudyIntro>
+      </IntroContext>,
+    );
+    expect(introClassesOf(studyOf(second.container))).toEqual([]);
   });
 });
