@@ -1,0 +1,31 @@
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { SMALL_CAPTURES } from '../../content/captures';
+import { StudySlug } from '../../content/studies';
+import { Picture } from '../picture';
+
+describe('Picture (index-home D3)', () => {
+  it('is a plain img with the source and the dimensions of its file, which decodes off the main thread, and has no loading attribute and no style', () => {
+    const { container } = render(
+      <Picture
+        image={SMALL_CAPTURES[StudySlug.Ravel]}
+        alt="A player"
+        className="size-14"
+      />,
+    );
+    const image = container.querySelector('img');
+    expect(container.firstElementChild).toBe(image);
+    expect(
+      Object.fromEntries(
+        Array.from(image?.attributes ?? [], ({ name, value }) => [name, value]),
+      ),
+    ).toEqual({
+      src: SMALL_CAPTURES[StudySlug.Ravel].src,
+      width: '216',
+      height: '216',
+      alt: 'A player',
+      decoding: 'async',
+      class: 'size-14',
+    });
+  });
+});

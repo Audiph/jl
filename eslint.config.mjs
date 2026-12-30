@@ -8,6 +8,7 @@ const CODE_FILES = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
 const JSX_FILES = ['**/*.{tsx,jsx}'];
 const APP_FILES = ['src/**/*.{ts,tsx}'];
 const GENERATED_FILES = ['src/components/ui/**'];
+const PLAIN_IMAGE_FILE = 'src/components/picture.tsx';
 
 const RESTRICTED_SYNTAX = [
   {
@@ -146,6 +147,10 @@ export default [
     languageOptions: babelOptionsWith(['typescript', 'jsx']),
   },
   asErrors(nextPlugin.configs.recommended),
+  {
+    files: [PLAIN_IMAGE_FILE],
+    rules: { '@next/next/no-img-element': OFF },
+  },
   asErrors(reactHooks.configs.flat.recommended),
   {
     files: APP_FILES,
