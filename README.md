@@ -70,9 +70,11 @@ The first two change in a pull request, the other two by hand.
 
 ## Captures
 
-The three images of the Work section are in `src/content/captures/`: WebP files of 960 by 960px, 65,000 bytes at most, which a test checks. Each one is made by hand, with `node scripts/make-capture.ts <source> <slug> <left> <top> <size>`. It cuts the square of `<size>` pixels at `<left>` and `<top>` from the source, resizes it to 960px, and encodes it at WebP quality 50. The source file is not in git.
+The three images of the Work section are in `src/content/captures/`: WebP files of 960 by 960px, 65,000 bytes at most, which a test checks. Each one is made by hand, with `node scripts/make-capture.ts <source> <slug> <left> <top> <size>`. It cuts the square of `<size>` pixels at `<left>` and `<top>` from the source, resizes it to the side of that name, 960px here, and encodes it at WebP quality 50. The source file is not in git.
 
 The photograph of How I work is made by the same script with the name `portrait` in the place of the slug. It is written to `src/content/portrait.webp` at WebP quality 80, with the same limits, and a test refuses it if it holds EXIF, XMP, IPTC or ICC data.
+
+The photograph of the top row, `src/content/portrait-small.webp`, is a copy of it at 120 by 120px, 2,000 bytes at most. A test compares the two pictures, so a new photograph needs a new small file: `node scripts/make-capture.ts src/content/portrait.webp portrait-small 0 0 960`.
 
 The source of a public page is a screenshot in headless Chrome at a device scale of 2, with nobody logged in, and no cookie notice open. Nothing finds a change to the page after that day: a new capture is a new pull request, with its line here.
 
@@ -89,9 +91,10 @@ node scripts/make-capture.ts "$TMPDIR/<slug>-813b1d6.webp" <slug> 0 0 960
 | `marys-land-farm` | `https://it.maryslandfarm.com/`                                                    | 1440 by 1440 CSS px, scale 2                                  | left 0, top 0, size 2880        | 2026-12-04 | from `src/content/captures/marys-land-farm.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23 | 50           |
 | `ravel`           | Jeff's screenshot of ravel's player in his own Discord server, in Chrome           | the full screen of 2560 by 1600px, at a zoom of 300%          | left 818, top 345, size 1040    | 2026-12-04 | from `src/content/captures/ravel.webp` at `813b1d6`, left 0, top 0, size 960, on 2026-12-23           | 50           |
 | `portrait`        | `profile.webp`, the photograph of the earlier site, 896 by 951px, with no metadata | enlarged with `sharp` to 960 by 1019px, out of the repository | left 0, top 0, size 960         | 2026-12-06 | no                                                                                                    | 80           |
+| `portrait-small`  | `src/content/portrait.webp`                                                        | 960 by 960px, resized to 120 by 120px                         | left 0, top 0, size 960         | 2026-12-31 | no                                                                                                    | 80           |
 
 ## Licence
 
 The code is here to be read. It has no open licence, so nobody may reuse it. The content and the images are Jeff Lagarde's.
 
-The two fonts in `src/app/fonts/`, Archivo and IBM Plex Mono, are under the SIL Open Font License 1.1. Each licence file is beside its font file: `OFL-Archivo.txt` and `OFL-IBMPlexMono.txt`. The font files are the unchanged files of `@fontsource-variable/archivo` 5.3.0 and `@ibm/plex-mono` 2.5.0.
+The two fonts in `src/app/fonts/`, Inter and IBM Plex Mono, are under the SIL Open Font License 1.1. Each licence file is beside its font file: `OFL-Inter.txt` and `OFL-IBMPlexMono.txt`. The font files are the unchanged files of `@fontsource-variable/inter` 5.3.1 and `@ibm/plex-mono` 2.5.0.
