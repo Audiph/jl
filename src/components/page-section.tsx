@@ -9,8 +9,6 @@ interface PageSectionProps {
   readonly id?: SectionId;
 }
 
-const SECTION_GAP = 'mt-14 sm:mt-18';
-
 export const PageSection = ({ heading, children, id }: PageSectionProps) => {
   const headingId = id === undefined ? undefined : sectionHeadingId(id);
   const content = (
@@ -22,13 +20,13 @@ export const PageSection = ({ heading, children, id }: PageSectionProps) => {
     </Column>
   );
   return id === undefined ? (
-    <section className={SECTION_GAP}>{content}</section>
+    <section className="mt-14 sm:mt-18">{content}</section>
   ) : (
     <section
       id={id}
       aria-labelledby={headingId}
       tabIndex={FOCUS_TARGET_TAB_INDEX}
-      className={`${SECTION_GAP} ${FOCUS_TARGET_CLASS}`}
+      className={`mt-14 sm:mt-18 ${FOCUS_TARGET_CLASS}`}
     >
       {content}
     </section>

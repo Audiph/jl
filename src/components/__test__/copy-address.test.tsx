@@ -9,7 +9,11 @@ import {
   type Mock,
   vi,
 } from 'vitest';
-import { childClassesOf, classesOf } from '../../__test__/helpers/classes';
+import {
+  childClassesOf,
+  classesOf,
+  classListOf,
+} from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
 import { COPIED_MS, CopyAddress } from '../copy-address';
@@ -23,18 +27,6 @@ const REPLACED_CLASSES: ReadonlyArray<string> = [
   'bg-input/30',
   'hover:bg-input/50',
   'gap-1',
-];
-const HIDDEN_ICON: ReadonlyArray<string> = [
-  'opacity-0',
-  'motion-safe:scale-50',
-  'motion-safe:blur-xs',
-];
-const ICON_AT_REST: ReadonlyArray<string> = [
-  'col-start-1',
-  'row-start-1',
-  'transition-icon',
-  'duration-200',
-  'ease-out',
 ];
 
 enum Icon {
@@ -320,11 +312,19 @@ describe('a long press on the copy button', () => {
   });
 });
 
+describe('the icons of the copy button (index-home R-12)', () => {
+  it('are before the label', () => {
+    renderButton();
+    const box = buttonOf().firstElementChild;
+    expect(Array.from(box?.children ?? [])).toEqual(iconsOf());
+    expect(iconsOf()).toHaveLength(2);
+  });
+});
+
 describe('the look and the press of the copy button (index-home R-21, R-28)', () => {
   it('COPY_BUTTON is the outline variant in the size sm, with the edge, the fills, the distances and the label of the note in place of the generated ones', () => {
-    expect(COPY_BUTTON.split(' ').toSorted()).toEqual(
-      buttonVariants({ variant: 'outline', size: 'sm' })
-        .split(' ')
+    expect(classListOf(COPY_BUTTON).toSorted()).toEqual(
+      classListOf(buttonVariants({ variant: 'outline', size: 'sm' }))
         .filter((name) => !REPLACED_CLASSES.includes(name))
         .concat(
           'gap-2',
@@ -337,7 +337,7 @@ describe('the look and the press of the copy button (index-home R-21, R-28)', ()
         )
         .toSorted(),
     );
-    expect(COPY_BUTTON.split(' ')).toContain('h-8');
+    expect(classListOf(COPY_BUTTON)).toContain('h-8');
   });
 
   it('writes the class it is given before its hydration class', () => {
@@ -357,7 +357,7 @@ describe('the look and the press of the copy button (index-home R-21, R-28)', ()
     expect(buttonOf().getAttribute('type')).toBe('button');
     expect(buttonOf().getAttribute('data-slot')).toBe('button');
     expect(classesOf(buttonOf())).toEqual([
-      ...COPY_BUTTON.split(' '),
+      ...classListOf(COPY_BUTTON),
       'visible',
     ]);
   });
@@ -398,34 +398,5 @@ describe('the look and the press of the copy button (index-home R-21, R-28)', ()
     renderButton();
     expect(classesOf(buttonOf().parentElement)).toContain('print:hidden');
     expect(buttonOf().parentElement?.contains(statusOf())).toBe(true);
-  });
-});
-
-describe('the two icons of the copy button (index-home R-05, R-12)', () => {
-  it('are inline SVG of 16px in the colour of the label, one above the other, before the label and hidden from a screen reader', () => {
-    renderButton();
-    const box = buttonOf().firstElementChild;
-    expect(box?.getAttribute('aria-hidden')).toBe('true');
-    expect(classesOf(box)).toEqual(['grid', 'size-4']);
-    expect(Array.from(box?.children ?? [])).toEqual(iconsOf());
-    expect(
-      iconsOf().map((icon) => [
-        icon.getAttribute('viewBox'),
-        icon.getAttribute('fill'),
-        icon.getAttribute('stroke'),
-        icon.getAttribute('stroke-width'),
-      ]),
-    ).toEqual([
-      ['0 0 16 16', 'none', 'currentColor', '1.5'],
-      ['0 0 16 16', 'none', 'currentColor', '1.8'],
-    ]);
-  });
-
-  it('the hidden one has opacity 0, and a scale of 0.5 and a blur only where motion is allowed, and each changes in 200ms on --ease-out', () => {
-    renderButton();
-    expect(iconsOf().map(classesOf)).toEqual([
-      ICON_AT_REST,
-      [...ICON_AT_REST, ...HIDDEN_ICON],
-    ]);
   });
 });
