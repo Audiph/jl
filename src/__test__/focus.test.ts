@@ -36,19 +36,13 @@ describe('routeFocusIds (Next 34)', () => {
 });
 
 describe('samePageTargetId (Next 34)', () => {
-  it.each([
-    [Route.Work, SectionId.Work],
-    [Route.Contact, SectionId.Contact],
-  ])('gives the section of %s on the home page', (href, id) => {
-    expect(samePageTargetId(href, Route.Home)).toBe(id);
+  it('gives the section of the link Work on the home page', () => {
+    expect(samePageTargetId(Route.Work, Route.Home)).toBe(SectionId.Work);
   });
 
-  it.each([Route.Work, Route.Contact])(
-    'gives nothing for %s on a study, where the section is not on the page yet',
-    (href) => {
-      expect(samePageTargetId(href, STUDY_PATH)).toBeUndefined();
-    },
-  );
+  it('gives nothing for the link Work on a study, where the section is not on the page yet', () => {
+    expect(samePageTargetId(Route.Work, STUDY_PATH)).toBeUndefined();
+  });
 
   it.each([Route.Home, Route.Resume])(
     'gives nothing for %s, a link with no hash',

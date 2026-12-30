@@ -1,9 +1,9 @@
 import localFont from 'next/font/local';
 
-export const archivo = localFont({
-  src: './fonts/archivo-latin-wght-normal.woff2',
+export const inter = localFont({
+  src: './fonts/inter-latin-wght-normal.woff2',
   weight: '100 900',
-  variable: '--font-archivo',
+  variable: '--font-inter',
 });
 
 export const plexMono = localFont({

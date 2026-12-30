@@ -42,16 +42,20 @@ describe('TextLink (R-08)', () => {
     },
   );
 
-  it('has its underline in muted-foreground, and in foreground on hover', () => {
+  it('has the colour of the text around it and an underline of that colour at 35%, and on hover --foreground with the full underline (index-foundation R-18)', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
-    expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
+    const classes = classesOf(screen.getByRole('link', { name: 'Home' }));
+    expect(classes).toEqual(
       expect.arrayContaining([
         'underline',
         'link-underline',
-        'decoration-muted-foreground',
-        'hover:decoration-foreground',
+        'decoration-current/35',
+        'hover:decoration-current',
+        'hover:text-foreground',
+        'rounded-link',
       ]),
     );
+    expect(classes.filter((name) => name.startsWith('text-'))).toEqual([]);
   });
 
   it('changes its underline in 150ms on ease, and transitions its colour and its underline only, so the focus outline shows at once (look-pages R-10, D3)', () => {
@@ -63,11 +67,12 @@ describe('TextLink (R-08)', () => {
     expect(transitionClassesOf(classes)).toEqual(['transition-link']);
   });
 
-  it('shows the underline of its hover at once while it is pressed (tokens-followup R-06)', () => {
+  it('shows its hover at once while it is pressed (index-foundation R-18)', () => {
     render(<TextLink href={Route.Home}>Home</TextLink>);
     expect(classesOf(screen.getByRole('link', { name: 'Home' }))).toEqual(
       expect.arrayContaining([
-        'active:decoration-foreground',
+        'active:text-foreground',
+        'active:decoration-current',
         'active:transition-none',
       ]),
     );

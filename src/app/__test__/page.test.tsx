@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   classesOf,
-  classListOf,
   introClassesOf,
   isIntroClass,
 } from '../../__test__/helpers/classes';
@@ -35,37 +34,27 @@ import {
   WorkText,
   workMetaLine,
 } from '../../copy';
-import { FIRST_SCREEN_BAND } from '../../components/section-band';
 import { IntroClass } from '../../motion/settings';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
 import { Route, SectionId, sectionHeadingId } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../site';
 import HomePage, { metadata } from '../page';
 
-const SHORT_HEADLINE = 'Three plain words';
-const heroOf = (container: HTMLElement): Element | null =>
+const introOf = (container: HTMLElement): Element | null =>
   container.firstElementChild;
 
-const HERO_HTML = /^<section[^>]*intro-play[\s\S]*?<\/section>/;
+const ANIMATED_CLASS = /^(intro|line|hover|animate|transition)-/;
 
-describe('the hero of the home page (R-06)', () => {
-  it('has one H1, named by the headline (hero R-07)', () => {
-    render(<HomePage />);
-    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
-      screen.getByRole('heading', { level: 1, name: HeroText.Headline }),
-    ]);
-  });
-
-  it('measures the headline with a dimension line: 13 words', () => {
-    render(<HomePage />);
-    expect(screen.getByText('13 words')).toBeTruthy();
-  });
-
-  it('has the body, then the button to the contact address and the link to the résumé', () => {
+describe('the intro of the home page (index-foundation R-09, I-07)', () => {
+  it('has the statement, the body, the button to the contact address and the link to the résumé', () => {
     const { container } = render(<HomePage />);
-    expect(screen.getByText(HERO_BODY)).toBeTruthy();
+    const intro = introOf(container) as HTMLElement;
+    expect(intro.tagName).toBe('SECTION');
     expect(
-      within(heroOf(container) as HTMLElement)
+      Array.from(intro.querySelectorAll('p')).map((part) => part.textContent),
+    ).toEqual([HeroText.Headline, HERO_BODY]);
+    expect(
+      within(intro)
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
@@ -74,47 +63,51 @@ describe('the hero of the home page (R-06)', () => {
     ]);
   });
 
-  it('has the padding of a first screen, and no minimum height (look-foundation R-10, D3, look-pages I-03)', () => {
+  it('has no h1 on the page: the top row of the layout gives the one of /', () => {
     const { container } = render(<HomePage />);
-    const classes = classesOf(container.firstElementChild);
-    expect(classes).toEqual(
-      expect.arrayContaining([...classListOf(FIRST_SCREEN_BAND)]),
-    );
-    expect(classes.filter((name) => name.includes('min-h'))).toEqual([]);
+    expect(container.querySelectorAll('h1')).toHaveLength(0);
+    expect(introOf(container)?.querySelector('h1, h2, h3')).toBeNull();
   });
 
-  it('holds the headline, then the line 32px below, the text 40px below, and the actions 32px below, 32px apart and 8px apart when they wrap (look-foundation R-10)', () => {
+  it('starts 40px below the top row, in the column', () => {
+    const { container } = render(<HomePage />);
+    expect(classesOf(introOf(container))).toEqual(['pt-10']);
+    expect(classesOf(introOf(container)?.firstElementChild)).toContain(
+      'max-w-column',
+    );
+  });
+
+  it('has the statement at weight 500, the body 12px below it in the quiet colour, each at the measure, and the actions 24px below, 20px apart', () => {
     const { container } = render(<HomePage />);
     const parts = Array.from(
-      heroOf(container)?.firstElementChild?.children ?? [],
+      introOf(container)?.firstElementChild?.children ?? [],
     );
-    expect(parts.map((part) => part.tagName)).toEqual([
-      'H1',
-      'DIV',
-      'P',
-      'DIV',
+    expect(parts.map((part) => part.tagName)).toEqual(['P', 'P', 'DIV']);
+    expect(parts.map(classesOf)).toEqual([
+      ['max-w-measure', 'font-medium', 'text-pretty'],
+      ['mt-3', 'max-w-measure', 'text-pretty', 'text-muted-foreground'],
+      [
+        'mt-6',
+        'flex',
+        'flex-wrap',
+        'items-center',
+        'gap-5',
+        'text-muted-foreground',
+      ],
     ]);
-    expect(classesOf(parts[0])).toEqual(['type-display', 'text-balance']);
-    expect(classesOf(parts[1])).toEqual(['mt-8', IntroClass.Line]);
-    expect(classesOf(parts[2])).toEqual([
-      'mt-10',
-      'max-w-lead',
-      'type-lead',
-      'text-pretty',
-      'text-muted-foreground',
-    ]);
-    expect(classesOf(parts[3])).toEqual(
-      expect.arrayContaining(['mt-8', 'flex-wrap', 'gap-x-8', 'gap-y-2']),
-    );
   });
 
-  it('moves only the line and the hover line from the first paint (look-foundation R-10)', () => {
+  it('has no dimension line and no class that moves a part on a load, in the HTML of the server too', () => {
     const { container } = render(<HomePage />);
+    const intro = introOf(container);
+    expect(intro?.textContent).not.toContain('words');
+    expect(intro?.querySelectorAll('span[aria-hidden]')).toHaveLength(0);
     expect(
-      Array.from(heroOf(container)?.querySelectorAll('*') ?? [])
-        .filter((element) => introClassesOf(element).length > 0)
-        .map((element) => element.textContent),
-    ).toEqual([HeroText.HoverValue, '13 words']);
+      Array.from(intro?.querySelectorAll(':not(a)') ?? [])
+        .flatMap(classesOf)
+        .filter((name) => ANIMATED_CLASS.test(name)),
+    ).toEqual([]);
+    expect(renderToStaticMarkup(<HomePage />)).not.toContain(IntroClass.Play);
   });
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {
@@ -140,7 +133,7 @@ describe('the metadata of the home page (launch-meta R-01, R-02, I-01)', () => {
   });
 });
 
-describe('the hero body, built from the content (R-01)', () => {
+describe('the body of the intro, built from the content (R-01)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -149,7 +142,7 @@ describe('the hero body, built from the content (R-01)', () => {
     const { container } = render(<HomePage />);
     const body = screen.getByText(HERO_BODY);
     expect(body.tagName).toBe('P');
-    expect(heroOf(container)?.contains(body)).toBe(true);
+    expect(introOf(container)?.contains(body)).toBe(true);
   });
 
   it('counts the years to the build month: six in August 2027 (R-02)', () => {
@@ -189,32 +182,8 @@ describe('the hero body, built from the content (R-01)', () => {
   });
 });
 
-describe('the count follows the headline (R-06)', () => {
-  afterEach(() => {
-    vi.doUnmock('../../copy');
-    vi.resetModules();
-  });
-
-  it('shows 3 words for a headline of three words', async () => {
-    vi.resetModules();
-    vi.doMock('../../copy', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('../../copy')>();
-      return {
-        ...actual,
-        HeroText: { ...actual.HeroText, Headline: SHORT_HEADLINE },
-      };
-    });
-    const { default: ChangedPage } = await import('../page');
-    render(<ChangedPage />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: SHORT_HEADLINE }),
-    ).toBeTruthy();
-    expect(screen.getByText('3 words')).toBeTruthy();
-  });
-});
-
 describe('the Work section (motion-foundation R-15)', () => {
-  it('follows the hero, with id="work", the heading Work and the body of the Copy table', () => {
+  it('follows the intro, with id="work", the heading Work and the body of the Copy table', () => {
     const { container } = render(<HomePage />);
     const work = document.getElementById(SectionId.Work);
     expect(work?.tagName).toBe('SECTION');
@@ -296,7 +265,7 @@ describe('the home page with no script (motion-foundation R-11)', () => {
 });
 
 enum HomeSection {
-  Hero = 0,
+  Intro = 0,
   Work = 1,
   HowIWork = 2,
   Experience = 3,
@@ -316,57 +285,18 @@ const renderSection = (section: HomeSection): HTMLElement => {
   return sectionsOf(container)[section] as HTMLElement;
 };
 
-describe('the hero intro (hero R-01, R-02)', () => {
-  it('every intro class starts with the prefix that the checks of this file read', () => {
+describe('no part of the home page plays with the first screen (index-foundation R-09)', () => {
+  it('no element has a class of the intro of a study', () => {
+    const { container } = render(<HomePage />, { wrapper: ExportImages });
+    expect(
+      Array.from(container.querySelectorAll('*')).flatMap(introClassesOf),
+    ).toEqual([]);
+  });
+
+  it('every intro class starts with the prefix that this check reads', () => {
     expect(Object.values(IntroClass).filter(isIntroClass)).toEqual(
       Object.values(IntroClass),
     );
-  });
-
-  it('the hero section has intro-play on a full load', () => {
-    const { container } = render(<HomePage />);
-    expect(classesOf(heroOf(container))).toContain(IntroClass.Play);
-  });
-
-  it('marks only the dimension line under the headline and the hover line as parts of the intro: the words, the body and the actions are at rest', () => {
-    const { container } = render(<HomePage />);
-    const hero = heroOf(container);
-    const lines = Array.from(hero?.querySelectorAll('*') ?? []).filter(
-      (element) => introClassesOf(element).length > 0,
-    );
-    expect(lines.map(introClassesOf)).toEqual([
-      [IntroClass.Line],
-      [IntroClass.Line],
-    ]);
-    expect(lines[0]?.textContent).toBe(HeroText.HoverValue);
-    expect(lines[1]?.contains(screen.getByText('13 words'))).toBe(true);
-  });
-
-  it('holds intro-play in the static HTML, with no style attribute (R-02)', () => {
-    const html = renderToStaticMarkup(<HomePage />);
-    expect(html.match(/<section[^>]*>/)?.[0]).toContain(IntroClass.Play);
-    expect(html.match(HERO_HTML)?.[0]).not.toContain('style=');
-  });
-
-  it('the hero is a section with no id, which holds the h1', () => {
-    const { container } = render(<HomePage />);
-    const hero = heroOf(container);
-    expect(hero?.tagName).toBe('SECTION');
-    expect(hero?.id).toBe('');
-    expect(screen.getByRole('heading', { level: 1 }).closest('section')).toBe(
-      hero,
-    );
-  });
-
-  it('the sections after the hero have no intro class', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
-    expect(
-      sectionsOf(container)
-        .slice(HomeSection.Work)
-        .flatMap((section) =>
-          Array.from(section.querySelectorAll('*')).flatMap(introClassesOf),
-        ),
-    ).toEqual([]);
   });
 });
 
@@ -614,10 +544,6 @@ describe('Contact (home-sections R-07, I-04)', () => {
     );
     expect(classesOf(address.parentElement)).toContain('type-heading');
   });
-
-  it('is where the header link Write to me goes (I-04)', () => {
-    expect(Route.Contact).toBe(`/#${SectionId.Contact}`);
-  });
 });
 
 const addressLinksOutsideButtons = (html: string): ReadonlyArray<string> =>
@@ -732,7 +658,7 @@ describe('the types and the distances of the four sections (look-home R-02)', ()
 });
 
 describe('the lines below the first screen (look-home R-07, I-01)', () => {
-  it('each of the four lines below the hero, three in the entries and one in Experience, is the child of the div of InViewLine', () => {
+  it('each of the four lines below the intro, three in the entries and one in Experience, is the child of the div of InViewLine', () => {
     const { container } = render(<HomePage />, { wrapper: ExportImages });
     const lines = sectionsOf(container)
       .slice(HomeSection.Work)

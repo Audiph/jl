@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ButtonLink } from '../components/button-link';
 import { CAPTURE_FRAME } from '../components/capture-frame';
+import { Column } from '../components/column';
 import { Container } from '../components/container';
 import { ContactBlock } from '../components/contact-block';
 import { DimensionLine } from '../components/dimension-line';
-import { HeroHeadline } from '../components/hero-headline';
-import { HeroIntro } from '../components/hero-intro';
 import { SECTION_BAND } from '../components/section-band';
 import { SectionHeading } from '../components/section-heading';
 import { TextLink } from '../components/text-link';
@@ -25,7 +24,6 @@ import {
 import { STUDIES } from '../content/studies';
 import {
   ContactText,
-  countWords,
   ExperienceText,
   heroBody,
   HeroText,
@@ -38,10 +36,8 @@ import {
   roleWhere,
   testingLine,
   WorkText,
-  wordCountLabel,
 } from '../copy';
 import { InViewLine } from '../motion/in-view-line';
-import { IntroClass } from '../motion/settings';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../focus';
 import { Route, SectionId, sectionHeadingId } from '../routes';
 import { CONTACT_MAILTO } from '../site';
@@ -57,15 +53,12 @@ export const metadata: Metadata = {
 
 const HomePage = () => (
   <>
-    <HeroIntro>
-      <Container>
-        <HeroHeadline>{HeroText.Headline}</HeroHeadline>
-        <div className={`mt-8 ${IntroClass.Line}`}>
-          <DimensionLine
-            value={wordCountLabel(countWords(HeroText.Headline))}
-          />
-        </div>
-        <p className="mt-10 max-w-lead type-lead text-pretty text-muted-foreground">
+    <section className="pt-10">
+      <Column>
+        <p className="max-w-measure font-medium text-pretty">
+          {HeroText.Headline}
+        </p>
+        <p className="mt-3 max-w-measure text-pretty text-muted-foreground">
           {heroBody(
             PROFILE,
             yearsOfSoftware(ROLES, buildMonth()),
@@ -73,12 +66,12 @@ const HomePage = () => (
             regionsAbroad(ROLES, PROFILE.country),
           )}
         </p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
+        <div className="mt-6 flex flex-wrap items-center gap-5 text-muted-foreground">
           <ButtonLink href={CONTACT_MAILTO}>{LinkLabel.WriteToMe}</ButtonLink>
           <TextLink href={Route.Resume}>{LinkLabel.ReadResume}</TextLink>
         </div>
-      </Container>
-    </HeroIntro>
+      </Column>
+    </section>
     <section
       id={SectionId.Work}
       aria-labelledby={sectionHeadingId(SectionId.Work)}
