@@ -79,8 +79,6 @@ const decode = (channel: number): number =>
     ? channel / LINEAR_SLOPE
     : ((channel + GAMMA_OFFSET) / GAMMA_SCALE) ** GAMMA;
 
-export const BLACK: Vector = [0, 0, 0];
-
 export const toSrgb = (colour: Oklch): Vector => {
   const [red, green, blue] = toLinearSrgb(colour);
   return [encode(red), encode(green), encode(blue)];

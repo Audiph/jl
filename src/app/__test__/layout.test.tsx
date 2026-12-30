@@ -1,7 +1,8 @@
 import { within } from '@testing-library/dom';
 import { usePathname } from 'next/navigation';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { classesOf } from '../../__test__/helpers/classes';
+import { classesOf, classesOfAll } from '../../__test__/helpers/classes';
+import { currentLinkTexts } from '../../__test__/helpers/links';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
 import { PROFILE } from '../../content/profile';
@@ -139,9 +140,7 @@ const headingsOn = (pathname: string): ReadonlyArray<string | null> => {
 
 const classesInHeader = (): ReadonlyArray<string> => {
   const header = headerOf();
-  return [header, ...Array.from(header.querySelectorAll('*'))].flatMap(
-    classesOf,
-  );
+  return [...classesOf(header), ...classesOfAll(header, '*').flat()];
 };
 
 const FIXED_LAYER_CLASS = /^(fixed|sticky|z-|backdrop-|bg-background\/)/;
@@ -176,10 +175,7 @@ describe('the header holds the top row (index-foundation R-06, R-08, R-14, I-07)
 
   it('marks no link as current on /, and only Résumé on /resume (resume R-01)', () => {
     const current = (): ReadonlyArray<string | null> =>
-      navigationOf(renderedDocument())
-        .getAllByRole('link')
-        .filter((link) => link.getAttribute('aria-current') === 'page')
-        .map((link) => link.textContent);
+      currentLinkTexts(navigationOf(renderedDocument()).getAllByRole('link'));
     expect(current()).toEqual([]);
     vi.mocked(usePathname).mockReturnValue(Route.Resume);
     expect(current()).toEqual([LinkLabel.Resume]);
