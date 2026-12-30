@@ -44,30 +44,13 @@ describe('DimensionLine (R-09)', () => {
     const { container } = render(<DimensionLine value="13 words" />);
     expect(container.firstElementChild?.tagName).toBe('P');
   });
-
-  it('puts the id on its value, for the description of a link (work R-02)', () => {
-    render(<DimensionLine value="Apr to Jun 2026" id="work-farm-value" />);
-    expect(document.getElementById('work-farm-value')?.textContent).toBe(
-      'Apr to Jun 2026',
-    );
-  });
-
-  it('with no id writes no id, as the hero line of today', () => {
-    const { container } = render(<DimensionLine value="13 words" />);
-    expect(
-      Array.from(container.querySelectorAll('*')).filter(
-        (element) => element.id !== '',
-      ),
-    ).toEqual([]);
-  });
 });
 
 describe('DimensionLine with a count (work R-04, R-09)', () => {
   it('shows the number and the words after it as one text, in capitals by CSS', () => {
-    render(<DimensionLine value={TESTS} id="work-ravel-value" />);
-    const value = document.getElementById('work-ravel-value');
-    expect(value?.textContent).toBe('2,048 tests');
-    expect(value?.children).toHaveLength(0);
+    render(<DimensionLine value={TESTS} />);
+    const value = screen.getByText('2,048 tests');
+    expect(value.children).toHaveLength(0);
     expect(classesOf(value)).toEqual(['type-label']);
   });
 

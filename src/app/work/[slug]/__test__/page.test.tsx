@@ -467,30 +467,33 @@ describe('Next study and the contact block (R-06)', () => {
     ]);
   });
 
-  it('the contact block is in a section with no id, with its heading, the mailto: link, the copy button and the three links', async () => {
-    const container = await renderStudy(StudySlug.Ravel);
-    const contact = contactOf(container);
-    expect(sectionsOf(container)).toHaveLength(3);
-    expect(sectionOf(container, PageSection.Close).id).toBe('');
-    expect(
-      within(contact).getByRole('heading', {
-        level: 2,
-        name: ContactText.Heading,
-      }),
-    ).toBeTruthy();
-    expect(within(contact).getByText(ContactText.Body)).toBeTruthy();
-    expect(within(contact).getAllByRole('button')).toHaveLength(1);
-    expect(
-      within(contact)
-        .getAllByRole('link')
-        .map((link) => [link.textContent, link.getAttribute('href')]),
-    ).toEqual([
-      [CONTACT_ADDRESS, CONTACT_MAILTO],
-      [`${LinkLabel.GitHub}↗`, ProfileUrl.GitHub],
-      [`${LinkLabel.LinkedIn}↗`, ProfileUrl.LinkedIn],
-      [LinkLabel.Resume, Route.Resume],
-    ]);
-  });
+  it.each(SLUGS)(
+    '%s has the contact block of /, in a section with no id, with its heading, the mailto: link, the copy button and the three links (index-home R-11)',
+    async (slug) => {
+      const container = await renderStudy(slug);
+      const contact = contactOf(container);
+      expect(sectionsOf(container)).toHaveLength(3);
+      expect(sectionOf(container, PageSection.Close).id).toBe('');
+      expect(
+        within(contact).getByRole('heading', {
+          level: 2,
+          name: ContactText.Heading,
+        }),
+      ).toBeTruthy();
+      expect(within(contact).getByText(ContactText.Body)).toBeTruthy();
+      expect(within(contact).getAllByRole('button')).toHaveLength(1);
+      expect(
+        within(contact)
+          .getAllByRole('link')
+          .map((link) => [link.textContent, link.getAttribute('href')]),
+      ).toEqual([
+        [CONTACT_ADDRESS, CONTACT_MAILTO],
+        [LinkLabel.Resume, Route.Resume],
+        [`${LinkLabel.GitHub}↗`, ProfileUrl.GitHub],
+        [`${LinkLabel.LinkedIn}↗`, ProfileUrl.LinkedIn],
+      ]);
+    },
+  );
 });
 
 describe('the study intro (R-07)', () => {

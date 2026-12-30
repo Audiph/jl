@@ -1011,18 +1011,13 @@ const LINE_KEYFRAMES =
 const KEYFRAME_STEP = /(from|to)\s*\{\s*transform:\s*([^;]+);\s*\}/g;
 const LAYER_INDENT = ' {2}';
 const FIRST_SCREEN_RULE = '.intro-play .intro-line .line-rule';
-const PENDING_RULE = '.line-pending .line-rule';
-const PLAY_RULE = '.line-play .line-rule';
 const LINE_ANIMATION =
   'line-extend var(--line-duration) var(--ease-out-expo) both';
 const STILL_BLOCK =
   /\n {2}@media \(prefers-reduced-motion: reduce\), print \{\n((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
 const STILL_RULE = /([^{}]+)\{([^{}]*)\}/;
-const STILL_SELECTORS: ReadonlyArray<string> = [
-  FIRST_SCREEN_RULE,
-  PENDING_RULE,
-  PLAY_RULE,
-];
+const STILL_SELECTORS: ReadonlyArray<string> = [FIRST_SCREEN_RULE];
+const IN_VIEW_LINE_CLASS = /\.line-(?:pending|play)\b/;
 const STUDY_LINE_OVERRIDES = /intro-words|--intro-line-delay:\s*calc/;
 
 interface StillRule {
@@ -1077,20 +1072,13 @@ describe('each line extends its two rules from scaleX(0), and the ticks and the 
     });
   });
 
-  it('a line below the first screen is scaled to 0 while it waits, and extends in the same 500ms with no delay when it plays', () => {
-    expect(layerRuleOf(css, PENDING_RULE)).toEqual({ transform: 'scaleX(0)' });
-    expect(layerRuleOf(css, PLAY_RULE)).toEqual({ animation: LINE_ANIMATION });
+  it('no rule of a line below the first screen is left (index-home, What goes)', () => {
+    expect(css).not.toMatch(IN_VIEW_LINE_CLASS);
   });
 
   it('no keyframes of the clip of the full line are left', () => {
     expect(css).not.toContain('@keyframes intro-line');
     expect(css).not.toMatch(/\.intro-line\s*\{/);
-  });
-
-  it('a copy that hides the value with the rule fails the check', () => {
-    const changed = css.replace(`  ${PENDING_RULE} {`, '  .line-pending {');
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(layerRuleOf(changed, PENDING_RULE)).toEqual({});
   });
 });
 
@@ -1110,7 +1098,11 @@ describe('with less motion and in print, each line is complete (look-home R-07, 
       '      animation: none;\n      transform: none;',
       '      animation: intro-fade 300ms ease both;\n      transform: none;',
     ],
-    ['a hidden line left in print', `    ${PENDING_RULE},\n`, ''],
+    [
+      'a line that keeps its scale in print',
+      '      animation: none;\n      transform: none;',
+      '      animation: none;',
+    ],
     [
       'the rule under less motion only, not in print',
       '@media (prefers-reduced-motion: reduce), print {',
@@ -1628,7 +1620,10 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
 });
 
 const TRANSITION_SELECTOR = `${SLOT_SELECTOR} {\n  transition-property`;
-const OUTLINE_PUSH_SELECTOR = `${SLOT_SELECTOR}.bg-input\\/30:active`;
+const OUTLINE_PUSH_SELECTOR = `${SLOT_SELECTOR}.bg-background:active`;
+const OUTLINE_PUSH_FILL: Declarations = {
+  'background-color': 'var(--color-muted)',
+};
 const BUTTON_TRANSITION: Declarations = {
   'transition-property': 'color, background-color, scale',
   'transition-duration': '150ms',
@@ -1659,10 +1654,10 @@ describe('a button shows its focus outline at once, and the outline variant has 
     ).toBe(NOT_FOUND);
   });
 
-  it('with less motion, a pushed button of the outline variant shows its hover fill, --input at 50%', () => {
-    expect(reducedRuleOf(css, OUTLINE_PUSH_SELECTOR)).toEqual({
-      'background-color': '--alpha(var(--color-input) / 50%)',
-    });
+  it('with less motion, a pushed copy button shows its hover fill, --muted (index-home R-21)', () => {
+    expect(reducedRuleOf(css, OUTLINE_PUSH_SELECTOR)).toEqual(
+      OUTLINE_PUSH_FILL,
+    );
   });
 
   it.each([
@@ -1687,19 +1682,18 @@ describe('a button shows its focus outline at once, and the outline variant has 
     expect(transitionOfButtons(changed)).not.toEqual(BUTTON_TRANSITION);
   });
 
-  it('a copy with the push fill of the outline variant at 30% fails the check', () => {
+  it('a copy with the rule on the fill that the button had before fails the check', () => {
     const changed = css.replace(
-      '--alpha(var(--color-input) / 50%)',
-      '--alpha(var(--color-input) / 30%)',
+      OUTLINE_PUSH_SELECTOR,
+      `${SLOT_SELECTOR}.bg-input\\/30:active`,
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(reducedRuleOf(changed, OUTLINE_PUSH_SELECTOR)).not.toEqual(
-      reducedRuleOf(css, OUTLINE_PUSH_SELECTOR),
+      OUTLINE_PUSH_FILL,
     );
   });
 });
 
-const CONTRAST_DIGITS = 2;
 const GENERATED_SOURCE = readFileSync(GENERATED_BUTTON, 'utf8');
 const HOVER_FILL_CLASS = 'hover:bg-primary';
 
@@ -1740,61 +1734,21 @@ describe('the label of Write to me keeps its contrast on the hover fill (index-f
   });
 });
 
-const OUTLINE_FILL_CLASS = 'bg-input';
-const OUTLINE_HOVER_FILL_CLASS = 'hover:bg-input';
-const OUTLINE_FILL_ALPHA = alphaOfClass(GENERATED_SOURCE, OUTLINE_FILL_CLASS);
-const OUTLINE_HOVER_FILL_ALPHA = alphaOfClass(
-  GENERATED_SOURCE,
-  OUTLINE_HOVER_FILL_CLASS,
-);
-const SOLID_FILL = 1;
+const ICON_TRANSITION: Declarations = {
+  'transition-property': 'opacity, scale, filter',
+  'transition-timing-function':
+    'var( --tw-ease, var(--default-transition-timing-function) )',
+  'transition-duration':
+    'var(--tw-duration, var(--default-transition-duration))',
+};
 
-const labelOnOutlineFill = (
-  text: string,
-  theme: Theme,
-  alpha: number,
-): number =>
-  contrastOnFill(text, theme, {
-    label: Role.Foreground,
-    fill: Role.Input,
-    alpha,
-  });
-
-describe('the label of the copy button keeps its contrast on its fills, and its edge on the page (look-home I-04, index-foundation I-02)', () => {
-  it('reads the two alphas from the generated file: bg-input/30 and hover:bg-input/50', () => {
-    expect([OUTLINE_FILL_ALPHA, OUTLINE_HOVER_FILL_ALPHA]).toEqual([0.3, 0.5]);
-  });
-
-  it.each(
-    THEMES.flatMap((theme) =>
-      [OUTLINE_FILL_ALPHA, OUTLINE_HOVER_FILL_ALPHA].map((alpha) => ({
-        theme,
-        alpha,
-      })),
-    ),
-  )(
-    '$theme: --foreground on --input at $alpha has 4.5:1 or more',
-    ({ theme, alpha }) => {
-      expect(labelOnOutlineFill(css, theme, alpha)).toBeGreaterThanOrEqual(
-        TEXT_CONTRAST,
-      );
-    },
-  );
-
-  it('the lowest of the two themes on the hover fill is 9.19', () => {
+describe('the change of the icon of the copy button (index-home R-05, R-12)', () => {
+  it('has a transition of the opacity, the scale and the blur, and of nothing else', () => {
     expect(
-      Math.min(
-        ...THEMES.map((theme) =>
-          labelOnOutlineFill(css, theme, OUTLINE_HOVER_FILL_ALPHA),
-        ),
+      onOneLine(
+        declarationsIn(ruleBodyOf(css, '@utility transition-icon', ANY_INDENT)),
       ),
-    ).toBeCloseTo(9.19, CONTRAST_DIGITS);
-  });
-
-  it('a solid fill of --input fails the check in the dark theme', () => {
-    expect(labelOnOutlineFill(css, Theme.Dark, SOLID_FILL)).toBeLessThan(
-      TEXT_CONTRAST,
-    );
+    ).toEqual(ICON_TRANSITION);
   });
 });
 

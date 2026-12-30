@@ -63,6 +63,15 @@
   transition-duration: var(--tw-duration, var(--default-transition-duration));
 }
 
+@utility transition-icon {
+  transition-property: opacity, scale, filter;
+  transition-timing-function: var(
+    --tw-ease,
+    var(--default-transition-timing-function)
+  );
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
 @utility type-display {
   font-size: 2.5rem;
   line-height: calc(44 / 40);
@@ -241,18 +250,8 @@
     animation-delay: var(--intro-line-delay);
   }
 
-  .line-pending .line-rule {
-    transform: scaleX(0);
-  }
-
-  .line-play .line-rule {
-    animation: line-extend var(--line-duration) var(--ease-out-expo) both;
-  }
-
   @media (prefers-reduced-motion: reduce), print {
-    .intro-play .intro-line .line-rule,
-    .line-pending .line-rule,
-    .line-play .line-rule {
+    .intro-play .intro-line .line-rule {
       animation: none;
       transform: none;
     }
@@ -303,8 +302,8 @@
     background-color: --alpha(var(--color-primary) / 80%);
   }
 
-  [data-slot='button'].bg-input\/30:active {
-    background-color: --alpha(var(--color-input) / 50%);
+  [data-slot='button'].bg-background:active {
+    background-color: var(--color-muted);
   }
 }
 

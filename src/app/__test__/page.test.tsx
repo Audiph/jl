@@ -7,16 +7,7 @@ import {
   isIntroClass,
 } from '../../__test__/helpers/classes';
 import { HERO_BODY } from '../../__test__/helpers/hero';
-import {
-  FRAME_CORNERS,
-  LEAD_TEXT,
-  SECTION_PADDING,
-} from '../../__test__/helpers/look';
-import {
-  ExportImages,
-  NEXT_IMAGE_STYLE,
-  styleAttributesOf,
-} from '../../__test__/helpers/images';
+import { styleAttributesOf } from '../../__test__/helpers/images';
 import { socialKeysOf } from '../../__test__/helpers/metadata';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CONTINUE_BRAND_COUNT, RAVEL_MEASURES } from '../../content/measures';
@@ -26,6 +17,7 @@ import { STUDIES } from '../../content/studies';
 import {
   ContactText,
   ExperienceText,
+  Glyph,
   HeroText,
   HowIWorkText,
   LinkLabel,
@@ -35,6 +27,7 @@ import {
   WorkText,
   workMetaLine,
 } from '../../copy';
+import { formatCount } from '../../format';
 import { IntroClass } from '../../motion/settings';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
 import { Route, SectionId, sectionHeadingId } from '../../routes';
@@ -78,7 +71,7 @@ describe('the intro of the home page (index-foundation R-09, I-07)', () => {
     );
   });
 
-  it('has the statement at weight 500, the body 12px below it in the quiet colour, each at the measure, and the actions 24px below, 20px apart', () => {
+  it('has the statement at weight 500, the body 12px below it in the quiet colour, each at the measure, and the actions 24px below, 20px apart, which do not print (index-home R-14)', () => {
     const { container } = render(<HomePage />);
     const parts = Array.from(
       introOf(container)?.firstElementChild?.children ?? [],
@@ -94,6 +87,7 @@ describe('the intro of the home page (index-foundation R-09, I-07)', () => {
         'items-center',
         'gap-5',
         'text-muted-foreground',
+        'print:hidden',
       ],
     ]);
   });
@@ -198,19 +192,13 @@ describe('the Work section (motion-foundation R-15)', () => {
   it('is where the header link Work goes', () => {
     expect(Route.Work).toBe(`/#${SectionId.Work}`);
   });
-
-  it('has 80px above and below, 112px from md and 144px from lg, and no hairline (look-home R-01)', () => {
-    render(<HomePage />);
-    const work = document.getElementById(SectionId.Work);
-    expect(classesOf(work)).toEqual([...SECTION_PADDING, FOCUS_TARGET_CLASS]);
-  });
 });
 
 describe('the sections that a header link goes to (Next 34, backlog item 27 (c))', () => {
   it.each([SectionId.Work, SectionId.Contact])(
     'section#%s can take the focus of a script, is not in the tab order, draws no outline when it has it, and is named by its heading',
     (id) => {
-      render(<HomePage />, { wrapper: ExportImages });
+      render(<HomePage />);
       const section = document.getElementById(id);
       expect(section?.tagName).toBe('SECTION');
       expect(section?.getAttribute('tabindex')).toBe(
@@ -227,7 +215,7 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
   );
 
   it('names the two sections Work and Write to me', () => {
-    render(<HomePage />, { wrapper: ExportImages });
+    render(<HomePage />);
     expect(
       screen
         .getAllByRole('region')
@@ -243,7 +231,7 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
   });
 
   it('no other section can take the focus', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
+    const { container } = render(<HomePage />);
     expect(
       sectionsOf(container)
         .filter((section) => section.hasAttribute('tabindex'))
@@ -253,14 +241,16 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
 });
 
 describe('the home page with no script (motion-foundation R-11)', () => {
-  it('holds the Work heading and its body in the HTML, with no style that hides them: the one style is that of next/image, on each capture and on the photograph', () => {
+  it('holds the four sections with their text, their pictures and their links in the HTML, with no style and nothing hidden (index-home R-15)', () => {
     const html = renderToStaticMarkup(<HomePage />);
     expect(html).toContain(WorkText.Body);
     expect(html).toContain(`id="${SectionId.Work}"`);
     expect(html.match(/<h2[^>]*>.*?<\/h2>/)?.[0]).toContain(WorkText.Heading);
-    expect(styleAttributesOf(html)).toEqual(
-      Array.from({ length: STUDIES.length + 1 }, () => NEXT_IMAGE_STYLE),
-    );
+    expect(html).toContain(HowIWorkText.Spec);
+    expect(html).toContain(ExperienceText.Note);
+    expect(html).toContain(ContactText.Body);
+    expect(html.match(/<img /g)).toHaveLength(STUDIES.length);
+    expect(styleAttributesOf(html)).toEqual([]);
     expect(html).not.toMatch(/\shidden[\s=>]/);
   });
 });
@@ -274,7 +264,9 @@ enum HomeSection {
 }
 
 const SECTION_COUNT = 5;
-const ROLE_COUNT = 8;
+const SECTION_GAP: ReadonlyArray<string> = ['mt-14', 'sm:mt-18'];
+const BUILT_LOOK_CLASS =
+  /^(?:(?:md:|lg:)?py-(?:20|28|36)|type-(?:title|heading|lead|label)|max-w-(?:lead|body)|line-rule|after:.*)$/;
 
 const sectionsOf = (container: HTMLElement): ReadonlyArray<HTMLElement> =>
   Array.from(container.children).filter(
@@ -282,13 +274,13 @@ const sectionsOf = (container: HTMLElement): ReadonlyArray<HTMLElement> =>
   );
 
 const renderSection = (section: HomeSection): HTMLElement => {
-  const { container } = render(<HomePage />, { wrapper: ExportImages });
+  const { container } = render(<HomePage />);
   return sectionsOf(container)[section] as HTMLElement;
 };
 
 describe('no part of the home page plays with the first screen (index-foundation R-09)', () => {
   it('no element has a class of the intro of a study', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
+    const { container } = render(<HomePage />);
     expect(
       Array.from(container.querySelectorAll('*')).flatMap(introClassesOf),
     ).toEqual([]);
@@ -301,42 +293,46 @@ describe('no part of the home page plays with the first screen (index-foundation
   });
 });
 
-describe('the entries of the Work section (work R-01, R-02, R-11)', () => {
-  it('are three items of an ol after the body, in the sequence of STUDIES, each with an image, an h3, its meta line and its value', () => {
-    render(<HomePage />, { wrapper: ExportImages });
-    const work = document.getElementById(SectionId.Work);
-    const list = work?.querySelector('ol');
-    expect(list?.previousElementSibling?.textContent).toBe(WorkText.Body);
-    expect(list?.getAttribute('role')).toBe('list');
-    const items = Array.from(list?.children ?? []);
-    expect(items.map((item) => item.tagName)).toEqual(['LI', 'LI', 'LI']);
-    expect(items.map((item) => item.getAttributeNames())).toEqual([[], [], []]);
+describe('the rows of the Work section (index-home R-01, R-02)', () => {
+  it('are three items of an ol after the body, in the sequence of STUDIES, each one link with the small capture, the title, the meta line and the value', () => {
+    const work = renderSection(HomeSection.Work);
+    const list = within(work).getByRole('list');
+    expect(list.tagName).toBe('OL');
+    expect(classesOf(work.querySelector('p'))).toEqual([
+      'mb-4',
+      'max-w-measure',
+      'text-pretty',
+    ]);
     expect(
-      items.map((item) => [
-        item.querySelectorAll('img').length,
+      Array.from(list.children, (item) => [
+        item.tagName,
+        Array.from(item.querySelectorAll('a'), (link) =>
+          link.getAttribute('href'),
+        ),
+        item.querySelector('img')?.getAttribute('src'),
         item.querySelector('h3')?.textContent,
-        item.querySelector('h3 + p')?.textContent,
+        Array.from(item.querySelectorAll('p'), (part) => part.textContent),
       ]),
-    ).toEqual(STUDIES.map((study) => [1, study.title, workMetaLine(study)]));
-    expect(
-      STUDIES.map((study) =>
-        within(work as HTMLElement)
-          .getByRole('link', { name: study.title })
-          .getAttribute('href'),
-      ),
-    ).toEqual(['/work/continue', '/work/marys-land-farm', '/work/ravel']);
+    ).toEqual(
+      STUDIES.map((study) => [
+        'LI',
+        [`/work/${study.slug}`],
+        `/_next/static/media/${study.slug}-small.webp`,
+        `${study.title}${Glyph.ExternalLink}`,
+        [workMetaLine(study), valueText(WORK_ENTRY_VALUES[study.slug])],
+      ]),
+    );
+    expect(STUDIES.map((study) => study.slug)).toEqual([
+      'continue',
+      'marys-land-farm',
+      'ravel',
+    ]);
   });
 
-  it('holds each value at its end in the HTML, before any script (R-11)', () => {
-    const html = renderToStaticMarkup(
-      <ExportImages>
-        <HomePage />
-      </ExportImages>,
-    );
-    Object.values(WORK_ENTRY_VALUES).forEach((value) =>
-      expect(html).toContain(valueText(value)),
-    );
+  it('holds the two counts of the content in the HTML, before any script', () => {
+    const html = renderToStaticMarkup(<HomePage />);
     expect(html).toContain(`${CONTINUE_BRAND_COUNT}+ brands`);
+    expect(html).toContain(`${formatCount(RAVEL_MEASURES.tests)} tests`);
   });
 });
 
@@ -371,9 +367,9 @@ const ROLE_ROWS: ReadonlyArray<ReadonlyArray<string>> = [
   ['Desktop Engineer', 'Teleperformance, Philippines', 'Jun 2019 to Jun 2021'],
 ];
 
-describe('the sections after Work (home-sections R-13)', () => {
-  it('are How I work, Experience and Contact, in that sequence, each a section with the padding of Work and no hairline (look-home R-01)', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
+describe('the sections of the home page (index-home R-20, R-22)', () => {
+  it('are Work, How I work, Experience and Write to me after the intro, each with 72px above it, 56px below sm, and no padding and no hairline', () => {
+    const { container } = render(<HomePage />);
     const sections = sectionsOf(container);
     expect(sections).toHaveLength(SECTION_COUNT);
     expect(
@@ -385,29 +381,25 @@ describe('the sections after Work (home-sections R-13)', () => {
           classesOf(section),
         ]),
     ).toEqual([
-      ['SECTION', WorkText.Heading, [...SECTION_PADDING, FOCUS_TARGET_CLASS]],
-      ['SECTION', HowIWorkText.Heading, SECTION_PADDING],
-      ['SECTION', ExperienceText.Heading, SECTION_PADDING],
-      [
-        'SECTION',
-        ContactText.Heading,
-        [...SECTION_PADDING, FOCUS_TARGET_CLASS],
-      ],
+      ['SECTION', 'Work', [...SECTION_GAP, FOCUS_TARGET_CLASS]],
+      ['SECTION', 'How I work', SECTION_GAP],
+      ['SECTION', 'Experience', SECTION_GAP],
+      ['SECTION', 'Write to me', [...SECTION_GAP, FOCUS_TARGET_CLASS]],
     ]);
   });
 
-  it('no section has a hairline (look-home R-01)', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
+  it('no part has a class of the built look', () => {
+    const { container } = render(<HomePage />);
     expect(
-      sectionsOf(container).flatMap((section) =>
-        classesOf(section).filter((name) => name.startsWith('border')),
-      ),
+      classesOfAll(container, '*')
+        .flat()
+        .filter((name) => BUILT_LOOK_CLASS.test(name)),
     ).toEqual([]);
   });
 });
 
-describe('How I work (home-sections R-01, R-02, R-03)', () => {
-  it('has its heading, the photograph, and the four lines in sequence', () => {
+describe('How I work (index-home R-09)', () => {
+  it('has its heading and its four lines in sequence, each with 10px above and below, and no photograph', () => {
     const section = renderSection(HomeSection.HowIWork);
     expect(
       within(section).getByRole('heading', {
@@ -415,59 +407,29 @@ describe('How I work (home-sections R-01, R-02, R-03)', () => {
         name: HowIWorkText.Heading,
       }),
     ).toBeTruthy();
-    expect(section.querySelectorAll('img')).toHaveLength(1);
+    expect(section.querySelectorAll('img')).toHaveLength(0);
+    const list = within(section).getByRole('list');
+    expect(list.tagName).toBe('UL');
     expect(
-      Array.from(section.querySelectorAll('li')).map(
-        (item) => item.textContent,
-      ),
-    ).toEqual([
-      'I write the spec before the code. Every feature of ravel has one, with the checks that say it’s done.',
-      testingLine(RAVEL_MEASURES),
-      'My hours are flexible. I set them to overlap with your team’s day.',
-      'I use Claude Code every day, under written conventions and a review step it can’t skip.',
-    ]);
-  });
-});
-
-describe('the photograph (home-sections R-14, R-16)', () => {
-  it('is an img of 960 by 960 from our origin, that loads only near the screen, with the alt Jeff Lagarde', () => {
-    const image = renderSection(HomeSection.HowIWork).querySelector('img');
-    expect([
-      image?.getAttribute('width'),
-      image?.getAttribute('height'),
-      image?.getAttribute('loading'),
-      image?.getAttribute('alt'),
-    ]).toEqual(['960', '960', 'lazy', 'Jeff Lagarde']);
-    expect(image?.getAttribute('src')).toMatch(
-      /^\/_next\/static\/media\/.*portrait\.webp$/,
-    );
-  });
-
-  it('sits in the square frame of the captures with its inset edge and corners of 16px, and no motion of its own (look-home R-03)', () => {
-    const frame = renderSection(HomeSection.HowIWork).querySelector(
-      'img',
-    )?.parentElement;
-    expect(classesOf(frame).toSorted()).toEqual(
+      Array.from(list.children, (item) => [item.textContent, classesOf(item)]),
+    ).toEqual(
       [
-        'relative',
-        'aspect-square',
-        'w-full',
-        'max-w-120',
-        'overflow-hidden',
-        'after:pointer-events-none',
-        'after:absolute',
-        'after:inset-0',
-        'after:outline-1',
-        'after:-outline-offset-1',
-        'after:outline-image-edge',
-        ...FRAME_CORNERS,
-      ].toSorted(),
+        'I write the spec before the code. Every feature of ravel has one, with the checks that say it’s done.',
+        testingLine(RAVEL_MEASURES),
+        'My hours are flexible. I set them to overlap with your team’s day.',
+        'I use Claude Code every day, under written conventions and a review step it can’t skip.',
+      ].map((line) => [line, ['py-2.5']]),
     );
+  });
+
+  it('has no highlight', () => {
+    const section = renderSection(HomeSection.HowIWork);
+    expect(section.querySelector('.row-highlight')).toBeNull();
   });
 });
 
-describe('Experience (home-sections R-04, R-05, R-06)', () => {
-  it('has its heading, the line with 8 roles, the note, and the link to the full résumé', () => {
+describe('Experience (index-home R-10)', () => {
+  it('has its heading, the note, the eight roles in the sequence of ROLES, each with its title, its company with its location, and its months, and 16px below them the link to the full résumé', () => {
     const section = renderSection(HomeSection.Experience);
     expect(
       within(section).getByRole('heading', {
@@ -475,47 +437,36 @@ describe('Experience (home-sections R-04, R-05, R-06)', () => {
         name: ExperienceText.Heading,
       }),
     ).toBeTruthy();
-    expect(within(section).getByText(ExperienceText.Note).tagName).toBe('P');
+    expect(classesOf(within(section).getByText(ExperienceText.Note))).toEqual([
+      'mb-4',
+      'max-w-measure',
+      'text-pretty',
+    ]);
+    const list = within(section).getByRole('list');
+    expect(
+      Array.from(list.children, (item) =>
+        Array.from(item.querySelectorAll('h3, p'), (part) => part.textContent),
+      ),
+    ).toEqual(ROLE_ROWS);
     const link = within(section).getByRole('link', {
       name: ExperienceText.FullResume,
     });
     expect(link.getAttribute('href')).toBe(Route.Resume);
-    expect(
-      section.querySelector('ol')?.nextElementSibling?.contains(link),
-    ).toBe(true);
+    expect(classesOf(link.parentElement)).toEqual(['mt-4']);
+    expect(list.parentElement?.nextElementSibling).toBe(link.parentElement);
   });
 
-  it('measures the roles with the one dimension line of the section, as one text: 8 roles', () => {
-    const section = renderSection(HomeSection.Experience);
-    const value = within(section).getByText('8 roles');
-    expect(value.children).toHaveLength(0);
-  });
-
-  it('lists the eight roles in an ol, in the sequence of ROLES, each with its title, company, location, months and line, in that reading order', () => {
-    const list = renderSection(HomeSection.Experience).querySelector('ol');
-    expect(list?.getAttribute('role')).toBe('list');
-    const items = Array.from(list?.children ?? []);
-    expect(items).toHaveLength(ROLE_COUNT);
-    expect(
-      items.map((item) =>
-        Array.from(item.children).map((part) => [
-          part.tagName,
-          part.textContent,
-        ]),
-      ),
-    ).toEqual(
-      ROLE_ROWS.map(([title, where, months], index) => [
-        ['H3', title],
-        ['P', where],
-        ['P', months],
-        ['P', ROLES[index]?.line],
-      ]),
-    );
+  it('the HTML of the page has no text on what a role built, and no count of the roles', () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    const text = new DOMParser().parseFromString(html, 'text/html').body
+      .textContent;
+    expect(ROLES.filter((role) => text?.includes(role.line))).toEqual([]);
+    expect(text).not.toContain('8 roles');
   });
 });
 
-describe('Contact (home-sections R-07, I-04)', () => {
-  it('has the id contact, the heading, the body, the address as a mailto: link, the copy button, then GitHub, LinkedIn and Résumé', () => {
+describe('Write to me (index-home R-11)', () => {
+  it('has the id contact, the heading, the body, the address as a mailto: link, the copy button, then Résumé, GitHub and LinkedIn', () => {
     const section = renderSection(HomeSection.Contact);
     expect(section.id).toBe('contact');
     expect(
@@ -532,18 +483,10 @@ describe('Contact (home-sections R-07, I-04)', () => {
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       [CONTACT_ADDRESS, CONTACT_MAILTO],
+      [LinkLabel.Resume, Route.Resume],
       [`${LinkLabel.GitHub}↗`, ProfileUrl.GitHub],
       [`${LinkLabel.LinkedIn}↗`, ProfileUrl.LinkedIn],
-      [LinkLabel.Resume, Route.Resume],
     ]);
-  });
-
-  it('shows the address in type-heading, the primary action of the section', () => {
-    const address = within(renderSection(HomeSection.Contact)).getByRole(
-      'link',
-      { name: CONTACT_ADDRESS },
-    );
-    expect(classesOf(address.parentElement)).toContain('type-heading');
   });
 });
 
@@ -561,11 +504,7 @@ const addressLinksOutsideButtons = (html: string): ReadonlyArray<string> =>
 
 describe('the address in the HTML (home-sections I-03, R-10, R-15)', () => {
   it('the server render holds the address as text and as the href of a mailto: link, outside the copy button, in Contact', () => {
-    const html = renderToStaticMarkup(
-      <ExportImages>
-        <HomePage />
-      </ExportImages>,
-    );
+    const html = renderToStaticMarkup(<HomePage />);
     expect(addressLinksOutsideButtons(html)).toEqual([SectionId.Contact]);
   });
 
@@ -577,121 +516,10 @@ describe('the address in the HTML (home-sections I-03, R-10, R-15)', () => {
     ).toEqual([]);
   });
 
-  it('the server render hides the copy button and shows 8 roles', () => {
-    const html = renderToStaticMarkup(
-      <ExportImages>
-        <HomePage />
-      </ExportImages>,
-    );
+  it('the server render hides the copy button', () => {
+    const html = renderToStaticMarkup(<HomePage />);
     expect(
       html.match(/<button[^>]*class="([^"]*)"/)?.[1]?.split(' '),
     ).toContain('invisible');
-    expect(html).toContain(valueText({ count: ROLES.length, after: ' roles' }));
-  });
-});
-
-const partsOf = (section: HTMLElement): ReadonlyArray<Element> =>
-  Array.from(section.firstElementChild?.children ?? []);
-
-const LINE_CLASSES = /line-pending|line-play/g;
-
-const lineClassesIn = (html: string): ReadonlyArray<string> =>
-  Array.from(html.matchAll(LINE_CLASSES), ([name]) => name);
-
-describe('the types and the distances of the four sections (look-home R-02)', () => {
-  it('Work: the heading, the body 16px below in type-lead, and the entries 64px below, 96px apart', () => {
-    const [heading, body, entries] = partsOf(renderSection(HomeSection.Work));
-    expect(heading?.tagName).toBe('H2');
-    expect(classesOf(body)).toEqual(['mt-4', ...LEAD_TEXT]);
-    expect(classesOf(entries)).toEqual(['mt-16', 'flex', 'flex-col', 'gap-24']);
-  });
-
-  it('How I work: the heading, then 64px below the grid of a work entry with the photograph and the four lines in type-body, 24px apart, at the body measure', () => {
-    const [, grid] = partsOf(renderSection(HomeSection.HowIWork));
-    expect(classesOf(grid)).toEqual([
-      'mt-16',
-      'grid',
-      'gap-6',
-      'md:grid-cols-2',
-      'md:items-center',
-      'md:gap-12',
-    ]);
-    expect(classesOf(grid?.querySelector('ul'))).toEqual([
-      'flex',
-      'max-w-body',
-      'flex-col',
-      'gap-6',
-      'type-body',
-    ]);
-  });
-
-  it('Experience: the heading, the line 32px below, the note 32px below in type-lead, the roles 64px below and 40px apart, and Full résumé 48px below', () => {
-    const [heading, line, note, roles, resume] = partsOf(
-      renderSection(HomeSection.Experience),
-    );
-    expect(heading?.tagName).toBe('H2');
-    expect(classesOf(line)).toEqual(['mt-8']);
-    expect(classesOf(note)).toEqual(['mt-8', ...LEAD_TEXT]);
-    expect(classesOf(roles)).toEqual(['mt-16', 'flex', 'flex-col', 'gap-10']);
-    expect(classesOf(resume)).toEqual(['mt-12']);
-  });
-
-  it('a role: the title in type-heading, the place in type-body, the months in type-label, all muted but the title and the line, and the line at the body measure', () => {
-    const role = renderSection(HomeSection.Experience).querySelector('ol li');
-    expect(Array.from(role?.children ?? []).map(classesOf)).toEqual([
-      ['type-heading', 'text-balance', 'md:col-start-2'],
-      ['type-body', 'text-muted-foreground', 'md:col-start-2'],
-      [
-        'type-label',
-        'text-muted-foreground',
-        'md:col-start-1',
-        'md:row-start-1',
-      ],
-      ['mt-1', 'max-w-body', 'type-body', 'text-pretty', 'md:col-start-2'],
-    ]);
-  });
-
-  it('Contact: the heading, and the contact block 16px below', () => {
-    const [heading, block] = partsOf(renderSection(HomeSection.Contact));
-    expect(heading?.tagName).toBe('H2');
-    expect(classesOf(block)).toEqual(['mt-4']);
-  });
-});
-
-describe('the lines below the first screen (look-home R-07, I-01)', () => {
-  it('each of the four lines below the intro, three in the entries and one in Experience, is the child of the div of InViewLine', () => {
-    const { container } = render(<HomePage />, { wrapper: ExportImages });
-    const lines = sectionsOf(container)
-      .slice(HomeSection.Work)
-      .flatMap((section) =>
-        Array.from(section.querySelectorAll('p')).filter((paragraph) =>
-          classesOf(paragraph).includes('text-primary'),
-        ),
-      );
-    expect(lines.map((line) => line.textContent)).toEqual([
-      ...Object.values(WORK_ENTRY_VALUES).map(valueText),
-      '8 roles',
-    ]);
-    expect(
-      lines.map((line) => [
-        line.parentElement?.tagName,
-        line.parentElement?.getAttributeNames(),
-      ]),
-    ).toEqual(lines.map(() => ['DIV', []]));
-  });
-
-  it('the HTML of the server holds no class of a hidden or a playing line', () => {
-    const html = renderToStaticMarkup(
-      <ExportImages>
-        <HomePage />
-      </ExportImages>,
-    );
-    expect(lineClassesIn(html)).toEqual([]);
-  });
-
-  it('a copy of a work entry with line-pending in its markup fails the check', () => {
-    expect(
-      lineClassesIn('<li><div class="line-pending"><p>13 words</p></div></li>'),
-    ).toEqual(['line-pending']);
   });
 });

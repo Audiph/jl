@@ -1,75 +1,48 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { CAPTURES } from '../content/captures';
-import { CAPTURE_FRAME } from './capture-frame';
-import type { Study, StudySlug } from '../content/studies';
-import { Glyph, WORK_ENTRY_VALUES, workMetaLine } from '../copy';
-import { InViewLine } from '../motion/in-view-line';
-import { Route, SectionId, studyRoute } from '../routes';
-import { DimensionLine } from './dimension-line';
-import { HeadingLevel, SectionHeading } from './section-heading';
-
-export enum EntryPart {
-  Title = 'title',
-  Meta = 'meta',
-  Value = 'value',
-}
-
-export const entryId = (slug: StudySlug, part: EntryPart): string =>
-  `${SectionId.Work}-${slug}-${part}`;
+import { SMALL_CAPTURES } from '../content/captures';
+import type { Study } from '../content/studies';
+import { Glyph, valueText, WORK_ENTRY_VALUES, workMetaLine } from '../copy';
+import { studyRoute } from '../routes';
+import { Picture } from './picture';
 
 interface WorkEntryProps {
   readonly study: Study;
 }
 
+const WORD_SPACE = ' ';
+
 export const WorkEntry = ({ study }: WorkEntryProps) => {
-  const { src, width, height } = CAPTURES[study.slug];
+  const lastWordStart = study.title.lastIndexOf(WORD_SPACE) + 1;
   return (
     <li>
       <Link
         href={studyRoute(study.slug)}
-        aria-labelledby={entryId(study.slug, EntryPart.Title)}
-        aria-describedby={`${entryId(study.slug, EntryPart.Meta)} ${entryId(study.slug, EntryPart.Value)}`}
-        className="group grid gap-6 md:grid-cols-2 md:items-center md:gap-12"
+        className="group relative flex items-start gap-4 rounded-row py-2.5 before:absolute before:-inset-x-3 before:inset-y-0 before:-z-1 before:rounded-row active:before:bg-muted sm:items-center"
       >
-        <div className={CAPTURE_FRAME}>
-          <Image
-            src={src}
-            width={width}
-            height={height}
-            alt=""
-            className="size-full duration-200 ease-out motion-safe:transition-transform motion-safe:group-hover:scale-102"
-          />
-        </div>
-        <div>
-          <SectionHeading
-            level={HeadingLevel.Entry}
-            id={entryId(study.slug, EntryPart.Title)}
-          >
-            {study.title}
-          </SectionHeading>
-          <p
-            id={entryId(study.slug, EntryPart.Meta)}
-            className="mt-2 type-body text-muted-foreground"
-          >
-            {workMetaLine(study)}
-          </p>
-          <div className="mt-6 flex items-center gap-4">
-            <div className="flex-1">
-              <InViewLine route={Route.Home}>
-                <DimensionLine
-                  value={WORK_ENTRY_VALUES[study.slug]}
-                  id={entryId(study.slug, EntryPart.Value)}
-                />
-              </InViewLine>
-            </div>
-            <span
-              aria-hidden="true"
-              className="inline-block font-mono type-body duration-200 ease-out motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
-            >
-              {Glyph.Arrow}
-            </span>
+        <Picture
+          image={SMALL_CAPTURES[study.slug]}
+          alt=""
+          className="mt-1 size-14 shrink-0 rounded-row outline-1 -outline-offset-1 outline-border sm:mt-0 sm:size-18"
+        />
+        <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div>
+            <h3 className="font-medium text-foreground">
+              {study.title.slice(0, lastWordStart)}
+              <span className="whitespace-nowrap">
+                {study.title.slice(lastWordStart)}
+                <span
+                  aria-hidden="true"
+                  className="ml-1.5 inline-block font-mono font-normal text-muted-foreground duration-200 ease-out motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+                >
+                  {Glyph.ExternalLink}
+                </span>
+              </span>
+            </h3>
+            <p>{workMetaLine(study)}</p>
           </div>
+          <p className="type-value">
+            {valueText(WORK_ENTRY_VALUES[study.slug])}
+          </p>
         </div>
       </Link>
     </li>
