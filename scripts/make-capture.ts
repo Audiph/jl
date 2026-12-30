@@ -2,11 +2,12 @@ import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import {
-  CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
   captureFileName,
   folderOf,
   ImageName,
+  maxBytesOf,
+  sideOf,
   webpQualityOf,
 } from './capture-limits.ts';
 import { formatCount } from '../src/format.ts';
@@ -42,11 +43,11 @@ export const unknownName = (name: string): string =>
 export const squareTooSmall = (size: number): string =>
   `the square is ${size}px, less than ${CAPTURE_SIDE_PX}px`;
 
-export const outputTooLarge = (bytes: number): string =>
-  `the output is ${bytes} bytes, more than ${CAPTURE_MAX_BYTES}`;
+export const outputTooLarge = (bytes: number, limit: number): string =>
+  `the output is ${bytes} bytes, more than ${limit}`;
 
-export const captureWritten = (path: string, bytes: number): string =>
-  `Wrote ${path}: ${CAPTURE_SIDE_PX} by ${CAPTURE_SIDE_PX}px, ${formatCount(bytes)} bytes`;
+export const captureWritten = ({ path, side, bytes }: WrittenCapture): string =>
+  `Wrote ${path}: ${side} by ${side}px, ${formatCount(bytes)} bytes`;
 
 export interface CaptureRequest {
   readonly source: string;
@@ -67,6 +68,7 @@ export interface SourceSize {
 
 export interface WrittenCapture {
   readonly path: string;
+  readonly side: number;
   readonly bytes: number;
 }
 
@@ -113,6 +115,7 @@ const writeSquare = async (
   request: CaptureRequest,
   path: string,
 ): Promise<number> => {
+  const side = sideOf(request.name);
   const { size } = await sharp(request.source)
     .extract({
       left: request.left,
@@ -120,7 +123,7 @@ const writeSquare = async (
       width: request.size,
       height: request.size,
     })
-    .resize(CAPTURE_SIDE_PX, CAPTURE_SIDE_PX)
+    .resize(side, side)
     .webp({ quality: webpQualityOf(request.name) })
     .toFile(path);
   return size;
@@ -144,12 +147,13 @@ export const makeCapture = async (
       throw error;
     },
   );
-  if (bytes > CAPTURE_MAX_BYTES) {
+  const limit = maxBytesOf(request.name);
+  if (bytes > limit) {
     rmSync(temporary);
-    return { problem: outputTooLarge(bytes) };
+    return { problem: outputTooLarge(bytes, limit) };
   }
   renameSync(temporary, path);
-  return { path, bytes };
+  return { path, side: sideOf(request.name), bytes };
 };
 
 const main = async (): Promise<ExitCode> => {
@@ -164,7 +168,7 @@ const main = async (): Promise<ExitCode> => {
       console.error(outcome.problem);
       return ExitCode.Failure;
     }
-    console.log(captureWritten(outcome.path, outcome.bytes));
+    console.log(captureWritten(outcome));
     return ExitCode.Success;
   } catch (error) {
     console.error(messageOf(error));

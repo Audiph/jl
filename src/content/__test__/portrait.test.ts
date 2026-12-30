@@ -5,10 +5,14 @@ import {
   CAPTURE_MAX_BYTES,
   CAPTURE_SIDE_PX,
   PORTRAIT_PATH,
+  PORTRAIT_SMALL_MAX_BYTES,
+  PORTRAIT_SMALL_PATH,
+  PORTRAIT_SMALL_SIDE_PX,
 } from '../../../scripts/capture-limits.ts';
 import { folderWith } from '../../../scripts/__test__/helpers/files.ts';
 import {
   EARLIER_CAPTURE_MAX_BYTES,
+  type ImageLimits,
   LimitProblem,
   limitProblems,
   LOSSLESS,
@@ -33,10 +37,11 @@ enum PortraitProblem {
 
 const portraitProblems = async (
   path: string,
+  limits?: ImageLimits,
 ): Promise<ReadonlyArray<LimitProblem | PortraitProblem>> => {
   const { exif, xmp, iptc, icc } = await sharp(path).metadata();
   return [
-    await limitProblems(path),
+    await limitProblems(path, limits),
     exif === undefined ? [] : [PortraitProblem.Exif],
     xmp === undefined ? [] : [PortraitProblem.Xmp],
     iptc === undefined ? [] : [PortraitProblem.Iptc],
@@ -112,5 +117,80 @@ describe('the file of the photograph (home-sections I-01, R-14)', () => {
     expect(await portraitProblems(written(heavier))).toEqual([
       LimitProblem.TooLarge,
     ]);
+  });
+});
+
+const SMALL_LIMITS: ImageLimits = {
+  side: PORTRAIT_SMALL_SIDE_PX,
+  maxBytes: PORTRAIT_SMALL_MAX_BYTES,
+};
+const MAX_MEAN_DIFFERENCE = 3;
+const BRIGHTER = { brightness: 1.1 };
+const OTHER_SQUARE_SIDE = 900;
+const SMALL_QUALITY = { quality: 80 };
+
+type Picture = Buffer | string;
+
+const channelsAtSmallSide = (picture: Picture): Promise<Buffer> =>
+  sharp(picture)
+    .resize(PORTRAIT_SMALL_SIDE_PX, PORTRAIT_SMALL_SIDE_PX)
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+
+const meanDifference = async (
+  first: Picture,
+  second: Picture,
+): Promise<number> => {
+  const [left, right] = await Promise.all(
+    [first, second].map(channelsAtSmallSide),
+  );
+  if (left === undefined || right === undefined) return Number.NaN;
+  return (
+    left.reduce(
+      (sum, channel, index) => sum + Math.abs(channel - (right[index] ?? 0)),
+      0,
+    ) / left.length
+  );
+};
+
+describe('the small photograph of the top row (index-foundation I-06)', () => {
+  it('src/content/portrait-small.webp is a WebP of 120 by 120px, 2,000 bytes at most, with no EXIF, XMP, IPTC or ICC data', async () => {
+    expect(await portraitProblems(PORTRAIT_SMALL_PATH, SMALL_LIMITS)).toEqual(
+      [],
+    );
+  });
+
+  it('shows the picture of portrait.webp: the mean difference of a channel is 3 of 255 or less', async () => {
+    expect(
+      await meanDifference(PORTRAIT_PATH, PORTRAIT_SMALL_PATH),
+    ).toBeLessThanOrEqual(MAX_MEAN_DIFFERENCE);
+  });
+
+  it('a small file made from a brighter photograph fails the check', async () => {
+    const brighter = await sharp(PORTRAIT_PATH)
+      .modulate(BRIGHTER)
+      .resize(PORTRAIT_SMALL_SIDE_PX, PORTRAIT_SMALL_SIDE_PX)
+      .webp(SMALL_QUALITY)
+      .toBuffer();
+    expect(await meanDifference(PORTRAIT_PATH, brighter)).toBeGreaterThan(
+      MAX_MEAN_DIFFERENCE,
+    );
+  });
+
+  it('a small file made from a different square fails the check', async () => {
+    const otherSquare = await sharp(PORTRAIT_PATH)
+      .extract({
+        left: 0,
+        top: 0,
+        width: OTHER_SQUARE_SIDE,
+        height: OTHER_SQUARE_SIDE,
+      })
+      .resize(PORTRAIT_SMALL_SIDE_PX, PORTRAIT_SMALL_SIDE_PX)
+      .webp(SMALL_QUALITY)
+      .toBuffer();
+    expect(await meanDifference(PORTRAIT_PATH, otherSquare)).toBeGreaterThan(
+      MAX_MEAN_DIFFERENCE,
+    );
   });
 });

@@ -11,8 +11,13 @@ import {
   CaptureSlug,
   folderOf,
   ImageName,
+  maxBytesOf,
   PORTRAIT_FOLDER,
   PORTRAIT_PATH,
+  PORTRAIT_SMALL_MAX_BYTES,
+  PORTRAIT_SMALL_PATH,
+  PORTRAIT_SMALL_SIDE_PX,
+  sideOf,
   webpQualityOf,
 } from '../capture-limits.ts';
 import { ExitCode } from '../exit-code.ts';
@@ -72,6 +77,7 @@ const writtenCapture = async (
   const path = join(folder, captureFileName(request.name));
   expect(await makeCapture(request, folder)).toEqual({
     path,
+    side: CAPTURE_SIDE_PX,
     bytes: expect.any(Number),
   });
   return readFileSync(path);
@@ -120,7 +126,11 @@ describe('make-capture: a good input (work R-13)', () => {
       output,
     );
     const path = join(output, 'ravel.webp');
-    expect(outcome).toEqual({ path, bytes: readFileSync(path).length });
+    expect(outcome).toEqual({
+      path,
+      side: CAPTURE_SIDE_PX,
+      bytes: readFileSync(path).length,
+    });
     const metadata = await sharp(path).metadata();
     expect([metadata.format, metadata.width, metadata.height]).toEqual([
       'webp',
@@ -219,7 +229,7 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
     const earlier = join(folder, 'ravel.webp');
     writeFileSync(earlier, EARLIER_BYTES);
     expect(await makeCapture(requestOf(source), folder)).toEqual({
-      problem: outputTooLarge(bytes),
+      problem: outputTooLarge(bytes, CAPTURE_MAX_BYTES),
     });
     expect(filesIn(folder)).toEqual([source, earlier].toSorted());
     expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
@@ -265,13 +275,17 @@ describe('make-capture refuses a bad input and writes no file (work R-13)', () =
   });
 
   it('the message of a written capture names the file, its side and its bytes', () => {
-    expect(captureWritten('src/content/captures/ravel.webp', 34_560)).toBe(
-      'Wrote src/content/captures/ravel.webp: 960 by 960px, 34,560 bytes',
-    );
+    expect(
+      captureWritten({
+        path: 'src/content/captures/ravel.webp',
+        side: CAPTURE_SIDE_PX,
+        bytes: 34_560,
+      }),
+    ).toBe('Wrote src/content/captures/ravel.webp: 960 by 960px, 34,560 bytes');
   });
 
   it('the message of an output over the limit names the bytes and the limit', () => {
-    expect(outputTooLarge(CAPTURE_MAX_BYTES + 1)).toBe(
+    expect(outputTooLarge(CAPTURE_MAX_BYTES + 1, CAPTURE_MAX_BYTES)).toBe(
       'the output is 65001 bytes, more than 65000',
     );
   });
@@ -303,9 +317,9 @@ describe('make-capture reads its arguments (work R-13)', () => {
     expect(readRequest(args)).toEqual({ problem });
   });
 
-  it('names the three slugs and the portrait when the name is not one of them', () => {
+  it('names the three slugs and the two files of the portrait when the name is not one of them', () => {
     expect(unknownName('nudgyt')).toBe(
-      'nudgyt is not a study slug or the portrait: continue, marys-land-farm, ravel, portrait',
+      'nudgyt is not a study slug or the portrait: continue, marys-land-farm, ravel, portrait, portrait-small',
     );
   });
 
@@ -353,6 +367,7 @@ describe('make-capture: the portrait (home-sections R-14)', () => {
       [CaptureSlug.MarysLandFarm, CAPTURE_FOLDER],
       [CaptureSlug.Ravel, CAPTURE_FOLDER],
       [ImageName.Portrait, PORTRAIT_FOLDER],
+      [ImageName.PortraitSmall, PORTRAIT_FOLDER],
     ]);
   });
 
@@ -412,7 +427,7 @@ describe('make-capture: the portrait (home-sections R-14)', () => {
 });
 
 describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', () => {
-  it('gives quality 50 to each study slug and quality 80 to the portrait', () => {
+  it('gives quality 50 to each study slug and quality 80 to the two files of the portrait', () => {
     expect(
       Object.values(ImageName).map((name) => [name, webpQualityOf(name)]),
     ).toEqual([
@@ -420,6 +435,7 @@ describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', (
       [CaptureSlug.MarysLandFarm, QUALITY_OF_A_STUDY_CAPTURE],
       [CaptureSlug.Ravel, QUALITY_OF_A_STUDY_CAPTURE],
       [ImageName.Portrait, QUALITY_OF_THE_PORTRAIT],
+      [ImageName.PortraitSmall, QUALITY_OF_THE_PORTRAIT],
     ]);
   });
 
@@ -456,5 +472,76 @@ describe('make-capture: the quality of each name (captures R-04, I-02, I-03)', (
       join(folder, 'second'),
     );
     expect(first.equals(second)).toBe(true);
+  });
+});
+
+describe('make-capture: the small photograph (index-foundation R-17)', () => {
+  it('gives the side 120 and the limit 2,000 to the small photograph, and 960 and 65,000 to each other name', () => {
+    expect(
+      Object.values(ImageName).map((name) => [
+        name,
+        sideOf(name),
+        maxBytesOf(name),
+      ]),
+    ).toEqual([
+      [CaptureSlug.Continue, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
+      [CaptureSlug.MarysLandFarm, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
+      [CaptureSlug.Ravel, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
+      [ImageName.Portrait, CAPTURE_SIDE_PX, CAPTURE_MAX_BYTES],
+      [ImageName.PortraitSmall, 120, 2_000],
+    ]);
+  });
+
+  it('runs from the command line into src/content/portrait-small.webp, a WebP of 120 by 120px, and prints its side', async () => {
+    const root = temporaryFolder(FOLDER_PREFIX);
+    const run = runIn(root, [
+      await plainSource(root),
+      'portrait-small',
+      '0',
+      '0',
+      '960',
+    ]);
+    expect(run.status).toBe(ExitCode.Success);
+    expect(run.stdout).toMatch(/120 by 120px, [\d,]+ bytes/);
+    const path = join(root, PORTRAIT_SMALL_PATH);
+    expect(filesIn(join(root, 'src'))).toEqual([path]);
+    const { format, width, height } = await sharp(path).metadata();
+    expect([format, width, height]).toEqual([
+      'webp',
+      PORTRAIT_SMALL_SIDE_PX,
+      PORTRAIT_SMALL_SIDE_PX,
+    ]);
+  });
+
+  it('a picture of noise gives more than 2,000 bytes: it stops, gives the bytes and the limit, and leaves the earlier file as it was', async () => {
+    const folder = temporaryFolder(FOLDER_PREFIX);
+    const source = await noiseSource(folder);
+    const earlier = join(folder, 'portrait-small.webp');
+    writeFileSync(earlier, EARLIER_BYTES);
+    const outcome = await makeCapture(
+      requestOf(source, { name: ImageName.PortraitSmall }),
+      folder,
+    );
+    expect(outcome).toEqual({
+      problem: expect.stringMatching(
+        new RegExp(
+          `^the output is \\d+ bytes, more than ${PORTRAIT_SMALL_MAX_BYTES}$`,
+        ),
+      ),
+    });
+    expect(filesIn(folder)).toEqual([source, earlier].toSorted());
+    expect(readFileSync(earlier, 'utf8')).toBe(EARLIER_BYTES);
+  });
+
+  it('a square under 960px is refused for the small photograph too', () => {
+    expect(
+      squareProblem(
+        requestOf('face.webp', {
+          name: ImageName.PortraitSmall,
+          size: CAPTURE_SIDE_PX - 1,
+        }),
+        { width: CAPTURE_SIDE_PX, height: CAPTURE_SIDE_PX },
+      ),
+    ).toBe(squareTooSmall(CAPTURE_SIDE_PX - 1));
   });
 });

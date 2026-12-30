@@ -40,20 +40,29 @@ export const LOSSLESS = { lossless: true };
 
 export const LimitProblem = {
   NotWebp: 'is not a WebP file',
-  NotSquare: 'is not 960 by 960px',
-  TooLarge: 'is more than 65,000 bytes',
+  NotSquare: 'is not a square of its side',
+  TooLarge: 'is more than its limit of bytes',
 } as const;
 export type LimitProblem = (typeof LimitProblem)[keyof typeof LimitProblem];
 
+export interface ImageLimits {
+  readonly side: number;
+  readonly maxBytes: number;
+}
+
+const CAPTURE_LIMITS: ImageLimits = {
+  side: CAPTURE_SIDE_PX,
+  maxBytes: CAPTURE_MAX_BYTES,
+};
+
 export const limitProblems = async (
   path: string,
+  { side, maxBytes }: ImageLimits = CAPTURE_LIMITS,
 ): Promise<ReadonlyArray<LimitProblem>> => {
   const { format, width, height } = await sharp(path).metadata();
   return [
     format === CAPTURE_FORMAT ? [] : [LimitProblem.NotWebp],
-    width === CAPTURE_SIDE_PX && height === CAPTURE_SIDE_PX
-      ? []
-      : [LimitProblem.NotSquare],
-    statSync(path).size <= CAPTURE_MAX_BYTES ? [] : [LimitProblem.TooLarge],
+    width === side && height === side ? [] : [LimitProblem.NotSquare],
+    statSync(path).size <= maxBytes ? [] : [LimitProblem.TooLarge],
   ].flat();
 };
