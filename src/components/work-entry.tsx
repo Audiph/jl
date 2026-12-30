@@ -26,7 +26,7 @@ export const WorkEntry = ({ study }: WorkEntryProps) => {
         />
         <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div>
-            <h3 className="font-medium text-foreground">
+            <h3 className="font-medium whitespace-pre-wrap text-foreground">
               {study.title.slice(0, lastWordStart)}
               <span className="whitespace-nowrap">
                 {study.title.slice(lastWordStart)}

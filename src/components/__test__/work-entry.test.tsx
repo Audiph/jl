@@ -86,6 +86,12 @@ describe('a work row (index-home R-01, R-02)', () => {
     expect(container.querySelectorAll('*[id]')).toHaveLength(0);
   });
 
+  it('keeps the space before the last word of the title in the name that Safari gives: its text wraps with the spaces preserved', () => {
+    expect(classesOf(renderEntry().querySelector('h3'))).toContain(
+      'whitespace-pre-wrap',
+    );
+  });
+
   it('keeps the space before the last word in the string of the words before it, so the name has no joined words', () => {
     const heading = renderEntry().querySelector('h3');
     expect(textNodesOf(heading).join(TEXT_NODE_JOIN)).toBe(
@@ -161,6 +167,7 @@ describe('the look of a work row (index-home R-03, R-20, R-28)', () => {
     const arrow = arrowOf(container);
     expect(classesOf(container.querySelector('h3'))).toEqual([
       'font-medium',
+      'whitespace-pre-wrap',
       'text-foreground',
     ]);
     expect(classesOf(arrow.parentElement)).toEqual(['whitespace-nowrap']);
