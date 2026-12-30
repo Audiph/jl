@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ContactText } from '../copy';
 import { CONTACT_ADDRESS } from '../site';
+import { CopyIcons } from './copy-icons';
 import {
   copyText,
   CopyStatus,
@@ -55,34 +56,37 @@ export const CopyAddress = ({
   };
 
   return (
-    <div className="flex grow basis-0 flex-col items-start gap-2">
+    <div className="flex grow basis-0 flex-col items-start print:hidden">
       <button
         type="button"
         data-slot="button"
         onClick={copy}
         className={`${buttonClass} ${hydrated ? 'visible' : 'invisible'}`}
       >
+        <CopyIcons isCopied={view.copied} />
         <span className="grid">
           <span
-            className={`col-start-1 row-start-1${view.copied ? ' invisible' : ''}`}
+            className={`col-start-1 row-start-1 justify-self-start${view.copied ? ' invisible' : ''}`}
           >
             {copyLabel}
           </span>
           <span
-            className={`col-start-1 row-start-1${view.copied ? '' : ' invisible'}`}
+            className={`col-start-1 row-start-1 justify-self-start${view.copied ? '' : ' invisible'}`}
           >
             {copiedLabel}
           </span>
         </span>
       </button>
-      <p role="status" className="type-body text-muted-foreground">
+      <p role="status" className="text-muted-foreground">
         {view.status === CopyStatus.Copied ? (
           <span key={view.attempt} className="sr-only">
             {copiedLabel}
           </span>
         ) : null}
         {view.status === CopyStatus.Refused ? (
-          <span key={view.attempt}>{refusedLine}</span>
+          <span key={view.attempt} className="mt-2 block">
+            {refusedLine}
+          </span>
         ) : null}
       </p>
     </div>

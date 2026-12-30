@@ -45,7 +45,6 @@ import {
   ExperienceText,
   HowIWorkText,
   roleLocation,
-  rolesCount,
   roleWhere,
   countWords,
   continueDescription,
@@ -367,13 +366,6 @@ describe('the location of a role (home-sections R-05)', () => {
   });
 });
 
-describe('the count of the roles (home-sections R-04, R-06)', () => {
-  it('counts the roles it is given, with the word roles after the number', () => {
-    expect(countText(rolesCount(ROLES))).toBe('8 roles');
-    expect(countText(rolesCount(ROLES.slice(0, THREE)))).toBe('3 roles');
-  });
-});
-
 describe('the coverage as a whole percent (home-sections R-02, D3)', () => {
   it.each([
     [99.6, '99%'],
@@ -395,7 +387,6 @@ describe('the words of the three sections (home-sections R-01, R-03, R-07, R-09)
     expect(Object.values(ExperienceText)).toEqual([
       'Experience',
       'Some of these were part-time contracts that ran in parallel.',
-      'roles',
       'remote',
       'Full résumé',
     ]);

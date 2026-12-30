@@ -9,7 +9,7 @@ import {
   type Mock,
   vi,
 } from 'vitest';
-import { classesOf } from '../../__test__/helpers/classes';
+import { childClassesOf, classesOf } from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
 import { COPIED_MS, CopyAddress } from '../copy-address';
@@ -17,10 +17,30 @@ import { COPY_BUTTON } from '../contact-block';
 import { buttonVariants } from '../ui/button';
 
 const ONE_SECOND_MS = 1_000;
-const REPLACED_EDGES: ReadonlyArray<string> = [
+const REPLACED_CLASSES: ReadonlyArray<string> = [
   'border-transparent',
   'border-border',
+  'bg-input/30',
+  'hover:bg-input/50',
+  'gap-1',
 ];
+const HIDDEN_ICON: ReadonlyArray<string> = [
+  'opacity-0',
+  'motion-safe:scale-50',
+  'motion-safe:blur-xs',
+];
+const ICON_AT_REST: ReadonlyArray<string> = [
+  'col-start-1',
+  'row-start-1',
+  'transition-icon',
+  'duration-200',
+  'ease-out',
+];
+
+enum Icon {
+  Copy = 'copy',
+  Check = 'check',
+}
 const CLIPBOARD = 'clipboard';
 const REFUSED = new Error('Write permission denied.');
 
@@ -57,8 +77,18 @@ const renderButton = () =>
 const buttonOf = (): HTMLElement => screen.getByRole('button');
 const statusOf = (): HTMLElement => screen.getByRole('status');
 
+const iconsOf = (): ReadonlyArray<SVGElement> =>
+  Array.from(buttonOf().querySelectorAll('svg'));
+
+const shownIcons = (): ReadonlyArray<Icon> =>
+  iconsOf()
+    .filter((icon) => !classesOf(icon).includes('opacity-0'))
+    .map((icon) =>
+      icon.querySelector('rect') === null ? Icon.Check : Icon.Copy,
+    );
+
 const shownLabels = (): ReadonlyArray<string | null> =>
-  Array.from(buttonOf().querySelectorAll('span span'))
+  Array.from(buttonOf().querySelectorAll('span > span'))
     .filter((label) => !classesOf(label).includes('invisible'))
     .map((label) => label.textContent);
 
@@ -90,6 +120,7 @@ describe('CopyAddress, a copy (home-sections R-08)', () => {
     await click();
     expect(clipboard.writeText).toHaveBeenCalledWith(CONTACT_ADDRESS);
     expect(shownLabels()).toEqual([ContactText.Copied]);
+    expect(shownIcons()).toEqual([Icon.Check]);
     expect(statusOf().textContent).toBe(ContactText.Copied);
     expect(classesOf(statusOf().firstElementChild)).toEqual(['sr-only']);
   });
@@ -100,8 +131,10 @@ describe('CopyAddress, a copy (home-sections R-08)', () => {
     await click();
     advance(COPIED_MS - 1);
     expect(shownLabels()).toEqual([ContactText.Copied]);
+    expect(shownIcons()).toEqual([Icon.Check]);
     advance(1);
     expect(shownLabels()).toEqual([ContactText.CopyAddress]);
+    expect(shownIcons()).toEqual([Icon.Copy]);
     expect(statusOf().textContent).toBe('');
     expect(COPIED_MS).toBe(2_000);
   });
@@ -127,7 +160,7 @@ describe('CopyAddress, a copy (home-sections R-08)', () => {
   it('keeps both labels in one grid cell, so the button has the width of the wider one in both states', async () => {
     clipboardThat(resolving);
     renderButton();
-    const labels = () => Array.from(buttonOf().querySelectorAll('span span'));
+    const labels = () => Array.from(buttonOf().querySelectorAll('span > span'));
     const cells = () =>
       labels().map((label) =>
         classesOf(label).filter((name) => name.endsWith('-start-1')),
@@ -179,8 +212,12 @@ describe('CopyAddress, a refusal (home-sections R-09)', () => {
       renderButton();
       await click();
       expect(statusOf().textContent).toBe(ContactText.CopyRefused);
-      expect(classesOf(statusOf().firstElementChild)).toEqual([]);
+      expect(classesOf(statusOf().firstElementChild)).toEqual([
+        'mt-2',
+        'block',
+      ]);
       expect(shownLabels()).toEqual([ContactText.CopyAddress]);
+      expect(shownIcons()).toEqual([Icon.Copy]);
     },
   );
 
@@ -227,6 +264,7 @@ describe('CopyAddress, a refusal (home-sections R-09)', () => {
     clipboard.writeText.mockImplementation(refusing);
     await click();
     expect(shownLabels()).toEqual([ContactText.CopyAddress]);
+    expect(shownIcons()).toEqual([Icon.Copy]);
     expect(statusOf().textContent).toBe(ContactText.CopyRefused);
     expect(vi.getTimerCount()).toBe(0);
     advance(COPIED_MS * 2);
@@ -282,14 +320,24 @@ describe('a long press on the copy button', () => {
   });
 });
 
-describe('the look and the press of the copy button (look-home R-05, D1)', () => {
-  it('COPY_BUTTON is the outline variant with border-input in place of the generated edges', () => {
-    expect(COPY_BUTTON.split(' ')).toEqual(
-      buttonVariants({ variant: 'outline', size: 'default' })
+describe('the look and the press of the copy button (index-home R-21, R-28)', () => {
+  it('COPY_BUTTON is the outline variant in the size sm, with the edge, the fills, the distances and the label of the note in place of the generated ones', () => {
+    expect(COPY_BUTTON.split(' ').toSorted()).toEqual(
+      buttonVariants({ variant: 'outline', size: 'sm' })
         .split(' ')
-        .filter((name) => !REPLACED_EDGES.includes(name))
-        .concat('border-input'),
+        .filter((name) => !REPLACED_CLASSES.includes(name))
+        .concat(
+          'gap-2',
+          'border-input',
+          'bg-background',
+          'pr-3',
+          'pl-2.5',
+          'text-foreground',
+          'hover:bg-muted',
+        )
+        .toSorted(),
     );
+    expect(COPY_BUTTON.split(' ')).toContain('h-8');
   });
 
   it('writes the class it is given before its hydration class', () => {
@@ -304,33 +352,14 @@ describe('the look and the press of the copy button (look-home R-05, D1)', () =>
     expect(classesOf(buttonOf())).toEqual(['a-class', 'visible']);
   });
 
-  it('has the classes of the generated outline variant in the default size, and is a native button of type button with the slot of the rules with no layer, with the class that ContactBlock computes on the server (look-home D1)', () => {
+  it('is a native button of type button with the slot of the rules with no layer, with the class that ContactBlock computes on the server (look-home D1)', () => {
     renderButton();
     expect(buttonOf().getAttribute('type')).toBe('button');
     expect(buttonOf().getAttribute('data-slot')).toBe('button');
-    expect(classesOf(buttonOf())).toEqual(
-      expect.arrayContaining(
-        buttonVariants({ variant: 'outline', size: 'default' })
-          .split(' ')
-          .filter((name) => !REPLACED_EDGES.includes(name)),
-      ),
-    );
-  });
-
-  it('has its edge in --input in place of the generated --border, its fill of --input at 30% and 50% on hover, and its label in the colour of the page', () => {
-    renderButton();
-    const classes = classesOf(buttonOf());
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        'border-input',
-        'bg-input/30',
-        'hover:bg-input/50',
-      ]),
-    );
-    expect(classes.filter((name) => REPLACED_EDGES.includes(name))).toEqual([]);
-    expect(classes.filter((name) => name.startsWith('text-primary'))).toEqual(
-      [],
-    );
+    expect(classesOf(buttonOf())).toEqual([
+      ...COPY_BUTTON.split(' '),
+      'visible',
+    ]);
   });
 
   it('keeps the push class of the generated button, which a rule of globals.css replaces, and has no scale class of its own', () => {
@@ -345,21 +374,58 @@ describe('the look and the press of the copy button (look-home R-05, D1)', () =>
     );
   });
 
-  it('keeps its two labels in one grid cell, so Copied changes no width', () => {
+  it('keeps its two labels in one grid cell, each from the left edge, so Copied changes no width and is adjacent to the check', () => {
     renderButton();
-    const cell = buttonOf().firstElementChild;
+    const cell = buttonOf().lastElementChild;
     expect(classesOf(cell)).toEqual(['grid']);
-    expect(Array.from(cell?.children ?? []).map(classesOf)).toEqual([
-      ['col-start-1', 'row-start-1'],
-      ['col-start-1', 'row-start-1', 'invisible'],
+    expect(childClassesOf(cell)).toEqual([
+      ['col-start-1', 'row-start-1', 'justify-self-start'],
+      ['col-start-1', 'row-start-1', 'justify-self-start', 'invisible'],
     ]);
   });
 
-  it('writes its status line in type-body and --muted-foreground', () => {
+  it('writes its status line in --muted-foreground, 8px below the button', async () => {
+    clipboardThat(refusing);
     renderButton();
-    expect(classesOf(statusOf())).toEqual([
-      'type-body',
-      'text-muted-foreground',
+    await click();
+    removeClipboard();
+    expect(classesOf(statusOf())).toEqual(['text-muted-foreground']);
+    expect(statusOf().previousElementSibling).toBe(buttonOf());
+    expect(classesOf(statusOf().firstElementChild)).toContain('mt-2');
+  });
+
+  it('does not print, and its status line does not print (index-home R-14)', () => {
+    renderButton();
+    expect(classesOf(buttonOf().parentElement)).toContain('print:hidden');
+    expect(buttonOf().parentElement?.contains(statusOf())).toBe(true);
+  });
+});
+
+describe('the two icons of the copy button (index-home R-05, R-12)', () => {
+  it('are inline SVG of 16px in the colour of the label, one above the other, before the label and hidden from a screen reader', () => {
+    renderButton();
+    const box = buttonOf().firstElementChild;
+    expect(box?.getAttribute('aria-hidden')).toBe('true');
+    expect(classesOf(box)).toEqual(['grid', 'size-4']);
+    expect(Array.from(box?.children ?? [])).toEqual(iconsOf());
+    expect(
+      iconsOf().map((icon) => [
+        icon.getAttribute('viewBox'),
+        icon.getAttribute('fill'),
+        icon.getAttribute('stroke'),
+        icon.getAttribute('stroke-width'),
+      ]),
+    ).toEqual([
+      ['0 0 16 16', 'none', 'currentColor', '1.5'],
+      ['0 0 16 16', 'none', 'currentColor', '1.8'],
+    ]);
+  });
+
+  it('the hidden one has opacity 0, and a scale of 0.5 and a blur only where motion is allowed, and each changes in 200ms on --ease-out', () => {
+    renderButton();
+    expect(iconsOf().map(classesOf)).toEqual([
+      ICON_AT_REST,
+      [...ICON_AT_REST, ...HIDDEN_ICON],
     ]);
   });
 });

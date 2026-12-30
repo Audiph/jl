@@ -107,7 +107,6 @@ export const testingLine = (measures: RavelMeasures): string =>
 export enum ExperienceText {
   Heading = 'Experience',
   Note = 'Some of these were part-time contracts that ran in parallel.',
-  Roles = 'roles',
   Remote = 'remote',
   FullResume = 'Full résumé',
 }
@@ -183,7 +182,6 @@ export const wordCountLabel = (count: number): string => `${count} words`;
 
 export enum Glyph {
   ExternalLink = '↗',
-  Arrow = '→',
   Copyright = '©',
 }
 
@@ -259,11 +257,6 @@ export const stackText = (stack: ReadonlyArray<Technology>): string =>
 
 export const roleWhere = (role: Role, home: Country): string =>
   [role.company, roleLocation(role, home)].join(LIST_SEPARATOR);
-
-export const rolesCount = (roles: ReadonlyArray<Role>): LineCount => ({
-  count: roles.length,
-  after: ` ${ExperienceText.Roles}`,
-});
 
 const metaParts = (study: Study): ReadonlyArray<string> => {
   if (study.kind === StudyKind.OwnProduct)
