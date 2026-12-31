@@ -1,5 +1,4 @@
-export const INTRO_CLASS_PREFIX = 'intro-';
-
+const MOVING_CLASS = /^(?:intro|line|animate)-/;
 const CLASS_SEPARATOR = ' ';
 const TRANSITION_PREFIX = 'transition-';
 
@@ -7,10 +6,10 @@ export const classesOf = (
   element: Element | null | undefined,
 ): ReadonlyArray<string> => Array.from(element?.classList ?? []);
 
-export const introClassesOf = (
-  element: Element | null | undefined,
-): ReadonlyArray<string> =>
-  classesOf(element).filter((name) => name.startsWith(INTRO_CLASS_PREFIX));
+export const movingClassesIn = (root: ParentNode): ReadonlyArray<string> =>
+  Array.from(root.querySelectorAll('*'))
+    .flatMap((element) => classesOf(element))
+    .filter((name) => MOVING_CLASS.test(name));
 
 export const classListOf = (classes: string): ReadonlyArray<string> =>
   classes.split(CLASS_SEPARATOR);

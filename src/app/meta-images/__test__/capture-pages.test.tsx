@@ -1,22 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { classesOf } from '../../../__test__/helpers/classes';
+import { classesOf, movingClassesIn } from '../../../__test__/helpers/classes';
 import { HeroText } from '../../../copy';
 import { META_IMAGE_ATTRIBUTE } from '../../../meta-images';
 import IconPage from '../icon/page.meta';
 import SharePage from '../share/page.meta';
 
-const MOTION_CLASS = /^(motion|intro)-/;
-
 const markedBoxes = (container: HTMLElement): ReadonlyArray<Element> =>
   Array.from(container.querySelectorAll('*')).filter((element) =>
     element.hasAttribute(META_IMAGE_ATTRIBUTE),
   );
-
-const motionClassesIn = (container: HTMLElement): ReadonlyArray<string> =>
-  Array.from(container.querySelectorAll('*'))
-    .flatMap((element) => classesOf(element))
-    .filter((name) => MOTION_CLASS.test(name));
 
 describe('the share page (launch-meta R-04, index-pages R-12)', () => {
   it('is one marked box of 1200 by 630px on the page colour, with 80px around its text, all of it in type-share', () => {
@@ -93,7 +86,7 @@ describe('the share page (launch-meta R-04, index-pages R-12)', () => {
   });
 
   it('has no intro class and no motion class', () => {
-    expect(motionClassesIn(render(<SharePage />).container)).toEqual([]);
+    expect(movingClassesIn(render(<SharePage />).container)).toEqual([]);
   });
 });
 
@@ -122,6 +115,6 @@ describe('the icon page (launch-meta R-05, index-pages R-13)', () => {
   });
 
   it('has no intro class and no motion class', () => {
-    expect(motionClassesIn(render(<IconPage />).container)).toEqual([]);
+    expect(movingClassesIn(render(<IconPage />).container)).toEqual([]);
   });
 });

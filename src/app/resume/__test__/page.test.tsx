@@ -5,20 +5,19 @@ import {
   childClassesOf,
   classesOf,
   classListOf,
+  movingClassesIn,
 } from '../../../__test__/helpers/classes';
 import { SocialKey, socialKeysOf } from '../../../__test__/helpers/metadata';
 import { STACKS_OF_THE_TABLE } from '../../../__test__/helpers/stacks';
 import { SectionGap } from '../../../components/page-section';
 import { RoleEntry } from '../../../components/role-entry';
 import { ProfileUrl } from '../../../content/profile';
-import { type Role, ROLES } from '../../../content/roles';
+import { CONTINUE_ROLE, ROLES } from '../../../content/roles';
 import { STUDIES } from '../../../content/studies';
 import { Glyph, urlText } from '../../../copy';
 import { Route } from '../../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO, SITE_URL } from '../../../site';
 import ResumePage, { metadata } from '../page';
-
-const MOTION_CLASS = /^(motion|intro)-/;
 
 const renderPage = (): HTMLElement => render(<ResumePage />).container;
 
@@ -213,16 +212,10 @@ describe('the metadata (R-10, D1, launch-meta R-01, R-02, I-01)', () => {
 });
 
 describe('nothing moves (R-11)', () => {
-  it('holds no motion class and no intro class', () => {
+  it('holds no class that moves a part', () => {
     const html = renderToStaticMarkup(<ResumePage />);
     expect(
-      Array.from(
-        new DOMParser()
-          .parseFromString(html, 'text/html')
-          .querySelectorAll('*'),
-      ).flatMap((element) =>
-        classesOf(element).filter((name) => MOTION_CLASS.test(name)),
-      ),
+      movingClassesIn(new DOMParser().parseFromString(html, 'text/html')),
     ).toEqual([]);
   });
 });
@@ -277,7 +270,7 @@ describe('the look of the résumé (index-pages R-06, R-07, R-25, R-26)', () => 
         ['max-w-measure', 'text-pretty'],
       ]),
     );
-    const { container: row } = render(<RoleEntry role={ROLES[0] as Role} />);
+    const { container: row } = render(<RoleEntry role={CONTINUE_ROLE} />);
     expect(roles[0]?.firstElementChild?.outerHTML).toBe(
       row.firstElementChild?.innerHTML,
     );

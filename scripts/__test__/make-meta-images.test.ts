@@ -60,6 +60,7 @@ const OLD = 'the file of the run before';
 const PROTOCOL_ERROR = 'Page.captureScreenshot failed: Unable to capture';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 const HALF = 2;
+const PADDING = 20;
 
 const FOUR_FILES = [SHARE_IMAGE, FAVICON, APPLE_ICON, SHARE_ALT];
 
@@ -78,9 +79,11 @@ const measureOf = (
   y: HEADER_BOTTOM,
   width: page.width,
   height: page.height,
+  contentHeight: page.height - PADDING,
   textHeight: page.height / HALF,
   headerBottom: HEADER_BOTTOM,
   faceLoaded: true,
+  picturesShown: true,
   text: page === SHARE_PAGE ? HeroText.Headline : 'jl',
   ...changes,
 });
@@ -274,8 +277,21 @@ describe('make-meta-images: a box that is not right (R-08)', () => {
     );
   });
 
-  it('stops when the text is higher than the box', async () => {
-    const box = measureOf(SHARE_PAGE, { textHeight: 631 });
+  it('stops when a picture of the share box did not load', async () => {
+    expect(
+      await stoppedAtBox({
+        [SHARE_PAGE.route]: measureOf(SHARE_PAGE, { picturesShown: false }),
+      }),
+    ).toBe(
+      stepStopped(
+        Step.Box,
+        pageProblem(SHARE_PAGE, MetaImagesError.PictureNotShown),
+      ),
+    );
+  });
+
+  it('stops when the text is higher than the space inside the padding, and lower than the box', async () => {
+    const box = measureOf(SHARE_PAGE, { textHeight: 611 });
     expect(await stoppedAtBox({ [SHARE_PAGE.route]: box })).toBe(
       stepStopped(Step.Box, textTooHigh(SHARE_PAGE, box)),
     );
@@ -309,7 +325,7 @@ describe('make-meta-images: a box that is not right (R-08)', () => {
     expect(
       boxProblem(
         ICON_PAGE,
-        measureOf(ICON_PAGE, { textHeight: ICON_PAGE.height }),
+        measureOf(ICON_PAGE, { textHeight: ICON_PAGE.height - PADDING }),
       ),
     ).toBeUndefined();
   });

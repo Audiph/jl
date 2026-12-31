@@ -7,10 +7,11 @@ import {
   classesOf,
   classesOfAll,
   classListOf,
+  movingClassesIn,
 } from '../../../../__test__/helpers/classes';
 import { styleAttributesOf } from '../../../../__test__/helpers/images';
 import { socialKeysOf } from '../../../../__test__/helpers/metadata';
-import { studyOf } from '../../../../__test__/helpers/studies';
+import { FACT_TEXTS, studyOf } from '../../../../__test__/helpers/studies';
 import { SectionGap } from '../../../../components/page-section';
 import { RowList } from '../../../../components/row-list';
 import { WorkEntry } from '../../../../components/work-entry';
@@ -40,7 +41,6 @@ import StudyPage, {
 const FIRST_PART = 1;
 const SECTIONS_AFTER_THE_PARTS = 2;
 const CAPTURE_SIDE = '960';
-const MOVING_CLASS = /^(?:intro|line|animate)-/;
 const NOT_FOUND_DIGEST = 'NEXT_HTTP_ERROR_FALLBACK;404';
 
 interface DigestError {
@@ -79,36 +79,6 @@ const sectionNamed = (container: HTMLElement, name: string): HTMLElement =>
   sectionsOf(container).find(
     (section) => headingOf(section) === name,
   ) as HTMLElement;
-
-const FACTS: Readonly<Record<StudySlug, ReadonlyArray<ReadonlyArray<string>>>> =
-  {
-    [StudySlug.Continue]: [
-      ['Role', 'Senior Software Engineer, Continue Technologies'],
-      ['Client', 'Continue'],
-      ['Dates', 'Oct 2024 to now'],
-      [
-        'Stack',
-        'TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
-      ],
-      ['Site', 'A live store↗'],
-    ],
-    [StudySlug.MarysLandFarm]: [
-      ['Role', 'Full Stack Software Engineer, Tempo'],
-      ['Client', 'Mary’s Land Farm'],
-      ['Dates', 'Apr to Jun 2026'],
-      ['Stack', 'React, Supabase'],
-      ['Site', 'it.maryslandfarm.com↗'],
-    ],
-    [StudySlug.Ravel]: [
-      ['Role', 'My own product'],
-      ['Client', 'ravel'],
-      ['Dates', 'Nov 2026 to now'],
-      [
-        'Stack',
-        'TypeScript, Node.js, discord.js, FFmpeg, yt-dlp, SQLite, Prisma, Fastify, Vitest',
-      ],
-    ],
-  };
 
 const factsOf = (
   container: HTMLElement,
@@ -201,7 +171,7 @@ describe('the sequence of a study (index-pages R-01)', () => {
           topOf(container).firstElementChild?.children ?? [],
           (part) => part.tagName,
         ),
-      ).toEqual(['H1', 'DL', 'IMG']);
+      ).toEqual(['H1', 'DL', 'PICTURE']);
     },
   );
 
@@ -213,7 +183,7 @@ describe('the sequence of a study (index-pages R-01)', () => {
         screen.getByRole('heading', { level: 1, name: studyOf(slug).title }),
       ]);
       expect(topOf(container).textContent).toBe(
-        [studyOf(slug).title, ...FACTS[slug].flat()].join(''),
+        [studyOf(slug).title, ...FACT_TEXTS[slug].flat()].join(''),
       );
       expect(
         screen.queryByText(valueText(WORK_ENTRY_VALUES[slug]), {
@@ -224,7 +194,7 @@ describe('the sequence of a study (index-pages R-01)', () => {
   );
 
   it.each(SLUGS)('%s has the facts of its study (R-04)', async (slug) => {
-    expect(factsOf(await renderStudy(slug))).toEqual(FACTS[slug]);
+    expect(factsOf(await renderStudy(slug))).toEqual(FACT_TEXTS[slug]);
   });
 });
 
@@ -430,11 +400,7 @@ describe('nothing on a study moves on a load (index-pages R-15)', () => {
     async (slug) => {
       const html = await htmlOf(slug);
       const page = new DOMParser().parseFromString(html, 'text/html');
-      expect(
-        Array.from(page.querySelectorAll('*'))
-          .flatMap((element) => classesOf(element))
-          .filter((name) => MOVING_CLASS.test(name)),
-      ).toEqual([]);
+      expect(movingClassesIn(page)).toEqual([]);
       expect(styleAttributesOf(html)).toEqual([]);
       expect(page.querySelector('h1')?.textContent).toBe(studyOf(slug).title);
       expect(page.querySelectorAll('img')).toHaveLength(2);
