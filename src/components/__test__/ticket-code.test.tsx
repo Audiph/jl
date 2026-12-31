@@ -5,15 +5,19 @@ import { TicketCode } from '../ticket-code';
 
 const FIRST_CELLS: ReadonlyArray<string> = ['0,0', '1,0', '2,0', '3,0', '4,0'];
 const DARK_CELLS = 89;
-const CELL = /M(\d+) (\d+)h1v1h-1z/g;
+const RUN = /M(\d+) (\d+)h(\d+)v1h-\3z/g;
 
 const renderCode = (): Element | null =>
   render(<TicketCode />).container.firstElementChild;
 
 const cellsOf = (code: Element | null): ReadonlyArray<string> =>
   Array.from(
-    (code?.querySelector('path')?.getAttribute('d') ?? '').matchAll(CELL),
-    ([, column, row]) => `${column},${row}`,
+    (code?.querySelector('path')?.getAttribute('d') ?? '').matchAll(RUN),
+  ).flatMap(([, column, row, length]) =>
+    Array.from(
+      { length: Number(length) },
+      (_cell, place) => `${Number(column) + place},${row}`,
+    ),
   );
 
 describe('TicketCode (index-lab, piece 2)', () => {
