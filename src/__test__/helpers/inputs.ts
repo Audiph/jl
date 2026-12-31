@@ -7,6 +7,10 @@ export interface MeasuredInput {
   readonly click: ClickSigns;
 }
 
+export interface PointerInput extends MeasuredInput {
+  readonly down: PointerShape;
+}
+
 export const MOUSE: PointerShape = {
   width: 1,
   height: 1,
@@ -49,10 +53,16 @@ export const FINGER_CLICK: ClickSigns = {
 };
 export const POINTERLESS_CLICK: ClickSigns = {
   ...MOUSE_CLICK,
-  pointerType: '',
+  pointerType: PointerType.None,
 };
 
-export const VOICEOVER_ON_IOS: MeasuredInput = {
+export const MOUSE_OF_A_SCREEN_READER: PointerInput = {
+  name: 'a mouse of a screen reader',
+  down: READER_MOUSE,
+  click: MOUSE_CLICK,
+};
+
+export const VOICEOVER_ON_IOS: PointerInput = {
   name: 'VoiceOver on iOS',
   down: VOICEOVER_FINGER,
   click: MOUSE_CLICK,
@@ -76,7 +86,7 @@ export const TOOL_CLICKS: ReadonlyArray<MeasuredInput> = [
   },
 ];
 
-export const POINTER_INPUTS: ReadonlyArray<MeasuredInput> = [
+export const POINTER_INPUTS: ReadonlyArray<PointerInput> = [
   {
     name: 'a mouse, and the press action of macOS in WebKit',
     down: MOUSE,

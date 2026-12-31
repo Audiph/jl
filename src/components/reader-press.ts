@@ -15,8 +15,7 @@ export interface ClickSigns {
 }
 
 const ONE_PIXEL = 1;
-const NO_POINTER = '';
-const MAIN_BUTTON_DOWN = 1;
+const MAIN_BUTTON_MASK = 1;
 
 export const isReaderPress = ({
   width,
@@ -40,5 +39,5 @@ export const isToolClick = ({
   pointerType,
 }: ClickSigns): boolean =>
   detail === 0 ||
-  pointerType === NO_POINTER ||
-  (buttons & MAIN_BUTTON_DOWN) === MAIN_BUTTON_DOWN;
+  pointerType === PointerType.None ||
+  (buttons & MAIN_BUTTON_MASK) === MAIN_BUTTON_MASK;
