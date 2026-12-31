@@ -1,21 +1,13 @@
 import { BrandThemeText, COAT_PRICE } from '../copy';
+import { Brand } from './brand';
 
-enum Brand {
-  Mono = 'mono',
-  Warm = 'warm',
-  Bold = 'bold',
-}
+const BRANDS: ReadonlyArray<Brand> = Object.values(Brand);
 
-interface BrandOption {
-  readonly brand: Brand;
-  readonly label: BrandThemeText;
-}
-
-const BRAND_OPTIONS: ReadonlyArray<BrandOption> = [
-  { brand: Brand.Mono, label: BrandThemeText.Mono },
-  { brand: Brand.Warm, label: BrandThemeText.Warm },
-  { brand: Brand.Bold, label: BrandThemeText.Bold },
-];
+const BRAND_LABELS: Readonly<Record<Brand, BrandThemeText>> = {
+  [Brand.Mono]: BrandThemeText.Mono,
+  [Brand.Warm]: BrandThemeText.Warm,
+  [Brand.Bold]: BrandThemeText.Bold,
+};
 
 const FIRST_BRAND = Brand.Mono;
 const GROUP_NAME = 'lab-brand';
@@ -27,7 +19,7 @@ export const BrandTheme = () => (
     <div className="relative rounded-4xl border border-border bg-muted p-0.75">
       <fieldset className="grid grid-cols-3">
         <legend className="sr-only">{BrandThemeText.Group}</legend>
-        {BRAND_OPTIONS.map(({ brand, label }) => (
+        {BRANDS.map((brand) => (
           <label
             key={brand}
             className={`relative touch-manipulation text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring ${ITEM}`}
@@ -40,7 +32,7 @@ export const BrandTheme = () => (
               autoComplete="off"
               className="absolute top-1/2 left-0 h-11 w-full -translate-y-1/2 touch-manipulation opacity-0"
             />
-            {label}
+            {BRAND_LABELS[brand]}
           </label>
         ))}
       </fieldset>
@@ -48,9 +40,9 @@ export const BrandTheme = () => (
         aria-hidden="true"
         className="lab-shop-highlight pointer-events-none absolute inset-0.75 grid grid-cols-3 rounded-4xl"
       >
-        {BRAND_OPTIONS.map(({ brand, label }) => (
+        {BRANDS.map((brand) => (
           <span key={brand} className={ITEM}>
-            {label}
+            {BRAND_LABELS[brand]}
           </span>
         ))}
       </div>

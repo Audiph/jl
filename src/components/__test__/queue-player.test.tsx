@@ -192,7 +192,7 @@ describe('QueuePlayer, the pause (index-lab R-13, R-17, R-19)', () => {
     expect(isBarRunning()).toBe(false);
   });
 
-  it('the server gives each word with a bar that does not move', () => {
+  it('the server gives the three lines with a bar that does not move', () => {
     const html = renderToStaticMarkup(PLAYER);
     expect(html).toContain('lab-bar');
     expect(html).not.toContain('data-moving');

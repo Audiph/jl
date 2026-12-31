@@ -27,6 +27,9 @@ const CAPTIONS: ReadonlyArray<ReadonlyArray<string>> = [
   ],
 ];
 
+const BRAND_COUNT = 3;
+const PLAYER_BUTTON_COUNT = 2;
+
 const PIECE_WORDS: ReadonlyArray<string> = [
   'Three small pieces, one for each project above. I made them for this page, and they all work.',
   'Brand theme',
@@ -63,11 +66,15 @@ describe('the Lab (index-lab R-03, R-04, R-19, R-32)', () => {
         ),
     ).toEqual(CAPTIONS);
     const [brand, checkIn, queue] = screen.getAllByRole('figure');
-    expect(within(brand as HTMLElement).getAllByRole('radio')).toHaveLength(3);
+    expect(within(brand as HTMLElement).getAllByRole('radio')).toHaveLength(
+      BRAND_COUNT,
+    );
     expect(within(checkIn as HTMLElement).getAllByRole('button')).toHaveLength(
       1,
     );
-    expect(within(queue as HTMLElement).getAllByRole('button')).toHaveLength(2);
+    expect(within(queue as HTMLElement).getAllByRole('button')).toHaveLength(
+      PLAYER_BUTTON_COUNT,
+    );
   });
 
   it('has no heading of its own, and no title of a box is one', () => {
@@ -77,7 +84,9 @@ describe('the Lab (index-lab R-03, R-04, R-19, R-32)', () => {
 
   it('has all its words in the HTML of the server, with no style', () => {
     const html = renderToStaticMarkup(<Lab />);
-    expect(PIECE_WORDS.filter((words) => !html.includes(words))).toEqual([]);
+    const text =
+      new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
+    expect(PIECE_WORDS.filter((words) => !text.includes(words))).toEqual([]);
     expect(styleAttributesOf(html)).toEqual([]);
   });
 

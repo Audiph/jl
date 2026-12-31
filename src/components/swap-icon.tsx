@@ -1,6 +1,9 @@
 import type { SVGProps } from 'react';
 
-interface SwapIconProps extends SVGProps<SVGSVGElement> {
+interface SwapIconProps extends Omit<
+  SVGProps<SVGSVGElement>,
+  'className' | 'viewBox'
+> {
   readonly isShown: boolean;
 }
 

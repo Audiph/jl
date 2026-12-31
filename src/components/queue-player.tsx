@@ -62,7 +62,7 @@ export const QueuePlayer = ({
           data-slot="button"
           aria-label={isPaused ? playName : pauseName}
           onClick={() => setView(pauseToggled)}
-          className="grid size-9 shrink-0 place-items-center rounded-4xl bg-foreground text-background"
+          className="grid size-9 shrink-0 place-items-center rounded-4xl border border-transparent bg-foreground text-background"
         >
           <span aria-hidden="true" className="grid size-4">
             <SwapIcon isShown={!isPaused} fill="currentColor">
