@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { SMALL_CAPTURES } from '../../content/captures';
+import { CAPTURES, SMALL_CAPTURES } from '../../content/captures';
 import { StudySlug } from '../../content/studies';
 import { Picture } from '../picture';
 
@@ -27,5 +27,29 @@ describe('Picture (index-home D3)', () => {
       decoding: 'async',
       class: 'size-14',
     });
+  });
+
+  it('with isMain it loads before the other pictures, and nothing else changes (index-pages R-03)', () => {
+    const attributesOf = (
+      isMain: boolean,
+    ): ReadonlyArray<ReadonlyArray<string>> =>
+      Array.from(
+        render(
+          <Picture
+            image={CAPTURES[StudySlug.Ravel]}
+            alt="A player"
+            className="w-full"
+            isMain={isMain}
+          />,
+        ).container.querySelector('img')?.attributes ?? [],
+        ({ name, value }) => [name, value],
+      );
+    const usual = attributesOf(false);
+    expect(
+      attributesOf(true).filter(
+        ([name]) => !usual.some(([other]) => other === name),
+      ),
+    ).toEqual([['fetchpriority', 'high']]);
+    expect(attributesOf(true)).toEqual(expect.arrayContaining([...usual]));
   });
 });

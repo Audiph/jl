@@ -1,13 +1,17 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { TEMPO_ROLE } from '../../content/roles';
 import { RoleEntry } from '../role-entry';
 
-const renderRole = (): HTMLElement => {
+const LINE = 'The line of the role';
+const STACK = 'The stack of the role';
+
+const renderRole = (children?: ReactNode): HTMLElement => {
   render(
     <ol>
-      <RoleEntry role={TEMPO_ROLE} />
+      <RoleEntry role={TEMPO_ROLE}>{children}</RoleEntry>
     </ol>,
   );
   return screen.getByRole('listitem');
@@ -40,10 +44,12 @@ describe('a role of Experience (index-home R-10)', () => {
   });
 
   it('has 10px above and below, the months as the last line below sm, and from sm at the right end on the line of the title, 24px or more from the text (R-03)', () => {
-    expect(classesOf(renderRole())).toEqual([
+    const role = renderRole();
+    expect(classesOf(role)).toEqual(['py-2.5', 'print:break-inside-avoid']);
+    expect(role.children).toHaveLength(1);
+    expect(classesOf(role.firstElementChild)).toEqual([
       'flex',
       'flex-col',
-      'py-2.5',
       'sm:flex-row',
       'sm:items-baseline',
       'sm:justify-between',
@@ -59,6 +65,27 @@ describe('a role of Experience (index-home R-10)', () => {
     ]);
     expect(classesOf(within(role).getByText('Apr to Jun 2026'))).toEqual([
       'type-value',
+    ]);
+  });
+});
+
+describe('a role with more text below its row (index-pages R-07)', () => {
+  it('has the children directly below the row, in their sequence, and the row does not change', () => {
+    const row = renderRole().firstElementChild?.outerHTML;
+    cleanup();
+    const role = renderRole(
+      <>
+        <p>{LINE}</p>
+        <p>{STACK}</p>
+      </>,
+    );
+    expect(role.firstElementChild?.outerHTML).toBe(row);
+    expect(
+      Array.from(role.children, (part) => [part.tagName, part.textContent]),
+    ).toEqual([
+      ['DIV', role.firstElementChild?.textContent],
+      ['P', LINE],
+      ['P', STACK],
     ]);
   });
 });
