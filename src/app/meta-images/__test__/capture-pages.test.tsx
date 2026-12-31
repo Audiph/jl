@@ -18,24 +18,78 @@ const motionClassesIn = (container: HTMLElement): ReadonlyArray<string> =>
     .flatMap((element) => classesOf(element))
     .filter((name) => MOTION_CLASS.test(name));
 
-describe('the share page (launch-meta R-04, look-pages R-08)', () => {
-  it('is one marked box of 1200 by 630px on the paper, with the gutter of a laptop', () => {
+describe('the share page (launch-meta R-04, index-pages R-12)', () => {
+  it('is one marked box of 1200 by 630px on the page colour, with 80px around its text, all of it in type-share', () => {
     const { container } = render(<SharePage />);
     const boxes = markedBoxes(container);
     expect(boxes).toHaveLength(1);
     expect(container.firstElementChild).toBe(boxes[0]);
-    expect(classesOf(boxes[0])).toEqual(
-      expect.arrayContaining(['w-page', 'h-157.5', 'px-12', 'bg-background']),
+    expect(classesOf(boxes[0])).toEqual([
+      'flex',
+      'h-157.5',
+      'w-300',
+      'flex-col',
+      'justify-between',
+      'overflow-hidden',
+      'bg-background',
+      'p-20',
+      'type-share',
+    ]);
+    expect(
+      Array.from(boxes[0]?.querySelectorAll('*') ?? [])
+        .flatMap((element) => classesOf(element))
+        .filter((name) => name.startsWith('type-')),
+    ).toEqual([]);
+  });
+
+  it('shows the photograph, the name above the role, and then the statement as the h1, and no other text', () => {
+    const { container } = render(<SharePage />);
+    expect(
+      Array.from(container.querySelectorAll('img, p, h1'), (part) => [
+        part.tagName,
+        part.textContent,
+      ]),
+    ).toEqual([
+      ['IMG', ''],
+      ['P', 'Jeff Lagarde'],
+      ['P', 'Full stack engineer'],
+      ['H1', HeroText.Headline],
+    ]);
+    expect(container.textContent).toBe(
+      `Jeff LagardeFull stack engineer${HeroText.Headline}`,
     );
   });
 
-  it('shows the headline in type-display, balanced, in the face of the page, then the dimension line "13 words" (look-pages R-08)', () => {
+  it('has the large photograph as a circle of 144px with an inset edge of 3px, 36px before the name', () => {
     const { container } = render(<SharePage />);
-    const headline = screen.getByRole('heading', { level: 1 });
-    expect(headline.textContent).toBe(HeroText.Headline);
-    expect(classesOf(headline)).toEqual(['type-display', 'text-balance']);
-    expect(classesOf(headline.nextElementSibling)).toEqual(['mt-6']);
-    expect(container.textContent).toBe(`${HeroText.Headline}13 words`);
+    const photograph = container.querySelector('img');
+    expect(photograph?.getAttribute('src')).toBe(
+      '/_next/static/media/portrait.webp',
+    );
+    expect(photograph?.getAttribute('alt')).toBe('');
+    expect(classesOf(photograph)).toEqual([
+      'size-36',
+      'rounded-full',
+      'outline-3',
+      '-outline-offset-3',
+      'outline-border',
+    ]);
+    expect(classesOf(photograph?.parentElement)).toEqual([
+      'flex',
+      'items-center',
+      'gap-9',
+    ]);
+  });
+
+  it('has the role at weight 400 in the quiet colour, and the statement with no last line of one word', () => {
+    render(<SharePage />);
+    expect(classesOf(screen.getByText('Full stack engineer'))).toEqual([
+      'font-normal',
+      'text-muted-foreground',
+    ]);
+    expect(classesOf(screen.getByRole('heading', { level: 1 }))).toEqual([
+      'text-pretty',
+    ]);
   });
 
   it('has no intro class and no motion class', () => {
@@ -43,18 +97,24 @@ describe('the share page (launch-meta R-04, look-pages R-08)', () => {
   });
 });
 
-describe('the icon page (launch-meta R-05, look-pages R-09)', () => {
-  it('is one marked box of 180 by 180px on the paper', () => {
+describe('the icon page (launch-meta R-05, index-pages R-13)', () => {
+  it('is one marked box of 180 by 180px on the page colour, with 20px below the letters to centre them', () => {
     const { container } = render(<IconPage />);
     const boxes = markedBoxes(container);
     expect(boxes).toHaveLength(1);
     expect(container.firstElementChild).toBe(boxes[0]);
     expect(classesOf(boxes[0])).toEqual(
-      expect.arrayContaining(['size-45', 'bg-background']),
+      expect.arrayContaining([
+        'size-45',
+        'items-center',
+        'justify-center',
+        'bg-background',
+        'pb-5',
+      ]),
     );
   });
 
-  it('shows "jl" in type-icon, in the face of the page, in the ink (look-pages R-09)', () => {
+  it('shows "jl" in type-icon, in the face of the page, in --primary (index-pages R-13)', () => {
     render(<IconPage />);
     const letters = screen.getByRole('heading', { level: 1 });
     expect(letters.textContent).toBe('jl');
