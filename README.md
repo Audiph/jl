@@ -78,7 +78,7 @@ Each row of the Work section shows a small copy of its capture, `<slug>-small.we
 node scripts/make-capture.ts src/content/captures/<slug>.webp <slug>-small 0 0 960
 ```
 
-The photograph from which the one of the top row is made, and which no page shows, is made by the same script with the name `portrait` in the place of the slug. It is written to `src/content/portrait.webp` at WebP quality 80, with the same limits, and a test refuses it if it holds EXIF, XMP, IPTC or ICC data.
+The photograph from which the one of the top row is made is made by the same script with the name `portrait` in the place of the slug. Only the page of the share image shows it, and only the build of `npm run meta:images` has that page, so a new photograph also needs a run of that command. It is written to `src/content/portrait.webp` at WebP quality 80, with the same limits, and a test refuses it if it holds EXIF, XMP, IPTC or ICC data.
 
 The photograph of the top row, `src/content/portrait-small.webp`, is a copy of it at 120 by 120px, 2,000 bytes at most. A test compares the two pictures, so a new photograph needs a new small file: `node scripts/make-capture.ts src/content/portrait.webp portrait-small 0 0 960`.
 
