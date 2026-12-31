@@ -46,7 +46,6 @@ import {
   HowIWorkText,
   roleLocation,
   roleWhere,
-  countWords,
   continueDescription,
   educationLine,
   footerLine,
@@ -59,7 +58,6 @@ import {
   resumeDescription,
   STUDY_DESCRIPTIONS,
   titleTemplate,
-  HeroText,
   LinkLabel,
   listWithAnd,
   MonthName,
@@ -70,18 +68,14 @@ import {
   ResumeText,
   roleMonths,
   roleYears,
-  splitWords,
   stackText,
   urlText,
   valueText,
-  wordCountLabel,
   WORK_ENTRY_VALUES,
   workMetaLine,
   yearsLabel,
 } from '../copy';
 
-const HEADLINE_WORDS = 13;
-const THREE = 3;
 const COUNTS_SHOWN_AS_WORDS = 10;
 const FIVE_YEARS = 5;
 const THREE_YEARS_ABROAD = 3;
@@ -89,29 +83,6 @@ const TWELVE_YEARS = 12;
 const SEVEN_YEARS_ABROAD = 7;
 const ELEVEN_YEARS_ABROAD = 11;
 const ONE_YEAR_ABROAD = 1;
-
-describe('the word count of a dimension line', () => {
-  it('counts the 13 words of the headline', () => {
-    expect(countWords(HeroText.Headline)).toBe(HEADLINE_WORDS);
-  });
-
-  it('counts words split by any run of spaces, and ignores the spaces at the ends', () => {
-    expect(countWords('  one\ttwo \n three ')).toBe(THREE);
-  });
-
-  it('splits a text into its words, with no empty word for the spaces (motion-foundation R-12)', () => {
-    expect(splitWords('  one\ttwo \n three ')).toEqual(['one', 'two', 'three']);
-    expect(splitWords('   ')).toEqual([]);
-  });
-
-  it('counts no word in an empty text', () => {
-    expect(countWords('   ')).toBe(0);
-  });
-
-  it('labels a count with the word "words"', () => {
-    expect(wordCountLabel(HEADLINE_WORDS)).toBe('13 words');
-  });
-});
 
 describe('the hero body (R-01, R-02, R-03)', () => {
   it('is the sentence of the first screen for five years, three of them abroad, and the four regions', () => {

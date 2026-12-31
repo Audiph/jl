@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   classesOf,
   classesOfAll,
+  INTRO_CLASS_PREFIX,
   introClassesOf,
-  isIntroClass,
 } from '../../__test__/helpers/classes';
 import { HERO_BODY } from '../../__test__/helpers/hero';
 import { styleAttributesOf } from '../../__test__/helpers/images';
@@ -29,7 +29,6 @@ import {
   workMetaLine,
 } from '../../copy';
 import { formatCount } from '../../format';
-import { IntroClass } from '../../motion/settings';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
 import { Route, SectionId, sectionHeadingId } from '../../routes';
 import { CONTACT_ADDRESS, CONTACT_MAILTO } from '../../site';
@@ -103,7 +102,9 @@ describe('the intro of the home page (index-foundation R-09, I-07)', () => {
         .flat()
         .filter((name) => ANIMATED_CLASS.test(name)),
     ).toEqual([]);
-    expect(renderToStaticMarkup(<HomePage />)).not.toContain(IntroClass.Play);
+    expect(renderToStaticMarkup(<HomePage />)).not.toContain(
+      INTRO_CLASS_PREFIX,
+    );
   });
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {
@@ -289,12 +290,6 @@ describe('no part of the home page plays with the first screen (index-foundation
     expect(
       Array.from(container.querySelectorAll('*')).flatMap(introClassesOf),
     ).toEqual([]);
-  });
-
-  it('every intro class starts with the prefix that this check reads', () => {
-    expect(Object.values(IntroClass).filter(isIntroClass)).toEqual(
-      Object.values(IntroClass),
-    );
   });
 });
 

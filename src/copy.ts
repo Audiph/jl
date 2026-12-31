@@ -230,18 +230,6 @@ export enum NotFoundText {
 export const footerLine = (name: string, year: number): string =>
   `${Glyph.Copyright} ${year} ${name}`;
 
-const WORD_BREAK = /\s+/;
-
-export const splitWords = (text: string): ReadonlyArray<string> =>
-  text
-    .trim()
-    .split(WORD_BREAK)
-    .filter((word) => word !== '');
-
-export const countWords = (text: string): number => splitWords(text).length;
-
-export const wordCountLabel = (count: number): string => `${count} words`;
-
 export enum Glyph {
   ExternalLink = '↗',
   Copyright = '©',
