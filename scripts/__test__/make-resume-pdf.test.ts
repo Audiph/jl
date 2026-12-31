@@ -352,7 +352,7 @@ describe('the page in Chrome (steps 4 to 6)', () => {
     await expect(page.print()).rejects.toThrow(ResumePdfError.NoPdfData);
   });
 
-  it('emulates print and reduced motion before it opens the page', async () => {
+  it('emulates print, reduced motion and the light theme (index-pages I-02) before it opens the page', async () => {
     const tab = tabAnswering({});
     await pageOf(tab).open('http://x/');
     expect(methodsOf(tab)).toEqual([
@@ -363,7 +363,10 @@ describe('the page in Chrome (steps 4 to 6)', () => {
     ]);
     expect(tab.calls()[1]?.[1]).toEqual({
       media: 'print',
-      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+      features: [
+        { name: 'prefers-reduced-motion', value: 'reduce' },
+        { name: 'prefers-color-scheme', value: 'light' },
+      ],
     });
   });
 
