@@ -8,7 +8,6 @@ import { PROFILE } from '../content/profile';
 import { buildMonth } from '../content/build-month';
 import { footerLine, LinkLabel, titleTemplate } from '../copy';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../focus';
-import { MotionProvider } from '../motion/motion-provider';
 import { MAIN_ID } from '../routes';
 import { SITE_URL } from '../site';
 import { ThemeColor } from '../theme';
@@ -48,25 +47,23 @@ const RootLayout = ({ children }: RootLayoutProps) => (
           <TopRow />
         </Column>
       </header>
-      <MotionProvider>
-        <main
-          id={MAIN_ID}
-          tabIndex={FOCUS_TARGET_TAB_INDEX}
-          className={`flex-1 ${FOCUS_TARGET_CLASS}`}
-        >
-          {children}
-        </main>
-        <footer className="pt-24 print:hidden">
-          <Column>
-            <div className="flex justify-between gap-6 border-t border-border pt-5 pb-24 text-muted-foreground sm:pb-40">
-              <p>{footerLine(PROFILE.name, buildMonth().year)}</p>
-              <p className="type-value">{PROFILE.timeZone}</p>
-            </div>
-          </Column>
-        </footer>
-        <RouteTop />
-        <RouteFocus />
-      </MotionProvider>
+      <main
+        id={MAIN_ID}
+        tabIndex={FOCUS_TARGET_TAB_INDEX}
+        className={`flex-1 ${FOCUS_TARGET_CLASS}`}
+      >
+        {children}
+      </main>
+      <footer className="pt-24 print:hidden">
+        <Column>
+          <div className="flex justify-between gap-6 border-t border-border pt-5 pb-24 text-muted-foreground sm:pb-40">
+            <p>{footerLine(PROFILE.name, buildMonth().year)}</p>
+            <p className="type-value">{PROFILE.timeZone}</p>
+          </div>
+        </Column>
+      </footer>
+      <RouteTop />
+      <RouteFocus />
     </body>
   </html>
 );

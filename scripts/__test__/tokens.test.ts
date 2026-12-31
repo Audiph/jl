@@ -34,7 +34,6 @@ enum Role {
   PrimaryForeground = 'primary-foreground',
   Ring = 'ring',
   Border = 'border',
-  ImageEdge = 'image-edge',
 }
 
 enum LabColour {
@@ -69,9 +68,6 @@ enum Namespace {
 enum Container {
   Column = 'column',
   Measure = 'measure',
-  Page = 'page',
-  Lead = 'lead',
-  Body = 'body',
 }
 
 enum ThemeProblem {
@@ -83,8 +79,6 @@ enum ThemeProblem {
   SetsDarkClass = 'sets the class dark',
   BodySizeNotRead = 'type-body does not read --text-sm and its line height',
   BodySizeWritten = 'a type rule writes the font-size of --text-sm',
-  StudyLineStart = 'a rule sets another start for the line of a study',
-  StillLineMoves = 'with less motion or in print a line still moves',
   NamespaceNotCleared = '@theme does not clear',
   ColourNotOklch = 'a colour is not oklch():',
   ValueOutsideTheme = 'a value outside @theme matches',
@@ -98,8 +92,6 @@ enum ThemeProblem {
   BuiltTextToken = 'a text token of the built scale:',
   HeadlineFont = 'globals.css holds --font-headline',
   CondensedFace = 'globals.css declares the face archivo condensed fallback',
-  NoFirstScreenImport = 'does not import FIRST_SCREEN_BAND',
-  WritesFirstScreenTop = 'writes lg:pt-32',
 }
 
 interface ColourPair {
@@ -213,11 +205,6 @@ const SAME_IN_EACH_THEME: ReadonlyArray<string> = [
   ...BRAND_COLOURS,
 ];
 
-const WITH_NO_DARK_VALUE: ReadonlyArray<string> = [
-  Role.ImageEdge,
-  ...SAME_IN_EACH_THEME,
-];
-
 const THEMED_PAIRS: ReadonlyArray<ThemedPair> = THEMES.flatMap((theme) =>
   PAIRS.map((pair) => ({ ...pair, theme })),
 );
@@ -305,7 +292,7 @@ const literalRolesOf = (text: string): ReadonlyArray<string> =>
   Object.entries(coloursOf(text))
     .filter(
       ([role, value]) =>
-        !WITH_NO_DARK_VALUE.includes(role) && !isReference(value),
+        !SAME_IN_EACH_THEME.includes(role) && !isReference(value),
     )
     .map(([role]) => colourName(role));
 
@@ -475,7 +462,7 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
     expect(tokenProblems(css)).toEqual([]);
   });
 
-  it('has the 10 colour roles of the Colour table, the image edge of the built frames and the 22 colours of the Lab, and no other: no --color-accent', () => {
+  it('has the 10 colour roles of the Colour table and the 22 colours of the Lab, and no other: no --color-accent', () => {
     expect(Object.keys(coloursOf(css)).toSorted()).toEqual(
       [
         ...Object.values(Role),
@@ -546,22 +533,19 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
   });
 });
 
-describe('the container scale holds the column, its measure, and the three containers of the built look (index-foundation R-05, tokens-followup I-01)', () => {
-  it('clears the scale first, then names only the column of 43rem, the measure of 34em, and the built 75rem, 36rem and 30rem', () => {
+describe('the container scale holds the column and its measure (index-foundation R-05, tokens-followup I-01, index-pages I-01)', () => {
+  it('clears the scale first, then names only the column of 43rem and the measure of 34em', () => {
     expect(containerProblems(css)).toEqual([]);
     expect(tokensOf(css, CONTAINER_TOKEN)).toEqual({
       [Container.Column]: '43rem',
       [Container.Measure]: '34em',
-      [Container.Page]: '75rem',
-      [Container.Lead]: '36rem',
-      [Container.Body]: '30rem',
     });
   });
 
   it('a copy with --container-2xl fails the check', () => {
     const changed = css.replace(
-      '--container-body: 30rem;',
-      '--container-body: 30rem;\n  --container-2xl: 42rem;',
+      '--container-measure: 34em;',
+      '--container-measure: 34em;\n  --container-2xl: 42rem;',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
@@ -579,8 +563,8 @@ describe('the container scale holds the column, its measure, and the three conta
 
   it('a copy with the --container-prose of the built look fails the check', () => {
     const changed = css.replace(
-      '--container-body: 30rem;',
-      '--container-body: 30rem;\n  --container-prose: 65ch;',
+      '--container-measure: 34em;',
+      '--container-measure: 34em;\n  --container-prose: 65ch;',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
@@ -592,8 +576,8 @@ describe('the container scale holds the column, its measure, and the three conta
     const changed = css
       .replace(`  ${CONTAINER_CLEAR}\n`, '')
       .replace(
-        '--container-body: 30rem;',
-        `--container-body: 30rem;\n  ${CONTAINER_CLEAR}`,
+        '--container-measure: 34em;',
+        `--container-measure: 34em;\n  ${CONTAINER_CLEAR}`,
       );
     expect(changed, 'the change did not apply').not.toBe(css);
     expect(containerProblems(changed)).toEqual([
@@ -674,12 +658,11 @@ describe('the default curve refers to --ease-standard (tokens-followup I-04)', (
 const EASE_TOKEN = tokenPattern('ease');
 const MOTION_TABLE_CURVES: Readonly<Record<string, string>> = {
   out: 'cubic-bezier(0.23, 1, 0.32, 1)',
-  'out-expo': 'cubic-bezier(0.19, 1, 0.22, 1)',
   standard: 'ease',
 };
 
 describe('the curves of @theme are those of the Motion table (motion-foundation I-04, hero R-04)', () => {
-  it('--ease-out, --ease-out-expo and --ease-standard hold their values, and no other curve is a token', () => {
+  it('--ease-out and --ease-standard hold their values, and no other curve is a token', () => {
     expect(tokensOf(css, EASE_TOKEN)).toEqual(MOTION_TABLE_CURVES);
   });
 
@@ -1158,199 +1141,10 @@ describe('each ThemeColor is the page colour of its theme (index-foundation I-04
 const customPropertyOf = (text: string, name: string): string | undefined =>
   new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]?.trim();
 
-const INTRO_PROPERTY_PREFIX = '--intro-';
-
-const introPropertiesOf = (text: string): Declarations =>
-  Object.fromEntries(
-    Object.entries(declarationsIn(text)).filter(([property]) =>
-      property.startsWith(INTRO_PROPERTY_PREFIX),
-    ),
-  );
-
-const ROOT_RULE = /:root\s*\{([^}]*)\}/;
-
-describe('the values of the intro in :root are those of the line, and only those', () => {
-  it('holds the start of the line of a first screen, 200ms, and no value of the words, of a word count or of a fade (look-foundation R-11)', () => {
-    expect(introPropertiesOf(ROOT_RULE.exec(css)?.[1] ?? '')).toEqual({
-      '--intro-line-delay': '200ms',
-    });
-  });
-
-  it('holds the 500ms of each line, of a first screen and below it (look-home R-07, R-08)', () => {
-    expect(
-      customPropertyOf(ROOT_RULE.exec(css)?.[1] ?? '', '--line-duration'),
-    ).toBe('500ms');
-  });
-});
-
-const INNER_RULE = /([^{}]+)\{([^{}]*)\}/g;
-const INTRO_CLASS = /\.intro-(?!play\b)[\w-]+/;
-const PLAY_CLASS = /\.intro-play\b/;
-const MOVING_PROPERTY =
-  /(?:^|[;\s])(animation(?:-[\w-]+)?|opacity|transform|translate|clip-path)\s*:/;
-
-const introRulesOutsidePlay = (text: string): ReadonlyArray<string> =>
-  Array.from(text.matchAll(INNER_RULE))
-    .map(([, selector = '', body = '']) => ({
-      selector: selector.trim(),
-      body,
-    }))
-    .filter(
-      ({ selector, body }) =>
-        INTRO_CLASS.test(selector) &&
-        !PLAY_CLASS.test(selector) &&
-        MOVING_PROPERTY.test(body),
-    )
-    .map(({ selector }) => selector);
-
-describe('without intro-play a first screen is complete (hero I-06)', () => {
-  it('each rule that moves or hides an intro-* class is below .intro-play', () => {
-    expect(introRulesOutsidePlay(css)).toEqual([]);
-  });
-
-  it('finds the rules of the intro, so the check reads them', () => {
-    expect(
-      Array.from(css.matchAll(INNER_RULE)).filter(([, selector = '']) =>
-        PLAY_CLASS.test(selector),
-      ).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it.each([
-    ['opacity', '.intro-line {\n    opacity: 0;\n  }'],
-    ['an animation', '.intro-line {\n    animation: intro-fade 1s both;\n  }'],
-    ['a transform', '.intro-line {\n    transform: translateY(6px);\n  }'],
-    [
-      'a hidden clip-path',
-      '.intro-line {\n    clip-path: inset(0 100% 0 0);\n  }',
-    ],
-    ['a translate', '.intro-line {\n    translate: 0 10px;\n  }'],
-  ])(
-    'a copy with %s on an intro class outside .intro-play fails the check',
-    (_name, rule) => {
-      const changed = css.replace(
-        '@layer components {',
-        `@layer components {\n  ${rule}\n`,
-      );
-      expect(changed, 'the change did not apply').not.toBe(css);
-      expect(introRulesOutsidePlay(changed)).toHaveLength(1);
-    },
-  );
-});
-
-const LINE_KEYFRAMES =
-  /@keyframes line-extend\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
-const KEYFRAME_STEP = /(from|to)\s*\{\s*transform:\s*([^;]+);\s*\}/g;
 const LAYER_INDENT = ' {2}';
-const FIRST_SCREEN_RULE = '.intro-play .intro-line .line-rule';
-const LINE_ANIMATION =
-  'line-extend var(--line-duration) var(--ease-out-expo) both';
-const STILL_BLOCK =
-  /\n {2}@media \(prefers-reduced-motion: reduce\), print \{\n((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/;
-const STILL_RULE = /([^{}]+)\{([^{}]*)\}/;
-const STILL_SELECTORS: ReadonlyArray<string> = [FIRST_SCREEN_RULE];
-const IN_VIEW_LINE_CLASS = /\.line-(?:pending|play)\b/;
-const STUDY_LINE_OVERRIDES = /intro-words|--intro-line-delay:\s*calc/;
-
-interface StillRule {
-  readonly selectors: ReadonlyArray<string>;
-  readonly declarations: Declarations;
-}
-
-const lineKeyframesOf = (text: string): Readonly<Record<string, string>> =>
-  Object.fromEntries(
-    Array.from(
-      (LINE_KEYFRAMES.exec(text)?.[1] ?? '').matchAll(KEYFRAME_STEP),
-    ).map(([, step = '', value = '']) => [step, value.trim()]),
-  );
 
 const layerRuleOf = (text: string, selector: string): Declarations =>
   declarationsIn(ruleBodyOf(text, selector, LAYER_INDENT));
-
-const stillRuleOf = (text: string): StillRule => {
-  const [, selectors = '', body = ''] =
-    STILL_RULE.exec(STILL_BLOCK.exec(text)?.[1] ?? '') ?? [];
-  return {
-    selectors: selectors
-      .split(',')
-      .map((selector) => selector.trim())
-      .filter((selector) => selector !== ''),
-    declarations: declarationsIn(body),
-  };
-};
-
-const lineProblems = (text: string): ReadonlyArray<string> => {
-  const still = stillRuleOf(text);
-  return [
-    ...(STUDY_LINE_OVERRIDES.test(text) ? [ThemeProblem.StudyLineStart] : []),
-    ...(still.selectors.toSorted().join() ===
-      STILL_SELECTORS.toSorted().join() &&
-    still.declarations.animation === 'none' &&
-    still.declarations.transform === 'none'
-      ? []
-      : [ThemeProblem.StillLineMoves]),
-  ];
-};
-
-describe('each line extends its two rules from scaleX(0), and the ticks and the value stay (look-home R-07, R-08, D2)', () => {
-  it('the keyframes of line-extend start at scaleX(0) and end at the usual state of the rule', () => {
-    expect(lineKeyframesOf(css)).toEqual({ from: 'scaleX(0)' });
-  });
-
-  it('the line of a first screen extends in 500ms on --ease-out-expo, after the delay of :root (look-foundation R-11)', () => {
-    expect(layerRuleOf(css, FIRST_SCREEN_RULE)).toEqual({
-      animation: LINE_ANIMATION,
-      'animation-delay': 'var(--intro-line-delay)',
-    });
-  });
-
-  it('no rule of a line below the first screen is left (index-home, What goes)', () => {
-    expect(css).not.toMatch(IN_VIEW_LINE_CLASS);
-  });
-
-  it('no keyframes of the clip of the full line are left', () => {
-    expect(css).not.toContain('@keyframes intro-line');
-    expect(css).not.toMatch(/\.intro-line\s*\{/);
-  });
-});
-
-describe('with less motion and in print, each line is complete (look-home R-07, look-foundation R-11)', () => {
-  it('one rule in the two media queries stops the animation and the scale of each line, and nothing sets another start for a study', () => {
-    expect(stillRuleOf(css)).toEqual({
-      selectors: STILL_SELECTORS,
-      declarations: { animation: 'none', transform: 'none' },
-    });
-    expect(lineProblems(css)).toEqual([]);
-    expect(css).not.toContain('@keyframes intro-fade');
-  });
-
-  it.each([
-    [
-      'a fade with less motion',
-      '      animation: none;\n      transform: none;',
-      '      animation: intro-fade 300ms ease both;\n      transform: none;',
-    ],
-    [
-      'a line that keeps its scale in print',
-      '      animation: none;\n      transform: none;',
-      '      animation: none;',
-    ],
-    [
-      'the rule under less motion only, not in print',
-      '@media (prefers-reduced-motion: reduce), print {',
-      '@media (prefers-reduced-motion: reduce) {',
-    ],
-    [
-      'a delay calculated for a study',
-      '@layer components {',
-      "@layer components {\n  [class*='intro-words-'] {\n    --intro-line-delay: calc(1s * 0.75);\n  }\n",
-    ],
-  ])('a copy with %s fails the check', (_name, from, to) => {
-    const changed = css.replace(from, to);
-    expect(changed, 'the change did not apply').not.toBe(css);
-    expect(lineProblems(changed)).toHaveLength(1);
-  });
-});
 
 const HIGHLIGHT_RULE = '.row-highlight';
 const HIGHLIGHT_SHOWN_RULE = `${HIGHLIGHT_RULE}[data-shown]`;
@@ -1466,20 +1260,9 @@ describe('the print style (resume R-08)', () => {
 });
 
 enum TypeRole {
-  Display = 'display',
-  Title = 'title',
-  Heading = 'heading',
-  Lead = 'lead',
   Body = 'body',
   Value = 'value',
-  Label = 'label',
   Share = 'share',
-}
-
-enum TypeStep {
-  Base = 'base',
-  Medium = 'md',
-  Large = 'lg',
 }
 
 interface TypeValues {
@@ -1489,11 +1272,8 @@ interface TypeValues {
   readonly weight: string;
 }
 
-type TypeRow = Readonly<Record<TypeStep, TypeValues>>;
-
 const PX_PER_REM = 16;
 const PX_DECIMALS = 2;
-const VARIANT_BLOCK = /@variant (\w+) \{([^{}]*)\}/g;
 const REM_SIZE = /^([\d.]+)rem$/;
 const RATIO = /^calc\((\d+) \/ (\d+)\)$/;
 const THEME_REFERENCE = /^var\((--[\w-]+)\)$/;
@@ -1507,33 +1287,10 @@ const rowOf = (
   weight: string,
 ): TypeValues => ({ size, lineHeight, tracking, weight });
 
-const allSteps = (row: TypeValues): TypeRow => ({
-  [TypeStep.Base]: row,
-  [TypeStep.Medium]: row,
-  [TypeStep.Large]: row,
-});
-
-const TYPE_TABLE: Readonly<Record<TypeRole, TypeRow>> = {
-  [TypeRole.Display]: {
-    [TypeStep.Base]: rowOf(40, 44, '-0.02em', '600'),
-    [TypeStep.Medium]: rowOf(64, 68, '-0.025em', '600'),
-    [TypeStep.Large]: rowOf(80, 84, '-0.03em', '600'),
-  },
-  [TypeRole.Title]: {
-    [TypeStep.Base]: rowOf(32, 36, '-0.015em', '600'),
-    [TypeStep.Medium]: rowOf(40, 44, '-0.02em', '600'),
-    [TypeStep.Large]: rowOf(48, 52, '-0.02em', '600'),
-  },
-  [TypeRole.Heading]: allSteps(rowOf(24, 28, '-0.01em', '600')),
-  [TypeRole.Lead]: {
-    [TypeStep.Base]: rowOf(18, 26, '0', '400'),
-    [TypeStep.Medium]: rowOf(20, 28, '0', '400'),
-    [TypeStep.Large]: rowOf(20, 28, '0', '400'),
-  },
-  [TypeRole.Body]: allSteps(rowOf(15, 24, '0', '400')),
-  [TypeRole.Value]: allSteps(rowOf(13, 24, '0', '400')),
-  [TypeRole.Label]: allSteps(rowOf(12, 16, '0.06em', '400')),
-  [TypeRole.Share]: allSteps(rowOf(56, 72, '-0.02em', '500')),
+const TYPE_TABLE: Readonly<Record<TypeRole, TypeValues>> = {
+  [TypeRole.Body]: rowOf(15, 24, '0', '400'),
+  [TypeRole.Value]: rowOf(13, 24, '0', '400'),
+  [TypeRole.Share]: rowOf(56, 72, '-0.02em', '500'),
 };
 
 const utilityBodyOf = (text: string, name: string): string =>
@@ -1541,24 +1298,8 @@ const utilityBodyOf = (text: string, name: string): string =>
     text,
   )?.[1] ?? '';
 
-const stepsOf = (
-  text: string,
-  role: TypeRole,
-): Readonly<Record<TypeStep, Declarations>> => {
-  const body = utilityBodyOf(text, `type-${role}`);
-  const variants = Object.fromEntries(
-    Array.from(body.matchAll(VARIANT_BLOCK)).map(
-      ([, step = '', block = '']) => [step, declarationsIn(block)],
-    ),
-  );
-  const base = declarationsIn(body.replace(VARIANT_BLOCK, ''));
-  const medium = { ...base, ...variants[TypeStep.Medium] };
-  return {
-    [TypeStep.Base]: base,
-    [TypeStep.Medium]: medium,
-    [TypeStep.Large]: { ...medium, ...variants[TypeStep.Large] },
-  };
-};
+const typeDeclarationsOf = (text: string, role: TypeRole): Declarations =>
+  declarationsIn(utilityBodyOf(text, `type-${role}`));
 
 const themeValueOf = (text: string, value: string): string => {
   const property = THEME_REFERENCE.exec(value)?.[1];
@@ -1590,17 +1331,11 @@ const typeValuesOf = (text: string, declarations: Declarations): TypeValues => {
   };
 };
 
-const typeTableOf = (text: string, role: TypeRole): TypeRow => {
-  const steps = stepsOf(text, role);
-  return {
-    [TypeStep.Base]: typeValuesOf(text, steps[TypeStep.Base]),
-    [TypeStep.Medium]: typeValuesOf(text, steps[TypeStep.Medium]),
-    [TypeStep.Large]: typeValuesOf(text, steps[TypeStep.Large]),
-  };
-};
+const typeRowOf = (text: string, role: TypeRole): TypeValues =>
+  typeValuesOf(text, typeDeclarationsOf(text, role));
 
 const bodySizeProblems = (text: string): ReadonlyArray<string> => {
-  const body = stepsOf(text, TypeRole.Body)[TypeStep.Base];
+  const body = typeDeclarationsOf(text, TypeRole.Body);
   const { outside } = split(text);
   return [
     ...(body['font-size'] === 'var(--text-sm)' &&
@@ -1614,24 +1349,16 @@ const bodySizeProblems = (text: string): ReadonlyArray<string> => {
   ];
 };
 
-describe('the type roles are those of the Type table, and of the built look until index-pages (index-foundation R-05)', () => {
+describe('the type roles are those of the Type table, and that of the share image (index-foundation R-05, index-pages R-12)', () => {
   it.each(Object.values(TypeRole))(
-    'type-%s has the size, line height, tracking and weight of its row at each step',
+    'type-%s has the size, line height, tracking and weight of its row, at every width',
     (role) => {
-      expect(typeTableOf(css, role)).toEqual(TYPE_TABLE[role]);
+      expect(typeRowOf(css, role)).toEqual(TYPE_TABLE[role]);
     },
   );
 
-  it('type-label is the mono face in capitals, with tabular figures', () => {
-    expect(stepsOf(css, TypeRole.Label)[TypeStep.Base]).toMatchObject({
-      'font-family': 'var(--font-mono)',
-      'text-transform': 'uppercase',
-      'font-variant-numeric': 'tabular-nums',
-    });
-  });
-
   it('type-value is the mono face with tabular figures, on one line, and not in capitals', () => {
-    const value = stepsOf(css, TypeRole.Value)[TypeStep.Base];
+    const value = typeDeclarationsOf(css, TypeRole.Value);
     expect(value).toMatchObject({
       'font-family': 'var(--font-mono)',
       'font-variant-numeric': 'tabular-nums',
@@ -1644,14 +1371,14 @@ describe('the type roles are those of the Type table, and of the built look unti
     expect(css).not.toContain('type-small');
   });
 
-  it('a copy with a changed step fails the check', () => {
+  it('a copy with another size from one width fails the check', () => {
     const changed = css.replace(
-      'font-size: 5rem;\n    line-height: calc(84 / 80);',
-      'font-size: 5.5rem;\n    line-height: calc(84 / 80);',
+      'font-size: 3.5rem;\n  line-height: calc(72 / 56);',
+      'font-size: 3.5rem;\n  line-height: calc(72 / 56);\n\n  @variant sm {\n    font-size: 4rem;\n  }',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(typeTableOf(changed, TypeRole.Display)).not.toEqual(
-      TYPE_TABLE[TypeRole.Display],
+    expect(typeRowOf(changed, TypeRole.Share)).not.toEqual(
+      TYPE_TABLE[TypeRole.Share],
     );
   });
 });
@@ -1753,13 +1480,12 @@ const RADIUS_TOKEN = tokenPattern('radius');
 const SPACING_TOKEN = tokenPattern('spacing');
 
 describe('the corners (index-foundation, the stores table)', () => {
-  it('are 6px for a link, 8px for a panel, 10px for a row and 14px for a box, with the frame of 16px of the built look, the 16px and the 6px of two brands of the Lab, and the pill', () => {
+  it('are 6px for a link, 8px for a panel, 10px for a row and 14px for a box, with the 16px and the 6px of two brands of the Lab, and the pill', () => {
     expect(tokensOf(css, RADIUS_TOKEN)).toEqual({
       link: '0.375rem',
       panel: '0.5rem',
       row: '0.625rem',
       box: '0.875rem',
-      '2xl': '1rem',
       'lab-warm': '1rem',
       'lab-bold': '0.375rem',
       '4xl': 'calc(infinity * 1px)',
@@ -2031,7 +1757,7 @@ describe('no file of src/ uses a class of the built scale (look-pages I-01, R-11
         'export const Page = () => <p className="mt-4 text-body" />;',
       'components/part.tsx': "export const PART = 'md:text-title max-w-prose';",
       'components/new.tsx':
-        "export const NEW = 'type-body type-lead max-w-body text-balance';",
+        "export const NEW = 'type-body type-value max-w-measure text-balance';",
       'app/__test__/page.test.tsx':
         "expect(classes).not.toContain('text-body');",
     });
@@ -2105,77 +1831,157 @@ describe('the theme holds no token or face of the built scale (look-pages I-02)'
   );
 });
 
-const FIRST_SCREEN_HOME = join('components', 'section-band.ts');
-const FIRST_SCREEN_USERS: ReadonlyArray<string> = [
-  join('components', 'study-intro.tsx'),
-  join('app', 'resume', 'page.tsx'),
-  join('app', 'not-found.tsx'),
-];
-const FIRST_SCREEN_IMPORT =
-  /import\s*\{[^}]*\bFIRST_SCREEN_BAND\b[^}]*\}\s*from\s*'[^']*\/section-band'/;
-const FIRST_SCREEN_TOP = /(?<![\w-])lg:pt-32(?![\w-])/;
-const OWN_STUDY_INTRO =
-  'export const StudyIntro = () => <section className="pt-24 pb-20 md:pb-28 lg:pt-32 lg:pb-36" />;';
+enum GoneItem {
+  Display = 'type-display',
+  Title = 'type-title',
+  Heading = 'type-heading',
+  Lead = 'type-lead',
+  Label = 'type-label',
+  ImageEdge = '--color-image-edge',
+  FrameCorner = '--radius-2xl',
+  LineCurve = '--ease-out-expo',
+  PageContainer = '--container-page',
+  LeadContainer = '--container-lead',
+  BodyContainer = '--container-body',
+  LineDelay = '--intro-line-delay',
+  LineDuration = '--line-duration',
+  IntroRule = '.intro-play',
+  LineKeyframes = '@keyframes line-extend',
+}
 
-const firstScreenProblems = (root: string): ReadonlyArray<string> => [
-  ...FIRST_SCREEN_USERS.filter(
-    (path) => !FIRST_SCREEN_IMPORT.test(readFileSync(join(root, path), 'utf8')),
-  ).map((path) => `${path} ${ThemeProblem.NoFirstScreenImport}`),
-  ...outsideTests(root, codeFilesHolding(root, FIRST_SCREEN_TOP))
-    .map((path) => relative(root, path))
-    .filter((path) => path !== FIRST_SCREEN_HOME)
-    .map((path) => `${path} ${ThemeProblem.WritesFirstScreenTop}`),
-];
+const GONE_ITEMS: ReadonlyArray<GoneItem> = Object.values(GoneItem);
+const NAME_END = '(?![\\w-])';
+const THEME_START = '@theme {\n';
+const LAYER_START = '@layer components {\n';
+const FIRST_UTILITY = '@utility type-body {';
 
-const firstScreenFolderWith = (
-  changes: Readonly<Record<string, string>>,
-): string =>
-  folderWith('jl-first-screen-', {
-    ...Object.fromEntries(
-      [FIRST_SCREEN_HOME, ...FIRST_SCREEN_USERS].map((path) => [
-        path,
-        readFileSync(join(SOURCE_FOLDER, path), 'utf8'),
-      ]),
-    ),
-    ...changes,
+const goneItemsIn = (text: string): ReadonlyArray<GoneItem> =>
+  GONE_ITEMS.filter((item) =>
+    new RegExp(`${item.replace(REGEX_SPECIAL, '\\$&')}${NAME_END}`).test(text),
+  );
+
+const utilityWith = (name: GoneItem): string =>
+  `@utility ${name} {\n  font-weight: 600;\n}\n\n${FIRST_UTILITY}`;
+
+const themeWith = (name: GoneItem, value: string): string =>
+  `${THEME_START}  ${name}: ${value};\n`;
+
+const layerWith = (rule: string): string => `${LAYER_START}  ${rule}\n\n`;
+
+const GONE_COPIES: Readonly<Record<GoneItem, readonly [string, string]>> = {
+  [GoneItem.Display]: [FIRST_UTILITY, utilityWith(GoneItem.Display)],
+  [GoneItem.Title]: [FIRST_UTILITY, utilityWith(GoneItem.Title)],
+  [GoneItem.Heading]: [FIRST_UTILITY, utilityWith(GoneItem.Heading)],
+  [GoneItem.Lead]: [FIRST_UTILITY, utilityWith(GoneItem.Lead)],
+  [GoneItem.Label]: [FIRST_UTILITY, utilityWith(GoneItem.Label)],
+  [GoneItem.ImageEdge]: [
+    THEME_START,
+    themeWith(GoneItem.ImageEdge, 'oklch(0 0 0 / 0.1)'),
+  ],
+  [GoneItem.FrameCorner]: [
+    THEME_START,
+    themeWith(GoneItem.FrameCorner, '1rem'),
+  ],
+  [GoneItem.LineCurve]: [
+    THEME_START,
+    themeWith(GoneItem.LineCurve, 'cubic-bezier(0.19, 1, 0.22, 1)'),
+  ],
+  [GoneItem.PageContainer]: [
+    THEME_START,
+    themeWith(GoneItem.PageContainer, '75rem'),
+  ],
+  [GoneItem.LeadContainer]: [
+    THEME_START,
+    themeWith(GoneItem.LeadContainer, '36rem'),
+  ],
+  [GoneItem.BodyContainer]: [
+    THEME_START,
+    themeWith(GoneItem.BodyContainer, '30rem'),
+  ],
+  [GoneItem.LineDelay]: [
+    LAYER_START,
+    layerWith(`:root { ${GoneItem.LineDelay}: 200ms; }`),
+  ],
+  [GoneItem.LineDuration]: [
+    LAYER_START,
+    layerWith(`:root { ${GoneItem.LineDuration}: 500ms; }`),
+  ],
+  [GoneItem.IntroRule]: [
+    LAYER_START,
+    layerWith(`${GoneItem.IntroRule} { opacity: 0; }`),
+  ],
+  [GoneItem.LineKeyframes]: [
+    '@keyframes bar-extend {',
+    `${GoneItem.LineKeyframes} {\n  from {\n    transform: scaleX(0);\n  }\n}\n\n@keyframes bar-extend {`,
+  ],
+};
+
+const TYPE_UTILITY = /^@utility type-([\w-]+) \{/gm;
+const ICON_ROLE = 'icon';
+const GONE_CLASS =
+  /(?<![\w-])(?:type-(?:display|title|heading|lead|label)|[a-z-]+-image-edge|rounded(?:-[a-z]{1,2})?-2xl|ease-out-expo|(?:(?:max-|min-)?w|basis|columns)-(?:page|lead|body)|intro-(?:play|line)|line-rule)(?![\w-])/;
+
+const goneUsers = (folder: string): ReadonlyArray<string> =>
+  outsideTests(
+    folder,
+    filesIn(folder).filter((path) => TYPESCRIPT_FILE.test(path)),
+  )
+    .filter((path) => {
+      const source = readFileSync(path, 'utf8');
+      return GONE_CLASS.test(source) || goneItemsIn(source).length > 0;
+    })
+    .map((path) => relative(folder, path));
+
+describe('no part of the look before the index is left (index-pages I-01)', () => {
+  it('globals.css holds no token, no type role and no rule of it', () => {
+    expect(goneItemsIn(css)).toEqual([]);
+    expect(css).not.toMatch(/\.(?:intro|line)-/);
   });
 
-describe('one constant holds the padding of a first screen (look-pages I-03)', () => {
-  it('a study, the résumé and the 404 page import FIRST_SCREEN_BAND, and no other file of src/ writes lg:pt-32', () => {
-    expect(firstScreenProblems(SOURCE_FOLDER)).toEqual([]);
+  it.each(GONE_ITEMS)('a copy with %s fails the check', (item) => {
+    const [from, to] = GONE_COPIES[item];
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(goneItemsIn(changed)).toEqual([item]);
   });
 
-  it('a copy of the three parts with the constant passes, and a test that names the class is let through', () => {
+  it('the type roles are type-body, type-value, type-share and type-icon, and no other', () => {
     expect(
-      firstScreenProblems(
-        firstScreenFolderWith({
-          'components/__test__/study-intro.test.tsx':
-            "const OLD = ['lg:pt-32'];",
-        }),
-      ),
-    ).toEqual([]);
+      Array.from(css.matchAll(TYPE_UTILITY), ([, role]) => role).toSorted(),
+    ).toEqual([...Object.values(TypeRole), ICON_ROLE].toSorted());
   });
 
-  it('a copy of StudyIntro that writes pt-24 lg:pt-32 in its own string fails the check', () => {
-    const study = join('components', 'study-intro.tsx');
-    expect(
-      firstScreenProblems(firstScreenFolderWith({ [study]: OWN_STUDY_INTRO })),
-    ).toEqual([
-      `${study} ${ThemeProblem.NoFirstScreenImport}`,
-      `${study} ${ThemeProblem.WritesFirstScreenTop}`,
-    ]);
+  it('no file of src/ outside a __test__ folder uses a class or a token of it', () => {
+    expect(goneUsers(SOURCE_FOLDER)).toEqual([]);
   });
 
-  it('another part that writes lg:pt-32 fails the check', () => {
-    expect(
-      firstScreenProblems(
-        firstScreenFolderWith({
-          'components/band.tsx': "export const BAND = 'lg:pt-32';",
-        }),
-      ),
-    ).toEqual([
-      `${join('components', 'band.tsx')} ${ThemeProblem.WritesFirstScreenTop}`,
-    ]);
+  it.each([
+    'type-display',
+    'type-title',
+    'type-heading',
+    'type-lead',
+    'type-label',
+    'outline-image-edge',
+    'after:outline-image-edge',
+    'rounded-2xl',
+    'rounded-t-2xl',
+    'ease-out-expo',
+    'max-w-page',
+    'w-page',
+    'md:max-w-lead',
+    'max-w-body',
+    'intro-play',
+    'intro-line',
+    'line-rule',
+    'bg-(--color-image-edge)',
+  ])('a component with %s fails the check', (name) => {
+    const folder = folderWith('jl-gone-class-', {
+      'part.tsx': `export const PART = 'flex ${name}';`,
+      'kept.tsx':
+        "export const KEPT = 'type-body type-value type-share type-icon rounded-box rounded-4xl ease-out max-w-column max-w-measure row-highlight lab-line';",
+      '__test__/part.test.tsx': `expect(classes).not.toContain('${name}');`,
+    });
+    expect(goneUsers(folder)).toEqual(['part.tsx']);
   });
 });
 
