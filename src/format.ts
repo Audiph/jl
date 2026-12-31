@@ -17,3 +17,10 @@ const WHOLE_PERCENT_ROUNDED_DOWN = new Intl.NumberFormat(BRITISH_ENGLISH, {
 
 export const formatPercentRoundedDown = (percent: number): string =>
   WHOLE_PERCENT_ROUNDED_DOWN.format(percent / PERCENT_SCALE);
+
+const POUNDS = new Intl.NumberFormat(BRITISH_ENGLISH, {
+  style: 'currency',
+  currency: 'GBP',
+});
+
+export const formatPounds = (pounds: number): string => POUNDS.format(pounds);
