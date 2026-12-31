@@ -269,7 +269,7 @@ enum HomeSection {
 }
 
 const SECTION_COUNT = 6;
-const SECTION_GAP: ReadonlyArray<string> = ['mt-14', 'sm:mt-18'];
+const SECTION_GAP: ReadonlyArray<string> = ['mt-14', 'sm:mt-18', 'print:mt-8'];
 const BUILT_LOOK_CLASS =
   /^(?:(?:md:|lg:)?py-(?:20|28|36)|type-(?:title|heading|lead|label)|max-w-(?:lead|body)|line-rule|after:.*)$/;
 
