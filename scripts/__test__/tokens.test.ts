@@ -1,9 +1,10 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BrandThemeText, CheckInText, QueueText } from '../../src/copy.ts';
 import { PERCENT_SCALE } from '../../src/numbers.ts';
 import { ThemeColor } from '../../src/theme.ts';
-import { isTestPath, SOURCE_FOLDER } from '../check-coverage.ts';
+import { isTestPath, SOURCE_FOLDER, sourceFilesIn } from '../check-coverage.ts';
 import {
   filesIn,
   folderWith,
@@ -33,6 +34,28 @@ enum Role {
   Ring = 'ring',
   Border = 'border',
   ImageEdge = 'image-edge',
+}
+
+enum LabColour {
+  Good = 'lab-good',
+  Waiting = 'lab-waiting',
+  Code = 'lab-code',
+  CodeCell = 'lab-code-cell',
+}
+
+enum Brand {
+  Mono = 'mono',
+  Warm = 'warm',
+  Bold = 'bold',
+}
+
+enum BrandPart {
+  Card = 'card',
+  Text = 'text',
+  Price = 'price',
+  Swatch = 'swatch',
+  Button = 'button',
+  Label = 'label',
 }
 
 enum Theme {
@@ -180,6 +203,26 @@ const PAIRS: ReadonlyArray<ColourPair> = [
 
 const THEMES: ReadonlyArray<Theme> = Object.values(Theme);
 
+const BRANDS: ReadonlyArray<Brand> = Object.values(Brand);
+
+const brandColour = (brand: Brand, part: BrandPart): string =>
+  `lab-${brand}-${part}`;
+
+const BRAND_COLOURS: ReadonlyArray<string> = BRANDS.flatMap((brand) =>
+  Object.values(BrandPart).map((part) => brandColour(brand, part)),
+);
+
+const SAME_IN_EACH_THEME: ReadonlyArray<string> = [
+  LabColour.Code,
+  LabColour.CodeCell,
+  ...BRAND_COLOURS,
+];
+
+const WITH_NO_DARK_VALUE: ReadonlyArray<string> = [
+  Role.ImageEdge,
+  ...SAME_IN_EACH_THEME,
+];
+
 const THEMED_PAIRS: ReadonlyArray<ThemedPair> = THEMES.flatMap((theme) =>
   PAIRS.map((pair) => ({ ...pair, theme })),
 );
@@ -265,7 +308,10 @@ const isReference = (value: string): boolean => COLOUR_REFERENCE.test(value);
 
 const literalRolesOf = (text: string): ReadonlyArray<string> =>
   Object.entries(coloursOf(text))
-    .filter(([role, value]) => role !== Role.ImageEdge && !isReference(value))
+    .filter(
+      ([role, value]) =>
+        !WITH_NO_DARK_VALUE.includes(role) && !isReference(value),
+    )
     .map(([role]) => colourName(role));
 
 const darkBlockProblems = (text: string): ReadonlyArray<string> => {
@@ -434,9 +480,13 @@ describe('each value the site uses is a token of @theme (I-01)', () => {
     expect(tokenProblems(css)).toEqual([]);
   });
 
-  it('has the 10 colour roles of the Colour table and the image edge of the built frames, and no other: no --color-accent', () => {
+  it('has the 10 colour roles of the Colour table, the image edge of the built frames and the 22 colours of the Lab, and no other: no --color-accent', () => {
     expect(Object.keys(coloursOf(css)).toSorted()).toEqual(
-      Object.values(Role).toSorted(),
+      [
+        ...Object.values(Role),
+        ...Object.values(LabColour),
+        ...BRAND_COLOURS,
+      ].toSorted(),
     );
   });
 
@@ -685,7 +735,7 @@ describe('each role has the two values of the Colour table (index-foundation R-0
     expect(coloursOf(css)[Role.Ring]).toBe('var(--color-primary)');
   });
 
-  it('the dark block has a value for each role with a literal value, apart from the edge of a built frame, and sets no other name', () => {
+  it('the dark block has a value for each role with a literal value, apart from the edge of a built frame and the 20 colours of the Lab that are the same in each theme, and sets no other name', () => {
     expect(darkBlockProblems(css)).toEqual([]);
   });
 
@@ -714,7 +764,194 @@ describe('each role has the two values of the Colour table (index-foundation R-0
       '@media (prefers-color-scheme: dark)',
     );
     expect(changed, 'the change did not apply').not.toBe(css);
-    expect(darkBlockProblems(changed)).toHaveLength(COLOUR_TABLE.length);
+    expect(darkBlockProblems(changed)).toHaveLength(
+      COLOUR_TABLE.length + LAB_STATE_COLOURS.length,
+    );
+  });
+});
+
+interface LabStateColour {
+  readonly colour: LabColour;
+  readonly light: string;
+  readonly dark: string;
+}
+
+interface BrandTheme {
+  readonly brand: Brand;
+  readonly colours: Readonly<Record<BrandPart, string>>;
+}
+
+const COLOURS_WITH_ONE_VALUE = 20;
+
+const LAB_STATE_COLOURS: ReadonlyArray<LabStateColour> = [
+  { colour: LabColour.Good, light: '0.62 0.17 150', dark: '0.7 0.17 150' },
+  { colour: LabColour.Waiting, light: '0.62 0.16 40', dark: '0.7 0.16 40' },
+];
+
+const BRAND_TABLE: ReadonlyArray<BrandTheme> = [
+  {
+    brand: Brand.Mono,
+    colours: {
+      [BrandPart.Card]: '1 0 0',
+      [BrandPart.Text]: '0.178 0 0',
+      [BrandPart.Price]: '0.528 0 0',
+      [BrandPart.Swatch]: '0.885 0 0',
+      [BrandPart.Button]: '0.178 0 0',
+      [BrandPart.Label]: '1 0 0',
+    },
+  },
+  {
+    brand: Brand.Warm,
+    colours: {
+      [BrandPart.Card]: '0.955 0.016 79',
+      [BrandPart.Text]: '0.304 0.035 53',
+      [BrandPart.Price]: '0.521 0.036 56',
+      [BrandPart.Swatch]: '0.799 0.055 61',
+      [BrandPart.Button]: '0.529 0.121 41',
+      [BrandPart.Label]: '0.982 0.013 71',
+    },
+  },
+  {
+    brand: Brand.Bold,
+    colours: {
+      [BrandPart.Card]: '0.229 0.063 268',
+      [BrandPart.Text]: '1 0 0',
+      [BrandPart.Price]: '0.773 0.05 272',
+      [BrandPart.Swatch]: '0.4 0.134 269',
+      [BrandPart.Button]: '0.94 0.202 122',
+      [BrandPart.Label]: '0.229 0.063 268',
+    },
+  },
+];
+
+describe('the colours of the Lab are those of its two tables (index-lab, the stores table, R-29)', () => {
+  it.each(LAB_STATE_COLOURS)(
+    '$colour is $light, and $dark in the dark theme',
+    ({ colour, light, dark }) => {
+      expect(coloursOf(css)[colour]).toBe(`oklch(${light})`);
+      expect(darkDeclarationsOf(css)[colourName(colour)]).toBe(
+        `oklch(${dark})`,
+      );
+    },
+  );
+
+  it('the code is dark on white', () => {
+    expect(coloursOf(css)[LabColour.Code]).toBe('oklch(1 0 0)');
+    expect(coloursOf(css)[LabColour.CodeCell]).toBe('oklch(0.178 0 0)');
+  });
+
+  it.each(BRAND_TABLE)(
+    '$brand has the six colours of its column',
+    ({ brand, colours }) => {
+      expect(
+        Object.fromEntries(
+          Object.values(BrandPart).map((part) => [
+            part,
+            coloursOf(css)[brandColour(brand, part)],
+          ]),
+        ),
+      ).toEqual(
+        Object.fromEntries(
+          Object.entries(colours).map(([part, value]) => [
+            part,
+            `oklch(${value})`,
+          ]),
+        ),
+      );
+    },
+  );
+
+  it('the 20 colours of the brands and of the code have no dark value', () => {
+    expect(SAME_IN_EACH_THEME).toHaveLength(COLOURS_WITH_ONE_VALUE);
+    expect(
+      SAME_IN_EACH_THEME.filter(
+        (colour) => colourName(colour) in darkDeclarationsOf(css),
+      ),
+    ).toEqual([]);
+  });
+
+  it('a copy with a dark colour of a brand fails the check', () => {
+    const changed = css.replace(
+      '      --color-lab-good: oklch(0.7 0.17 150);\n',
+      '      --color-lab-good: oklch(0.7 0.17 150);\n      --color-lab-mono-card: oklch(0.2 0 0);\n',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(darkBlockProblems(changed)).toEqual([
+      `${ThemeProblem.NameOutsideTable} --color-lab-mono-card`,
+    ]);
+  });
+});
+
+interface LabPair {
+  readonly foreground: string;
+  readonly ground: string;
+  readonly minimum: number;
+}
+
+interface ThemedLabPair extends LabPair {
+  readonly theme: Theme;
+}
+
+const LAB_PAIRS: ReadonlyArray<ThemedLabPair> = [
+  ...BRANDS.flatMap((brand) => [
+    {
+      foreground: brandColour(brand, BrandPart.Text),
+      ground: brandColour(brand, BrandPart.Card),
+    },
+    {
+      foreground: brandColour(brand, BrandPart.Price),
+      ground: brandColour(brand, BrandPart.Card),
+    },
+    {
+      foreground: brandColour(brand, BrandPart.Label),
+      ground: brandColour(brand, BrandPart.Button),
+    },
+  ]).map((pair) => ({
+    ...pair,
+    theme: Theme.Light,
+    minimum: TEXT_CONTRAST,
+  })),
+  ...THEMES.flatMap((theme) =>
+    [LabColour.Good, LabColour.Waiting].map((foreground) => ({
+      foreground,
+      ground: Role.Background,
+      theme,
+      minimum: EDGE_CONTRAST,
+    })),
+  ),
+];
+
+const labRatioOf = (
+  text: string,
+  { foreground, ground, theme }: ThemedLabPair,
+): number =>
+  contrastRatio(
+    colourOf(text, foreground, theme),
+    colourOf(text, ground, theme),
+  );
+
+describe('the contrast of the Lab (index-lab I-06)', () => {
+  it.each(LAB_PAIRS)(
+    '$theme: $foreground on $ground is $minimum:1 or more',
+    (pair) => {
+      expect(labRatioOf(css, pair)).toBeGreaterThanOrEqual(pair.minimum);
+    },
+  );
+
+  it('a copy with the lightness 0.7 of the demo page for lab-good in the light theme fails', () => {
+    const changed = css.replace(
+      '--color-lab-good: oklch(0.62 0.17 150);',
+      '--color-lab-good: oklch(0.7 0.17 150);',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(
+      labRatioOf(changed, {
+        foreground: LabColour.Good,
+        ground: Role.Background,
+        theme: Theme.Light,
+        minimum: EDGE_CONTRAST,
+      }),
+    ).toBeLessThan(EDGE_CONTRAST);
   });
 });
 
@@ -1519,13 +1756,15 @@ const RADIUS_TOKEN = tokenPattern('radius');
 const SPACING_TOKEN = tokenPattern('spacing');
 
 describe('the corners (index-foundation, the stores table)', () => {
-  it('are 6px for a link, 8px for a panel, 10px for a row and 14px for a box, with the frame of 16px of the built look and the pill', () => {
+  it('are 6px for a link, 8px for a panel, 10px for a row and 14px for a box, with the frame of 16px of the built look, the 16px and the 6px of two brands of the Lab, and the pill', () => {
     expect(tokensOf(css, RADIUS_TOKEN)).toEqual({
       link: '0.375rem',
       panel: '0.5rem',
       row: '0.625rem',
       box: '0.875rem',
       '2xl': '1rem',
+      'lab-warm': '1rem',
+      'lab-bold': '0.375rem',
       '4xl': 'calc(infinity * 1px)',
     });
   });
@@ -1582,6 +1821,12 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
     });
   });
 
+  it('a button with aria-disabled does not scale on a push (index-lab R-16)', () => {
+    expect(
+      unlayeredRuleOf(css, `${SLOT_SELECTOR}[aria-disabled='true']:active`),
+    ).toEqual({ scale: 'none' });
+  });
+
   it('with less motion a pushed button does not move, and the default variant shows its hover fill', () => {
     expect(reducedRuleOf(css, `${SLOT_SELECTOR}:active`)).toEqual({
       scale: 'none',
@@ -1603,7 +1848,11 @@ describe('the three rules with no layer (look-foundation R-04, R-05)', () => {
       'min-width: --spacing(11);',
       'min-width: --spacing(10);',
     ],
-    ['a push that moves with less motion', 'scale: none;', 'scale: 0.97;'],
+    [
+      'a push that moves with less motion',
+      'scale: none;\n    translate: none;',
+      'scale: 0.97;\n    translate: none;',
+    ],
   ])('a copy with %s fails the check', (_name, from, to) => {
     const changed = css.replace(from, to);
     expect(changed, 'the change did not apply').not.toBe(css);
@@ -1929,6 +2178,403 @@ describe('one constant holds the padding of a first screen (look-pages I-03)', (
       ),
     ).toEqual([
       `${join('components', 'band.tsx')} ${ThemeProblem.WritesFirstScreenTop}`,
+    ]);
+  });
+});
+
+interface LabRule {
+  readonly selector: string;
+  readonly declarations: Declarations;
+}
+
+const LAYER_REDUCED_BLOCKS = new RegExp(LAYER_REDUCED_BLOCK.source, 'g');
+const RULE = /([^{};]+)\{([^{}]*)\}/g;
+const TITLE_SEPARATOR = ' · ';
+const MS_PER_SECOND = 1_000;
+const HOLD_DURATION = '--hold-duration';
+const FILLING_RULE = ".lab-ticket[data-phase='filling'] .lab-fill";
+const DONE_FILL_RULE = ".lab-ticket[data-phase='done'] .lab-fill";
+const FILL_RULE = '.lab-fill';
+const TICKET_RULE = '.lab-ticket';
+const SHOP_HIGHLIGHT_RULE = '.lab-shop-highlight';
+const LABEL_RULE = '.lab-label';
+const SHOWN_LABEL_RULE = `${LABEL_RULE}[data-place='shown']`;
+
+const rulesIn = (block: string): ReadonlyArray<LabRule> =>
+  Array.from(block.matchAll(RULE)).flatMap(([, selectors = '', body = '']) =>
+    selectors.split(/,\n/).map((selector) => ({
+      selector: selector.trim(),
+      declarations: onOneLine(declarationsIn(body)),
+    })),
+  );
+
+const labReducedRulesOf = (text: string): ReadonlyArray<LabRule> =>
+  Array.from(text.matchAll(LAYER_REDUCED_BLOCKS))
+    .flatMap(([, block = '']) => rulesIn(block))
+    .filter(({ selector }) => selector.startsWith('.lab-'));
+
+const labReducedRuleOf = (text: string, selector: string): Declarations =>
+  Object.assign(
+    {},
+    ...labReducedRulesOf(text)
+      .filter((rule) => rule.selector === selector)
+      .map((rule) => rule.declarations),
+  );
+
+const labRuleOf = (selector: string, text: string = css): Declarations =>
+  onOneLine(layerRuleOf(text, selector));
+
+interface BrandShape {
+  readonly brand: Brand;
+  readonly selector: string;
+  readonly radius: string;
+  readonly highlight: string;
+}
+
+const BRAND_SHAPES: ReadonlyArray<BrandShape> = [
+  {
+    brand: Brand.Mono,
+    selector: '.lab-shop',
+    radius: '0px',
+    highlight: 'inset(0 66.667% 0 0 round 999px)',
+  },
+  {
+    brand: Brand.Warm,
+    selector: ".lab-shop:has([value='warm']:checked)",
+    radius: 'var(--radius-lab-warm)',
+    highlight: 'inset(0 33.333% 0 33.333% round 999px)',
+  },
+  {
+    brand: Brand.Bold,
+    selector: ".lab-shop:has([value='bold']:checked)",
+    radius: 'var(--radius-lab-bold)',
+    highlight: 'inset(0 0 0 66.667% round 999px)',
+  },
+];
+
+const LAB_TRANSITIONS: ReadonlyArray<readonly [string, string]> = [
+  [SHOP_HIGHLIGHT_RULE, 'clip-path 250ms var(--ease-out)'],
+  [
+    '.lab-shop-card',
+    'background-color 250ms var(--ease-standard), color 250ms var(--ease-standard), border-color 250ms var(--ease-standard), border-radius 250ms var(--ease-out)',
+  ],
+  [
+    '.lab-shop-swatch',
+    'background-color 250ms var(--ease-standard), border-radius 250ms var(--ease-out)',
+  ],
+  ['.lab-shop-price', 'color 250ms var(--ease-standard)'],
+  [
+    '.lab-shop-button',
+    'background-color 250ms var(--ease-standard), color 250ms var(--ease-standard), border-radius 250ms var(--ease-out), scale 150ms var(--ease-out)',
+  ],
+  [
+    ".lab-ticket[data-phase='done'] .lab-ticket-code",
+    'opacity 300ms var(--ease-standard)',
+  ],
+  [
+    ".lab-ticket[data-phase='done'] .lab-check path",
+    'stroke-dashoffset 300ms var(--ease-out) 80ms',
+  ],
+  ['.lab-hold-face', 'scale 150ms var(--ease-out)'],
+  [FILL_RULE, 'clip-path 200ms var(--ease-out)'],
+  [FILLING_RULE, `clip-path var(${HOLD_DURATION}) linear`],
+  [DONE_FILL_RULE, 'none'],
+  ['.lab-dot', 'background-color 150ms var(--ease-standard)'],
+  [
+    '.lab-line',
+    'opacity 220ms var(--ease-out), translate 220ms var(--ease-out), filter 220ms var(--ease-out)',
+  ],
+  [
+    LABEL_RULE,
+    'opacity 180ms var(--ease-out), translate 180ms var(--ease-out), filter 180ms var(--ease-out)',
+  ],
+  [`${LABEL_RULE}[data-place='above']`, 'none'],
+];
+
+describe('the rules of the Lab (index-lab R-05, R-08, R-09, R-11, R-15, R-17)', () => {
+  it.each(BRAND_SHAPES)(
+    '$brand sets its six colours, its corner and the clip of its item on lab-shop',
+    ({ brand, selector, radius, highlight }) => {
+      expect(labRuleOf(selector)).toEqual({
+        ...Object.fromEntries(
+          Object.values(BrandPart).map((part) => [
+            `--shop-${part}`,
+            `var(${colourName(brandColour(brand, part))})`,
+          ]),
+        ),
+        '--shop-radius': radius,
+        '--shop-highlight': highlight,
+      });
+    },
+  );
+
+  it('only the Warm card changes the face', () => {
+    expect(
+      labRuleOf(".lab-shop:has([value='warm']:checked) .lab-shop-card"),
+    ).toEqual({ 'font-family': 'var(--font-lab-warm)' });
+    expect(css).toContain('--font-lab-warm: serif;');
+    expect(css.match(/var\(--font-lab-warm\)/g)).toHaveLength(1);
+  });
+
+  it('the label of Mono is in capitals at 0.86em with a tracking of 0.04em', () => {
+    expect(
+      labRuleOf(".lab-shop:has([value='mono']:checked) .lab-shop-button"),
+    ).toEqual({
+      'font-size': '0.86em',
+      'letter-spacing': '0.04em',
+      'text-transform': 'uppercase',
+    });
+  });
+
+  it.each(LAB_TRANSITIONS)('%s has the transition %s', (selector, value) => {
+    expect(labRuleOf(selector).transition).toBe(value);
+  });
+
+  it('the code and the check have a transition only in Done, so Undo changes them with no movement', () => {
+    expect(labRuleOf('.lab-ticket-code').transition).toBeUndefined();
+    expect(labRuleOf('.lab-check path').transition).toBeUndefined();
+  });
+
+  it('the fill goes from its left edge to its full width', () => {
+    expect(labRuleOf(FILL_RULE)['clip-path']).toBe('inset(0 100% 0 0)');
+    expect(labRuleOf(FILLING_RULE)['clip-path']).toBe('inset(0 0 0 0)');
+  });
+
+  it('the face scales on a push, and not the button', () => {
+    expect(labRuleOf('.lab-hold:active .lab-hold-face')).toEqual({
+      scale: '0.97',
+    });
+    expect(labRuleOf('.lab-hold:active')).toEqual({});
+    expect(labRuleOf('.lab-hold')).toEqual({ '-webkit-touch-callout': 'none' });
+  });
+
+  it('a line and a label that do not show have their opacity, distance and blur, and the lines return 60ms apart', () => {
+    expect(labRuleOf(".lab-player[data-phase='restarting'] .lab-line")).toEqual(
+      {
+        opacity: '0',
+        translate: '0 --spacing(1.5)',
+        filter: 'blur(3px)',
+      },
+    );
+    expect(labRuleOf(LABEL_RULE)).toMatchObject({
+      opacity: '0',
+      filter: 'blur(3px)',
+    });
+    expect(labRuleOf(`${LABEL_RULE}[data-place='above']`).translate).toBe(
+      '0 --spacing(-2.5)',
+    );
+    expect(labRuleOf(`${LABEL_RULE}[data-place='below']`).translate).toBe(
+      '0 --spacing(2.5)',
+    );
+    expect(
+      ['2', '3'].map(
+        (place) =>
+          labRuleOf(
+            `.lab-player[data-phase='restored'] .lab-line:nth-child(${place})`,
+          )['transition-delay'],
+      ),
+    ).toEqual(['60ms', '120ms']);
+  });
+
+  it('the bar goes from 0.28 to its full length in 48s, and only data-moving starts it', () => {
+    expect(labRuleOf('.lab-bar').animation).toBe(
+      'bar-extend 48s linear infinite paused',
+    );
+    expect(labRuleOf('.lab-bar[data-moving]')).toEqual({
+      'animation-play-state': 'running',
+    });
+    expect(css).toMatch(
+      /@keyframes bar-extend \{\s*from \{\s*transform: scaleX\(0\.28\);\s*\}\s*to \{\s*transform: scaleX\(1\);/,
+    );
+  });
+});
+
+const MOVED_BY_TRANSITION = /clip-path|translate|transform|scale|filter|all/;
+const STILL_PARTS: ReadonlyArray<string> = [
+  SHOP_HIGHLIGHT_RULE,
+  '.lab-shop-card',
+  '.lab-shop-swatch',
+  '.lab-shop-price',
+  '.lab-shop-button',
+  ".lab-ticket[data-phase='done'] .lab-ticket-code",
+  ".lab-ticket[data-phase='done'] .lab-check path",
+];
+
+const reducedLabProblems = (text: string): ReadonlyArray<string> => [
+  ...STILL_PARTS.filter(
+    (selector) => labReducedRuleOf(text, selector).transition !== 'none',
+  ),
+  ...['.lab-shop-button:active', '.lab-hold:active .lab-hold-face'].filter(
+    (selector) => labReducedRuleOf(text, selector).scale !== 'none',
+  ),
+  ...['.lab-player[data-phase] .lab-line', '.lab-label[data-place]'].filter(
+    (selector) => {
+      const rule = labReducedRuleOf(text, selector);
+      return (
+        rule['transition-property'] !== 'opacity' ||
+        rule.translate !== 'none' ||
+        rule.filter !== 'none'
+      );
+    },
+  ),
+  ...labReducedRulesOf(text)
+    .filter(({ declarations }) =>
+      MOVED_BY_TRANSITION.test(declarations.transition ?? ''),
+    )
+    .map(({ selector }) => selector),
+];
+
+describe('the Lab with less motion (index-lab R-18)', () => {
+  it('has no transition of a position, a clip or a scale', () => {
+    expect(reducedLabProblems(css)).toEqual([]);
+  });
+
+  it('the fill is an opacity from 0 to 1 in the time of the hold, and returns in 200ms', () => {
+    expect(labReducedRuleOf(css, FILL_RULE)).toEqual({
+      'clip-path': 'none',
+      opacity: '0',
+      transition: 'opacity 200ms var(--ease-out)',
+    });
+    expect(labReducedRuleOf(css, FILLING_RULE)).toEqual({
+      'clip-path': 'none',
+      opacity: '1',
+      transition: `opacity var(${HOLD_DURATION}) linear`,
+    });
+  });
+
+  it('the bar does not move, at 0.4 of its length', () => {
+    expect(labReducedRuleOf(css, '.lab-bar')).toEqual({
+      animation: 'none',
+      transform: 'scaleX(0.4)',
+    });
+  });
+
+  it.each([
+    [
+      'a fill that moves',
+      'transition: opacity 200ms var(--ease-out);',
+      'transition: clip-path 200ms var(--ease-out);',
+    ],
+    [
+      'a line that moves',
+      'transition-property: opacity;',
+      'transition-property: opacity, translate;',
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(reducedLabProblems(changed)).not.toEqual([]);
+  });
+});
+
+const secondsText = (duration: string | undefined): string =>
+  `${Number.parseFloat(duration ?? '') / MS_PER_SECOND}s`;
+
+const FIRST_TRANSITION =
+  /^(?<property>[\w-]+) (?<duration>\S+) (?:var\(--(?<token>[\w-]+)\)|(?<curve>\w+))/;
+
+const captionsOf = (text: string): ReadonlyArray<string> => {
+  const highlight = FIRST_TRANSITION.exec(
+    labRuleOf(SHOP_HIGHLIGHT_RULE, text).transition ?? '',
+  )?.groups;
+  const filling = FIRST_TRANSITION.exec(
+    labRuleOf(FILLING_RULE, text).transition ?? '',
+  )?.groups;
+  const label = FIRST_TRANSITION.exec(
+    labRuleOf(LABEL_RULE, text).transition ?? '',
+  )?.groups;
+  const holdDuration = labRuleOf(TICKET_RULE, text)[HOLD_DURATION];
+  return [
+    [highlight?.property, highlight?.duration].join(TITLE_SEPARATOR),
+    [
+      'hold',
+      `${filling?.duration === `var(${HOLD_DURATION})` ? secondsText(holdDuration) : filling?.duration} ${filling?.curve}`,
+    ].join(TITLE_SEPARATOR),
+    [
+      labRuleOf(SHOWN_LABEL_RULE, text)['transition-duration'],
+      label?.token,
+    ].join(TITLE_SEPARATOR),
+  ];
+};
+
+const CAPTION_VALUES: ReadonlyArray<string> = [
+  BrandThemeText.Method,
+  CheckInText.Method,
+  QueueText.Method,
+];
+
+describe('the value of each caption agrees with its rule (index-lab I-01)', () => {
+  it('for the clip-path, the hold and the label', () => {
+    expect(captionsOf(css)).toEqual(CAPTION_VALUES);
+  });
+
+  it.each([
+    [
+      'a fill of 1,000ms',
+      `${HOLD_DURATION}: 1200ms;`,
+      `${HOLD_DURATION}: 1000ms;`,
+    ],
+    [
+      'a highlight of 300ms',
+      'transition: clip-path 250ms',
+      'transition: clip-path 300ms',
+    ],
+    [
+      'a label of 180ms',
+      'transition-duration: 200ms;',
+      'transition-duration: 180ms;',
+    ],
+    [
+      'a fill on ease-out',
+      `clip-path var(${HOLD_DURATION}) linear`,
+      `clip-path var(${HOLD_DURATION}) var(--ease-out)`,
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(captionsOf(changed)).not.toEqual(CAPTION_VALUES);
+  });
+});
+
+const BRAND_TOKEN = /lab-(?:mono|warm|bold)\b/;
+const BRAND_REFERENCE = /var\(--(?:color|radius|font)-lab-(?:mono|warm|bold)\b/;
+const SHOP_SELECTOR = /^\.lab-shop\b/;
+const LAB_FIXTURE_FOLDER = 'jl-lab-colours-';
+
+const brandUsesOutsideShop = (
+  text: string,
+  folder: string,
+): ReadonlyArray<string> => [
+  ...rulesIn(split(text).outside)
+    .filter(
+      ({ selector, declarations }) =>
+        !SHOP_SELECTOR.test(selector) &&
+        BRAND_REFERENCE.test(Object.values(declarations).join()),
+    )
+    .map(({ selector }) => selector),
+  ...sourceFilesIn(folder)
+    .filter((path) => BRAND_TOKEN.test(readFileSync(path, 'utf8')))
+    .map((path) => relative(folder, path)),
+];
+
+describe('a colour, a corner and a face of a brand stay in its card (index-lab I-05)', () => {
+  it('only the rules of lab-shop use one, and no file of src/ names one', () => {
+    expect(brandUsesOutsideShop(css, SOURCE_FOLDER)).toEqual([]);
+  });
+
+  it('a copy with bg-lab-warm-card in a different file fails, and a rule of a different part too', () => {
+    const folder = folderWith(LAB_FIXTURE_FOLDER, {
+      'part.tsx':
+        'export const Part = () => <p className="bg-lab-warm-card" />;\n',
+    });
+    expect(brandUsesOutsideShop(css, folder)).toEqual(['part.tsx']);
+    const changed = css.replace(
+      '  .lab-track {\n    background-color: var(--color-muted);',
+      '  .lab-track {\n    background-color: var(--color-lab-bold-button);',
+    );
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(brandUsesOutsideShop(changed, SOURCE_FOLDER)).toEqual([
+      '.lab-track',
     ]);
   });
 });
