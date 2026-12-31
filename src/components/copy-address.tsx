@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import type { ContactText } from '../copy';
 import { CONTACT_ADDRESS } from '../site';
 import { CopyIcons } from './copy-icons';
@@ -13,6 +13,7 @@ import {
   settled,
   started,
 } from './copy-steps';
+import { useHydrated } from './use-hydrated';
 
 export const COPIED_MS = 2_000;
 
@@ -22,15 +23,6 @@ interface CopyAddressProps {
   readonly refusedLine: ContactText;
   readonly buttonClass: string;
 }
-
-const subscribeToNothing = (): (() => void) => () => undefined;
-
-const useHydrated = (): boolean =>
-  useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
 
 export const CopyAddress = ({
   copyLabel,
