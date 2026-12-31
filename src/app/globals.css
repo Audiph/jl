@@ -13,6 +13,28 @@
   --color-primary-foreground: var(--color-background);
   --color-ring: var(--color-primary);
   --color-image-edge: oklch(0 0 0 / 0.1);
+  --color-lab-good: oklch(0.62 0.17 150);
+  --color-lab-waiting: oklch(0.62 0.16 40);
+  --color-lab-code: oklch(1 0 0);
+  --color-lab-code-cell: oklch(0.178 0 0);
+  --color-lab-mono-card: oklch(1 0 0);
+  --color-lab-mono-text: oklch(0.178 0 0);
+  --color-lab-mono-price: oklch(0.528 0 0);
+  --color-lab-mono-swatch: oklch(0.885 0 0);
+  --color-lab-mono-button: oklch(0.178 0 0);
+  --color-lab-mono-label: oklch(1 0 0);
+  --color-lab-warm-card: oklch(0.955 0.016 79);
+  --color-lab-warm-text: oklch(0.304 0.035 53);
+  --color-lab-warm-price: oklch(0.521 0.036 56);
+  --color-lab-warm-swatch: oklch(0.799 0.055 61);
+  --color-lab-warm-button: oklch(0.529 0.121 41);
+  --color-lab-warm-label: oklch(0.982 0.013 71);
+  --color-lab-bold-card: oklch(0.229 0.063 268);
+  --color-lab-bold-text: oklch(1 0 0);
+  --color-lab-bold-price: oklch(0.773 0.05 272);
+  --color-lab-bold-swatch: oklch(0.4 0.134 269);
+  --color-lab-bold-button: oklch(0.94 0.202 122);
+  --color-lab-bold-label: oklch(0.229 0.063 268);
 
   --text-*: initial;
   --text-sm: 0.9375rem;
@@ -24,7 +46,11 @@
   --radius-row: 0.625rem;
   --radius-box: 0.875rem;
   --radius-2xl: 1rem;
+  --radius-lab-warm: 1rem;
+  --radius-lab-bold: 0.375rem;
   --radius-4xl: calc(infinity * 1px);
+
+  --font-lab-warm: serif;
 
   --ease-*: initial;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -188,6 +214,8 @@
       --color-border: oklch(0.26 0.006 250);
       --color-input: oklch(0.52 0.01 250);
       --color-primary: oklch(0.74 0.09 250);
+      --color-lab-good: oklch(0.7 0.17 150);
+      --color-lab-waiting: oklch(0.7 0.16 40);
     }
   }
 
@@ -245,6 +273,281 @@
     }
   }
 
+  .lab-shop {
+    --shop-card: var(--color-lab-mono-card);
+    --shop-text: var(--color-lab-mono-text);
+    --shop-price: var(--color-lab-mono-price);
+    --shop-swatch: var(--color-lab-mono-swatch);
+    --shop-button: var(--color-lab-mono-button);
+    --shop-label: var(--color-lab-mono-label);
+    --shop-radius: 0px;
+    --shop-highlight: inset(0 66.667% 0 0 round 999px);
+  }
+
+  .lab-shop:has([value='warm']:checked) {
+    --shop-card: var(--color-lab-warm-card);
+    --shop-text: var(--color-lab-warm-text);
+    --shop-price: var(--color-lab-warm-price);
+    --shop-swatch: var(--color-lab-warm-swatch);
+    --shop-button: var(--color-lab-warm-button);
+    --shop-label: var(--color-lab-warm-label);
+    --shop-radius: var(--radius-lab-warm);
+    --shop-highlight: inset(0 33.333% 0 33.333% round 999px);
+  }
+
+  .lab-shop:has([value='bold']:checked) {
+    --shop-card: var(--color-lab-bold-card);
+    --shop-text: var(--color-lab-bold-text);
+    --shop-price: var(--color-lab-bold-price);
+    --shop-swatch: var(--color-lab-bold-swatch);
+    --shop-button: var(--color-lab-bold-button);
+    --shop-label: var(--color-lab-bold-label);
+    --shop-radius: var(--radius-lab-bold);
+    --shop-highlight: inset(0 0 0 66.667% round 999px);
+  }
+
+  .lab-shop:has([value='warm']:checked) .lab-shop-card {
+    font-family: var(--font-lab-warm);
+  }
+
+  .lab-shop:has([value='mono']:checked) .lab-shop-button {
+    font-size: 0.86em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .lab-shop-highlight {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+    clip-path: var(--shop-highlight);
+    transition: clip-path 250ms var(--ease-out);
+  }
+
+  .lab-shop-card {
+    border-color: --alpha(var(--shop-text) / 12%);
+    border-radius: var(--shop-radius);
+    background-color: var(--shop-card);
+    color: var(--shop-text);
+    transition:
+      background-color 250ms var(--ease-standard),
+      color 250ms var(--ease-standard),
+      border-color 250ms var(--ease-standard),
+      border-radius 250ms var(--ease-out);
+  }
+
+  .lab-shop-swatch {
+    border-radius: calc(var(--shop-radius) * 0.6);
+    background-color: var(--shop-swatch);
+    transition:
+      background-color 250ms var(--ease-standard),
+      border-radius 250ms var(--ease-out);
+  }
+
+  .lab-shop-price {
+    color: var(--shop-price);
+    transition: color 250ms var(--ease-standard);
+  }
+
+  .lab-shop-button {
+    border-radius: var(--shop-radius);
+    background-color: var(--shop-button);
+    color: var(--shop-label);
+    transition:
+      background-color 250ms var(--ease-standard),
+      color 250ms var(--ease-standard),
+      border-radius 250ms var(--ease-out),
+      scale 150ms var(--ease-out);
+  }
+
+  .lab-shop-button:active {
+    scale: 0.97;
+  }
+
+  .lab-ticket {
+    --hold-duration: 1200ms;
+  }
+
+  .lab-ticket[data-phase='done'] .lab-ticket-code {
+    opacity: 0.35;
+    transition: opacity 300ms var(--ease-standard);
+  }
+
+  .lab-check {
+    fill: none;
+    stroke: var(--color-lab-good);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: --spacing(-0.5);
+  }
+
+  .lab-check path {
+    stroke-dasharray: 20;
+    stroke-dashoffset: 20;
+  }
+
+  .lab-ticket[data-phase='done'] .lab-check path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 300ms var(--ease-out) 80ms;
+  }
+
+  .lab-hold {
+    -webkit-touch-callout: none;
+  }
+
+  .lab-hold-face {
+    transition: scale 150ms var(--ease-out);
+  }
+
+  .lab-hold:active .lab-hold-face {
+    scale: 0.97;
+  }
+
+  .lab-fill {
+    background-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 200ms var(--ease-out);
+  }
+
+  .lab-ticket[data-phase='filling'] .lab-fill {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path var(--hold-duration) linear;
+  }
+
+  .lab-ticket[data-phase='done'] .lab-fill {
+    transition: none;
+  }
+
+  .lab-dot {
+    background-color: var(--color-lab-good);
+    transition: background-color 150ms var(--ease-standard);
+  }
+
+  .lab-player[data-phase='restarting'] .lab-dot {
+    background-color: var(--color-lab-waiting);
+  }
+
+  .lab-track {
+    background-color: var(--color-muted);
+  }
+
+  .lab-bar {
+    background-color: var(--color-foreground);
+    animation: bar-extend 48s linear infinite paused;
+  }
+
+  .lab-bar[data-moving] {
+    animation-play-state: running;
+  }
+
+  .lab-line {
+    transition:
+      opacity 220ms var(--ease-out),
+      translate 220ms var(--ease-out),
+      filter 220ms var(--ease-out);
+  }
+
+  .lab-player[data-phase='restarting'] .lab-line {
+    opacity: 0;
+    translate: 0 --spacing(1.5);
+    filter: blur(3px);
+  }
+
+  .lab-player[data-phase='restored'] .lab-line:nth-child(2) {
+    transition-delay: 60ms;
+  }
+
+  .lab-player[data-phase='restored'] .lab-line:nth-child(3) {
+    transition-delay: 120ms;
+  }
+
+  .lab-label {
+    opacity: 0;
+    filter: blur(3px);
+    transition:
+      opacity 180ms var(--ease-out),
+      translate 180ms var(--ease-out),
+      filter 180ms var(--ease-out);
+  }
+
+  .lab-label[data-place='above'] {
+    translate: 0 --spacing(-2.5);
+    transition: none;
+  }
+
+  .lab-label[data-place='below'] {
+    translate: 0 --spacing(2.5);
+  }
+
+  .lab-label[data-place='shown'] {
+    opacity: 1;
+    filter: none;
+    transition-duration: 200ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lab-shop-highlight,
+    .lab-shop-card,
+    .lab-shop-swatch,
+    .lab-shop-price,
+    .lab-shop-button {
+      transition: none;
+    }
+
+    .lab-shop-button:active,
+    .lab-hold:active .lab-hold-face {
+      scale: none;
+    }
+
+    .lab-ticket[data-phase='done'] .lab-ticket-code,
+    .lab-ticket[data-phase='done'] .lab-check path {
+      transition: none;
+    }
+
+    .lab-fill {
+      clip-path: none;
+      opacity: 0;
+      transition: opacity 200ms var(--ease-out);
+    }
+
+    .lab-ticket[data-phase='filling'] .lab-fill {
+      clip-path: none;
+      opacity: 1;
+      transition: opacity var(--hold-duration) linear;
+    }
+
+    .lab-bar {
+      animation: none;
+      transform: scaleX(0.4);
+    }
+
+    .lab-player[data-phase] .lab-line,
+    .lab-label[data-place] {
+      translate: none;
+      filter: none;
+      transition-property: opacity;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .lab-shop-highlight,
+    .lab-fill {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .lab-bar {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+
+    .lab-track {
+      outline: 1px solid CanvasText;
+    }
+  }
+
   .intro-play .intro-line .line-rule {
     animation: line-extend var(--line-duration) var(--ease-out-expo) both;
     animation-delay: var(--intro-line-delay);
@@ -292,6 +595,10 @@
   translate: none;
 }
 
+[data-slot='button'][aria-disabled='true']:active {
+  scale: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot='button']:active {
     scale: none;
@@ -325,5 +632,15 @@
 @keyframes line-extend {
   from {
     transform: scaleX(0);
+  }
+}
+
+@keyframes bar-extend {
+  from {
+    transform: scaleX(0.28);
+  }
+
+  to {
+    transform: scaleX(1);
   }
 }

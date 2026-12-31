@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ButtonLink } from '../components/button-link';
 import { Column } from '../components/column';
 import { ContactBlock } from '../components/contact-block';
+import { Lab } from '../components/lab';
 import { PageSection } from '../components/page-section';
 import { RoleEntry } from '../components/role-entry';
 import { RowList } from '../components/row-list';
@@ -25,6 +26,7 @@ import {
   HeroText,
   homeDescription,
   HowIWorkText,
+  LabText,
   LinkLabel,
   nameAndRole,
   testingLine,
@@ -77,6 +79,9 @@ const HomePage = () => (
           <WorkEntry key={study.slug} study={study} />
         ))}
       </RowList>
+    </PageSection>
+    <PageSection id={SectionId.Lab} heading={LabText.Heading} isScreenOnly>
+      <Lab />
     </PageSection>
     <PageSection heading={HowIWorkText.Heading}>
       <ul role="list">

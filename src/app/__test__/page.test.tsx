@@ -20,6 +20,7 @@ import {
   Glyph,
   HeroText,
   HowIWorkText,
+  LabText,
   LinkLabel,
   testingLine,
   valueText,
@@ -195,7 +196,7 @@ describe('the Work section (motion-foundation R-15)', () => {
 });
 
 describe('the sections that a header link goes to (Next 34, backlog item 27 (c))', () => {
-  it.each([SectionId.Work, SectionId.Contact])(
+  it.each([SectionId.Work, SectionId.Lab, SectionId.Contact])(
     'section#%s can take the focus of a script, is not in the tab order, draws no outline when it has it, and is named by its heading',
     (id) => {
       render(<HomePage />);
@@ -214,7 +215,7 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
     },
   );
 
-  it('names the two sections Work and Write to me', () => {
+  it('names the three sections Work, Lab and Write to me (index-lab R-01)', () => {
     render(<HomePage />);
     expect(
       screen
@@ -222,9 +223,11 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
         .map((region) => region.getAttribute('aria-labelledby')),
     ).toEqual([
       sectionHeadingId(SectionId.Work),
+      sectionHeadingId(SectionId.Lab),
       sectionHeadingId(SectionId.Contact),
     ]);
     expect(screen.getByRole('region', { name: WorkText.Heading })).toBeTruthy();
+    expect(screen.getByRole('region', { name: LabText.Heading })).toBeTruthy();
     expect(
       screen.getByRole('region', { name: ContactText.Heading }),
     ).toBeTruthy();
@@ -236,16 +239,17 @@ describe('the sections that a header link goes to (Next 34, backlog item 27 (c))
       sectionsOf(container)
         .filter((section) => section.hasAttribute('tabindex'))
         .map((section) => section.id),
-    ).toEqual([SectionId.Work, SectionId.Contact]);
+    ).toEqual([SectionId.Work, SectionId.Lab, SectionId.Contact]);
   });
 });
 
 describe('the home page with no script (motion-foundation R-11)', () => {
-  it('holds the four sections with their text, their pictures and their links in the HTML, with no style and nothing hidden (index-home R-15)', () => {
+  it('holds the five sections with their text, their pictures and their links in the HTML, with no style and nothing hidden (index-home R-15)', () => {
     const html = renderToStaticMarkup(<HomePage />);
     expect(html).toContain(WorkText.Body);
     expect(html).toContain(`id="${SectionId.Work}"`);
     expect(html.match(/<h2[^>]*>.*?<\/h2>/)?.[0]).toContain(WorkText.Heading);
+    expect(html).toContain(LabText.Body);
     expect(html).toContain(HowIWorkText.Spec);
     expect(html).toContain(ExperienceText.Note);
     expect(html).toContain(ContactText.Body);
@@ -258,12 +262,13 @@ describe('the home page with no script (motion-foundation R-11)', () => {
 enum HomeSection {
   Intro = 0,
   Work = 1,
-  HowIWork = 2,
-  Experience = 3,
-  Contact = 4,
+  Lab = 2,
+  HowIWork = 3,
+  Experience = 4,
+  Contact = 5,
 }
 
-const SECTION_COUNT = 5;
+const SECTION_COUNT = 6;
 const SECTION_GAP: ReadonlyArray<string> = ['mt-14', 'sm:mt-18'];
 const BUILT_LOOK_CLASS =
   /^(?:(?:md:|lg:)?py-(?:20|28|36)|type-(?:title|heading|lead|label)|max-w-(?:lead|body)|line-rule|after:.*)$/;
@@ -367,8 +372,8 @@ const ROLE_ROWS: ReadonlyArray<ReadonlyArray<string>> = [
   ['Desktop Engineer', 'Teleperformance, Philippines', 'Jun 2019 to Jun 2021'],
 ];
 
-describe('the sections of the home page (index-home R-20, R-22)', () => {
-  it('are Work, How I work, Experience and Write to me after the intro, each with 72px above it, 56px below sm, and no padding and no hairline', () => {
+describe('the sections of the home page (index-home R-20, index-lab R-02, R-21, R-32)', () => {
+  it('are Work, Lab, How I work, Experience and Write to me after the intro, each with 72px above it, 56px below sm, and no padding and no hairline', () => {
     const { container } = render(<HomePage />);
     const sections = sectionsOf(container);
     expect(sections).toHaveLength(SECTION_COUNT);
@@ -382,6 +387,7 @@ describe('the sections of the home page (index-home R-20, R-22)', () => {
         ]),
     ).toEqual([
       ['SECTION', 'Work', [...SECTION_GAP, FOCUS_TARGET_CLASS]],
+      ['SECTION', 'Lab', [...SECTION_GAP, 'print:hidden', FOCUS_TARGET_CLASS]],
       ['SECTION', 'How I work', SECTION_GAP],
       ['SECTION', 'Experience', SECTION_GAP],
       ['SECTION', 'Write to me', [...SECTION_GAP, FOCUS_TARGET_CLASS]],
@@ -517,9 +523,14 @@ describe('the address in the HTML (home-sections I-03, R-10, R-15)', () => {
   });
 
   it('the server render hides the copy button', () => {
-    const html = renderToStaticMarkup(<HomePage />);
+    const page = new DOMParser().parseFromString(
+      renderToStaticMarkup(<HomePage />),
+      'text/html',
+    );
     expect(
-      html.match(/<button[^>]*class="([^"]*)"/)?.[1]?.split(' '),
+      classesOf(
+        page.getElementById(SectionId.Contact)?.querySelector('button'),
+      ),
     ).toContain('invisible');
   });
 });
