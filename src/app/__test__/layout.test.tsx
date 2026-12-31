@@ -150,7 +150,7 @@ describe('the header holds the top row (index-foundation R-06, R-08, R-14, I-07)
     vi.mocked(usePathname).mockReturnValue(Route.Home);
   });
 
-  it('has the name and the role, then the navigation Main with Work and Résumé', () => {
+  it('has the name and the role, then the navigation Main with Work, Lab and Résumé', () => {
     const header = headerOf();
     expect(header.textContent).toBe(
       [
@@ -158,6 +158,7 @@ describe('the header holds the top row (index-foundation R-06, R-08, R-14, I-07)
         PROFILE.name,
         ResumeText.Role,
         LinkLabel.Work,
+        LinkLabel.Lab,
         LinkLabel.Resume,
       ].join(''),
     );

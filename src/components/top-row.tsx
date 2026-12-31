@@ -13,6 +13,7 @@ interface NavItem {
 
 const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { href: Route.Work, label: LinkLabel.Work },
+  { href: Route.Lab, label: LinkLabel.Lab },
   { href: Route.Resume, label: LinkLabel.Resume },
 ];
 

@@ -3,6 +3,7 @@ import type { StudySlug } from './content/studies';
 export enum Route {
   Home = '/',
   Work = '/#work',
+  Lab = '/#lab',
   Resume = '/resume',
   ResumePdf = '/jeff-lagarde-resume.pdf',
   Sitemap = '/sitemap.xml',
@@ -12,6 +13,7 @@ export const MAIN_ID = 'content';
 
 export enum SectionId {
   Work = 'work',
+  Lab = 'lab',
   Contact = 'contact',
 }
 

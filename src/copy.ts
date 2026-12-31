@@ -11,6 +11,7 @@ import {
   BRITISH_ENGLISH,
   formatCount,
   formatPercentRoundedDown,
+  formatPounds,
 } from './format';
 import type { Education } from './content/education';
 import {
@@ -36,6 +37,7 @@ import type { Technology } from './content/technologies';
 
 export enum LinkLabel {
   Work = 'Work',
+  Lab = 'Lab',
   Resume = 'Résumé',
   WriteToMe = 'Write to me',
   ReadResume = 'Read the résumé',
@@ -93,6 +95,66 @@ export enum WorkText {
   Heading = 'Work',
   Body = 'Three projects I can talk about in public. Most client work stays under contract, and the rest is in the résumé.',
 }
+
+export enum LabText {
+  Heading = LinkLabel.Lab,
+  Body = 'Three small pieces, one for each project above. I made them for this page, and they all work.',
+}
+
+export enum BrandThemeText {
+  Title = 'One storefront, a theme for each brand',
+  Line = 'The highlight of the control is one clip-path that moves.',
+  Method = 'clip-path · 250ms',
+  Group = 'Brand theme',
+  Mono = 'Mono',
+  Warm = 'Warm',
+  Bold = 'Bold',
+  Product = 'Wool coat',
+  AddToBag = 'Add to bag',
+}
+
+const COAT_PRICE_POUNDS = 120;
+
+export const COAT_PRICE = formatPounds(COAT_PRICE_POUNDS);
+
+export enum CheckInText {
+  Title = 'A check-in made as a hold',
+  Line = 'Hold the button. Release it early and it returns.',
+  Method = 'hold · 1.2s linear',
+  Visit = 'Farm visit',
+  Details = '2 adults · Sat 10:00',
+  NotCheckedIn = 'Not checked in',
+  CheckedIn = 'Checked in at 10:02',
+  Hold = 'Hold to check in',
+  Undo = 'Undo',
+  OnePress = 'One press starts the check-in. A second press stops it.',
+}
+
+export enum QueueText {
+  Title = 'A queue that is still there after a restart',
+  Line = 'The label changes in place, and the queue returns in sequence.',
+  Method = '200ms · ease-out',
+  Station = 'Night bus',
+  Channel = 'Radio · General',
+  Pause = 'Pause',
+  Play = 'Play',
+  Live = 'live',
+  Offline = 'offline',
+  Restart = 'Restart the bot',
+  Restarting = 'Restarting…',
+  Restored = 'Queue restored',
+}
+
+export interface QueueTrack {
+  readonly title: string;
+  readonly time: string;
+}
+
+export const QUEUE_TRACKS: ReadonlyArray<QueueTrack> = [
+  { title: 'Paper lanterns', time: '3:02' },
+  { title: 'Low tide', time: '4:10' },
+  { title: 'Second floor', time: '2:48' },
+];
 
 export enum HowIWorkText {
   Heading = 'How I work',

@@ -51,4 +51,20 @@ describe('PageSection (index-home R-20)', () => {
       FOCUS_TARGET_CLASS,
     ]);
   });
+
+  it.each([{ id: SectionId.Lab }, {}])(
+    'with isScreenOnly and %j it does not print, and keeps its other classes (index-lab R-21)',
+    (props) => {
+      const { container } = render(
+        <PageSection heading={HEADING} isScreenOnly {...props}>
+          <p>{CONTENT}</p>
+        </PageSection>,
+      );
+      expect(classesOf(container.firstElementChild).slice(0, 3)).toEqual([
+        'mt-14',
+        'sm:mt-18',
+        'print:hidden',
+      ]);
+    },
+  );
 });

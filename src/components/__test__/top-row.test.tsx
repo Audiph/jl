@@ -19,8 +19,8 @@ const renderOn = (pathname: string): HTMLElement => {
 const currentLinksOn = (pathname: string): ReadonlyArray<string | null> =>
   currentLinkTexts(within(renderOn(pathname)).getAllByRole('link'));
 
-describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
-  it('has a navigation named Main with the links Work and Résumé, 20px apart, after the block of the name', () => {
+describe('TopRow (index-foundation R-07, R-08, R-14, index-lab R-01)', () => {
+  it('has a navigation named Main with the links Work, Lab and Résumé, 20px apart, after the block of the name', () => {
     const navigation = renderOn(Route.Home);
     expect(
       within(navigation)
@@ -28,6 +28,7 @@ describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       [LinkLabel.Work, Route.Work],
+      [LinkLabel.Lab, Route.Lab],
       [LinkLabel.Resume, Route.Resume],
     ]);
     expect(classesOf(navigation.querySelector('ul'))).toEqual([
@@ -39,6 +40,15 @@ describe('TopRow (index-foundation R-07, R-08, R-14)', () => {
         screen.getByRole('heading', { level: 1 }),
       ),
     ).toBe(true);
+  });
+
+  it('has "Lab" as the link to /#lab', () => {
+    const navigation = renderOn(Route.Home);
+    expect(
+      within(navigation)
+        .getByRole('link', { name: 'Lab' })
+        .getAttribute('href'),
+    ).toBe('/#lab');
   });
 
   it.each([

@@ -7,9 +7,20 @@ interface PageSectionProps {
   readonly heading: string;
   readonly children: ReactNode;
   readonly id?: SectionId;
+  readonly isScreenOnly?: boolean;
 }
 
-export const PageSection = ({ heading, children, id }: PageSectionProps) => {
+const SECTION_GAP = 'mt-14 sm:mt-18';
+
+export const PageSection = ({
+  heading,
+  children,
+  id,
+  isScreenOnly = false,
+}: PageSectionProps) => {
+  const sectionClass = isScreenOnly
+    ? `${SECTION_GAP} print:hidden`
+    : SECTION_GAP;
   const headingId = id === undefined ? undefined : sectionHeadingId(id);
   const content = (
     <Column>
@@ -20,13 +31,13 @@ export const PageSection = ({ heading, children, id }: PageSectionProps) => {
     </Column>
   );
   return id === undefined ? (
-    <section className="mt-14 sm:mt-18">{content}</section>
+    <section className={sectionClass}>{content}</section>
   ) : (
     <section
       id={id}
       aria-labelledby={headingId}
       tabIndex={FOCUS_TARGET_TAB_INDEX}
-      className={`mt-14 sm:mt-18 ${FOCUS_TARGET_CLASS}`}
+      className={`${sectionClass} ${FOCUS_TARGET_CLASS}`}
     >
       {content}
     </section>

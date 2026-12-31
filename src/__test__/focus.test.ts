@@ -27,7 +27,7 @@ describe('routeFocusIds (Next 34)', () => {
     expect(routeFocusIds('')).toEqual([MAIN_ID]);
   });
 
-  it.each([SectionId.Work, SectionId.Contact])(
+  it.each([SectionId.Work, SectionId.Lab, SectionId.Contact])(
     'gives the section of the hash #%s first, then main',
     (id) => {
       expect(routeFocusIds(`#${id}`)).toEqual([id, MAIN_ID]);
@@ -38,6 +38,10 @@ describe('routeFocusIds (Next 34)', () => {
 describe('samePageTargetId (Next 34)', () => {
   it('gives the section of the link Work on the home page', () => {
     expect(samePageTargetId(Route.Work, Route.Home)).toBe(SectionId.Work);
+  });
+
+  it('gives the section of the link Lab on the home page (index-lab R-01)', () => {
+    expect(samePageTargetId(Route.Lab, Route.Home)).toBe(SectionId.Lab);
   });
 
   it('gives nothing for the link Work on a study, where the section is not on the page yet', () => {
