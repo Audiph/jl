@@ -12,14 +12,17 @@ export const Picture = ({
   alt,
   className,
   isMain = false,
-}: PictureProps) => (
-  <img
-    src={image.src}
-    width={image.width}
-    height={image.height}
-    alt={alt}
-    decoding="async"
-    fetchPriority={isMain ? 'high' : undefined}
-    className={className}
-  />
-);
+}: PictureProps) => {
+  const picture = (
+    <img
+      src={image.src}
+      width={image.width}
+      height={image.height}
+      alt={alt}
+      decoding="async"
+      fetchPriority={isMain ? 'high' : undefined}
+      className={className}
+    />
+  );
+  return isMain ? <picture className="contents">{picture}</picture> : picture;
+};

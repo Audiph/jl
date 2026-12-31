@@ -102,6 +102,7 @@ export const MetaImagesError = {
   NoBox: `the page has no element with ${META_IMAGE_ATTRIBUTE}`,
   NoHeadline: 'the box has no h1',
   FaceNotLoaded: 'the display face is not loaded',
+  PictureNotShown: 'a picture of the box did not load',
 } as const;
 export type MetaImagesError =
   (typeof MetaImagesError)[keyof typeof MetaImagesError];
@@ -113,7 +114,7 @@ export const wrongSize = (page: CapturePage, box: BoxMeasure): string =>
   `${page.route}: the box is ${formatCount(box.width)} by ${formatCount(box.height)}px, not ${formatCount(page.width)} by ${formatCount(page.height)}px`;
 
 export const textTooHigh = (page: CapturePage, box: BoxMeasure): string =>
-  `${page.route}: the text is ${formatCount(box.textHeight)}px high, higher than the box of ${formatCount(box.height)}px`;
+  `${page.route}: the text is ${formatCount(box.textHeight)}px high, higher than the ${formatCount(box.contentHeight)}px inside the padding of the box`;
 
 export const boxUnderHeader = (page: CapturePage, box: BoxMeasure): string =>
   `${page.route}: the top of the box is at ${formatCount(box.y)}px, above the bottom of the header at ${formatCount(box.headerBottom)}px`;
@@ -135,9 +136,11 @@ export interface BoxMeasure {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  readonly contentHeight: number;
   readonly textHeight: number;
   readonly headerBottom: number;
   readonly faceLoaded: boolean;
+  readonly picturesShown: boolean;
   readonly text: string;
 }
 
@@ -248,9 +251,11 @@ export const boxProblem = (
   box: BoxMeasure,
 ): string | undefined => {
   if (!box.faceLoaded) return pageProblem(page, MetaImagesError.FaceNotLoaded);
+  if (!box.picturesShown)
+    return pageProblem(page, MetaImagesError.PictureNotShown);
   if (box.width !== page.width || box.height !== page.height)
     return wrongSize(page, box);
-  if (box.textHeight > box.height) return textTooHigh(page, box);
+  if (box.textHeight > box.contentHeight) return textTooHigh(page, box);
   if (box.y < box.headerBottom) return boxUnderHeader(page, box);
   return undefined;
 };
@@ -333,16 +338,25 @@ export const makeMetaImages = async (
   );
 };
 
-export const measureBox = (
+export const measureBox = async (
   attribute: string,
   noBox: MeasureMiss,
   noHeadline: MeasureMiss,
-): BoxMeasure | MeasureMiss => {
+): Promise<BoxMeasure | MeasureMiss> => {
   const box = document.querySelector(`[${attribute}]`);
   if (box === null) return noBox;
   const headline = box.querySelector('h1');
   if (headline === null) return noHeadline;
+  const shown = await Promise.all(
+    Array.from(box.querySelectorAll('img'), (image) =>
+      image.decode().then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
   const rect = box.getBoundingClientRect();
+  const { paddingTop, paddingBottom } = getComputedStyle(box);
   const parts = Array.from(box.children, (child) =>
     child.getBoundingClientRect(),
   );
@@ -358,12 +372,15 @@ export const measureBox = (
     y: rect.top + window.scrollY,
     width: rect.width,
     height: rect.height,
+    contentHeight:
+      rect.height - parseFloat(paddingTop) - parseFloat(paddingBottom),
     textHeight: bottom - top,
     headerBottom:
       document.querySelector('header')?.getBoundingClientRect().bottom ?? 0,
     faceLoaded: Array.from(document.fonts).some(
       (face) => unquoted(face.family) === family && face.status === 'loaded',
     ),
+    picturesShown: shown.every(Boolean),
     text: headline.textContent ?? '',
   };
 };
@@ -373,6 +390,7 @@ const MEASURE_NUMBERS: ReadonlyArray<keyof BoxMeasure> = [
   'y',
   'width',
   'height',
+  'contentHeight',
   'textHeight',
   'headerBottom',
 ];
@@ -381,6 +399,7 @@ const isMeasure = (value: unknown): value is BoxMeasure =>
   isMessage(value) &&
   MEASURE_NUMBERS.every((key) => typeof value[key] === 'number') &&
   typeof value.faceLoaded === 'boolean' &&
+  typeof value.picturesShown === 'boolean' &&
   typeof value.text === 'string';
 
 export const metaPageOf = (tab: ChromeTab): MetaPage => ({

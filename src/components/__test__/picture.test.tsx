@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { classesOf } from '../../__test__/helpers/classes';
 import { CAPTURES, SMALL_CAPTURES } from '../../content/captures';
 import { StudySlug } from '../../content/studies';
 import { Picture } from '../picture';
@@ -51,5 +52,22 @@ describe('Picture (index-home D3)', () => {
       ),
     ).toEqual([['fetchpriority', 'high']]);
     expect(attributesOf(true)).toEqual(expect.arrayContaining([...usual]));
+  });
+
+  it('with isMain it is in a picture element with no box, so that a prefetch of its page does not download it: React writes no preload for such an img', () => {
+    const { container } = render(
+      <Picture
+        image={CAPTURES[StudySlug.Ravel]}
+        alt="A player"
+        className="w-full"
+        isMain
+      />,
+    );
+    const frame = container.firstElementChild;
+    expect(frame?.tagName).toBe('PICTURE');
+    expect(classesOf(frame)).toEqual(['contents']);
+    expect(Array.from(frame?.children ?? [], (part) => part.tagName)).toEqual([
+      'IMG',
+    ]);
   });
 });

@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   classesOf,
   classesOfAll,
-  INTRO_CLASS_PREFIX,
-  introClassesOf,
+  movingClassesIn,
 } from '../../__test__/helpers/classes';
 import { HERO_BODY } from '../../__test__/helpers/hero';
 import { styleAttributesOf } from '../../__test__/helpers/images';
@@ -102,9 +101,14 @@ describe('the intro of the home page (index-foundation R-09, I-07)', () => {
         .flat()
         .filter((name) => ANIMATED_CLASS.test(name)),
     ).toEqual([]);
-    expect(renderToStaticMarkup(<HomePage />)).not.toContain(
-      INTRO_CLASS_PREFIX,
-    );
+    expect(
+      movingClassesIn(
+        new DOMParser().parseFromString(
+          renderToStaticMarkup(<HomePage />),
+          'text/html',
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('sets its own canonical link, the root of the canonical address (R-03 of deploy)', () => {
@@ -285,11 +289,9 @@ const renderSection = (section: HomeSection): HTMLElement => {
 };
 
 describe('no part of the home page plays with the first screen (index-foundation R-09)', () => {
-  it('no element has a class of the intro of a study', () => {
+  it('no element has a class that moves a part on a load', () => {
     const { container } = render(<HomePage />);
-    expect(
-      Array.from(container.querySelectorAll('*')).flatMap(introClassesOf),
-    ).toEqual([]);
+    expect(movingClassesIn(container)).toEqual([]);
   });
 });
 

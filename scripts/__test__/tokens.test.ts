@@ -364,13 +364,19 @@ const defaultCurveProblems = (text: string): ReadonlyArray<string> => {
     : [`${ThemeProblem.DefaultCurveNotStandard} ${value}`];
 };
 
+const codeFilesWhere = (
+  folder: string,
+  holds: (source: string) => boolean,
+): ReadonlyArray<string> =>
+  filesIn(folder)
+    .filter((path) => CODE_FILE.test(path))
+    .filter((path) => holds(readFileSync(path, 'utf8')));
+
 const codeFilesHolding = (
   folder: string,
   pattern: RegExp,
 ): ReadonlyArray<string> =>
-  filesIn(folder)
-    .filter((path) => CODE_FILE.test(path))
-    .filter((path) => pattern.test(readFileSync(path, 'utf8')));
+  codeFilesWhere(folder, (source) => pattern.test(source));
 
 const lettersOf = (name: string): string =>
   name.toLowerCase().replace(/[^a-z]/g, '');
@@ -1741,10 +1747,16 @@ const outsideTests = (
   paths: ReadonlyArray<string>,
 ): ReadonlyArray<string> => paths.filter((path) => !isTestPath(folder, path));
 
-const builtScaleUsers = (folder: string): ReadonlyArray<string> =>
-  outsideTests(folder, codeFilesHolding(folder, BUILT_SCALE_CLASS))
+const typescriptUsers = (
+  folder: string,
+  holds: (source: string) => boolean,
+): ReadonlyArray<string> =>
+  outsideTests(folder, codeFilesWhere(folder, holds))
     .filter((path) => TYPESCRIPT_FILE.test(path))
     .map((path) => relative(folder, path));
+
+const builtScaleUsers = (folder: string): ReadonlyArray<string> =>
+  typescriptUsers(folder, (source) => BUILT_SCALE_CLASS.test(source));
 
 describe('no file of src/ uses a class of the built scale (look-pages I-01, R-11)', () => {
   it('no .ts or .tsx file of src/ outside a __test__ folder holds one', () => {
@@ -1916,21 +1928,15 @@ const GONE_COPIES: Readonly<Record<GoneItem, readonly [string, string]>> = {
   ],
 };
 
-const TYPE_UTILITY = /^@utility type-([\w-]+) \{/gm;
-const ICON_ROLE = 'icon';
+const TYPE_UTILITY = /^@utility (type-[\w-]+) \{/gm;
 const GONE_CLASS =
   /(?<![\w-])(?:type-(?:display|title|heading|lead|label)|[a-z-]+-image-edge|rounded(?:-[a-z]{1,2})?-2xl|ease-out-expo|(?:(?:max-|min-)?w|basis|columns)-(?:page|lead|body)|intro-(?:play|line)|line-rule)(?![\w-])/;
 
 const goneUsers = (folder: string): ReadonlyArray<string> =>
-  outsideTests(
+  typescriptUsers(
     folder,
-    filesIn(folder).filter((path) => TYPESCRIPT_FILE.test(path)),
-  )
-    .filter((path) => {
-      const source = readFileSync(path, 'utf8');
-      return GONE_CLASS.test(source) || goneItemsIn(source).length > 0;
-    })
-    .map((path) => relative(folder, path));
+    (source) => GONE_CLASS.test(source) || goneItemsIn(source).length > 0,
+  );
 
 describe('no part of the look before the index is left (index-pages I-01)', () => {
   it('globals.css holds no token, no type role and no rule of it', () => {
@@ -1947,8 +1953,13 @@ describe('no part of the look before the index is left (index-pages I-01)', () =
 
   it('the type roles are type-body, type-value, type-share and type-icon, and no other', () => {
     expect(
-      Array.from(css.matchAll(TYPE_UTILITY), ([, role]) => role).toSorted(),
-    ).toEqual([...Object.values(TypeRole), ICON_ROLE].toSorted());
+      Array.from(css.matchAll(TYPE_UTILITY), ([, name]) => name).toSorted(),
+    ).toEqual(
+      [
+        ...Object.values(TypeRole).map((role) => `type-${role}`),
+        ICON_UTILITY,
+      ].toSorted(),
+    );
   });
 
   it('no file of src/ outside a __test__ folder uses a class or a token of it', () => {

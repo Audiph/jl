@@ -327,7 +327,7 @@ export interface LineCount {
   readonly after: string;
 }
 
-export type EntryValue = LineCount | string;
+type EntryValue = LineCount | string;
 
 export const countText = ({ count, after }: LineCount): string =>
   `${formatCount(count)}${after}`;

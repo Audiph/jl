@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
-import { studyOf } from '../../__test__/helpers/studies';
+import { FACT_TEXTS, studyOf } from '../../__test__/helpers/studies';
 import { StudySlug, StudyUrl } from '../../content/studies';
 import { StudyText, studyFacts } from '../../copy';
 import { StudyFacts } from '../study-facts';
@@ -17,46 +17,15 @@ const pairsOf = (
   );
 
 describe('the facts of a study (index-pages R-02)', () => {
-  it.each([
-    [
-      StudySlug.Continue,
-      [
-        ['DT Role', 'DD Senior Software Engineer, Continue Technologies'],
-        ['DT Client', 'DD Continue'],
-        ['DT Dates', 'DD Oct 2024 to now'],
-        [
-          'DT Stack',
-          'DD TypeScript, Next.js, React, SWR, MUI, Express, GraphQL, MongoDB, AWS, Docker, Kubernetes',
-        ],
-        ['DT Site', 'DD A live store↗'],
-      ],
-    ],
-    [
-      StudySlug.MarysLandFarm,
-      [
-        ['DT Role', 'DD Full Stack Software Engineer, Tempo'],
-        ['DT Client', 'DD Mary’s Land Farm'],
-        ['DT Dates', 'DD Apr to Jun 2026'],
-        ['DT Stack', 'DD React, Supabase'],
-        ['DT Site', 'DD it.maryslandfarm.com↗'],
-      ],
-    ],
-    [
-      StudySlug.Ravel,
-      [
-        ['DT Role', 'DD My own product'],
-        ['DT Client', 'DD ravel'],
-        ['DT Dates', 'DD Nov 2026 to now'],
-        [
-          'DT Stack',
-          'DD TypeScript, Node.js, discord.js, FFmpeg, yt-dlp, SQLite, Prisma, Fastify, Vitest',
-        ],
-      ],
-    ],
-  ])(
+  it.each(Object.values(StudySlug))(
     '%s has each label with its value, in one list of pairs',
-    (slug, facts) => {
-      expect(pairsOf(renderFacts(slug))).toEqual(facts);
+    (slug) => {
+      expect(pairsOf(renderFacts(slug))).toEqual(
+        FACT_TEXTS[slug].map(([label, value]) => [
+          `DT ${label}`,
+          `DD ${value}`,
+        ]),
+      );
     },
   );
 
@@ -87,7 +56,13 @@ describe('the facts of a study (index-pages R-02)', () => {
     ).toEqual(
       pairs.map(() => [
         ['w-24', 'shrink-0', 'text-muted-foreground'],
-        ['min-w-0', 'flex-1', 'text-pretty', 'text-foreground'],
+        [
+          'min-w-0',
+          'flex-1',
+          'wrap-anywhere',
+          'text-pretty',
+          'text-foreground',
+        ],
       ]),
     );
   });
