@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { Container } from '../../components/container';
-import { FIRST_SCREEN_BAND } from '../../components/section-band';
+import { Column } from '../../components/column';
+import { PageSection } from '../../components/page-section';
+import { RoleEntry } from '../../components/role-entry';
 import { TextLink } from '../../components/text-link';
 import { EDUCATION } from '../../content/education';
 import { PROFILE, ProfileUrl } from '../../content/profile';
@@ -13,8 +14,6 @@ import {
   resumeLocation,
   resumeSummary,
   ResumeText,
-  roleMonths,
-  roleWhere,
   stackText,
   urlText,
   workMetaLine,
@@ -29,98 +28,68 @@ export const metadata: Metadata = {
 };
 
 const ResumePage = () => (
-  <div className={`${FIRST_SCREEN_BAND} print:py-0`}>
-    <Container>
-      <div className="flex flex-col gap-12 print:gap-6">
-        <div>
-          <h1 className="type-title text-balance">{PROFILE.name}</h1>
-          <p className="mt-4 type-lead">{ResumeText.Role}</p>
-          <p className="type-body text-muted-foreground">
-            {resumeLocation(PROFILE)}
-          </p>
-          <ul role="list" className="mt-6 flex flex-wrap gap-x-8 gap-y-5">
-            <li>
-              <TextLink href={CONTACT_MAILTO}>{CONTACT_ADDRESS}</TextLink>
-            </li>
-            <li>
-              <TextLink href={Route.Home}>{urlText(SITE_URL)}</TextLink>
-            </li>
-            <li>
-              <TextLink href={ProfileUrl.GitHub}>
-                {urlText(ProfileUrl.GitHub)}
-              </TextLink>
-            </li>
-            <li className="wrap-anywhere">
-              <TextLink href={ProfileUrl.LinkedIn}>
-                {urlText(ProfileUrl.LinkedIn)}
-              </TextLink>
-            </li>
-          </ul>
-          <p className="mt-6 print:hidden">
-            <TextLink href={Route.ResumePdf} download>
-              {ResumeText.DownloadPdf}
+  <>
+    <section className="pt-10 text-muted-foreground print:pt-0">
+      <Column>
+        <h1 className="sr-only font-medium text-foreground print:not-sr-only">
+          {PROFILE.name}
+        </h1>
+        <p className="sr-only print:not-sr-only">{ResumeText.Role}</p>
+        <p>{resumeLocation(PROFILE)}</p>
+        <ul role="list" className="mt-4 flex flex-wrap gap-5 print:gap-y-1">
+          <li>
+            <TextLink href={CONTACT_MAILTO}>{CONTACT_ADDRESS}</TextLink>
+          </li>
+          <li>
+            <TextLink href={Route.Home}>{urlText(SITE_URL)}</TextLink>
+          </li>
+          <li>
+            <TextLink href={ProfileUrl.GitHub}>
+              {urlText(ProfileUrl.GitHub)}
             </TextLink>
-          </p>
-        </div>
-        <p className="max-w-body type-body text-pretty">
+          </li>
+          <li className="wrap-anywhere">
+            <TextLink href={ProfileUrl.LinkedIn}>
+              {urlText(ProfileUrl.LinkedIn)}
+            </TextLink>
+          </li>
+        </ul>
+        <p className="mt-5 print:hidden">
+          <TextLink href={Route.ResumePdf} download>
+            {ResumeText.DownloadPdf}
+          </TextLink>
+        </p>
+        <p className="mt-6 max-w-measure text-pretty">
           {resumeSummary(ROLES, PROFILE.country)}
         </p>
-        <section>
-          <h2 className="type-heading text-balance print:break-after-avoid">
-            {ResumeText.Experience}
-          </h2>
-          <ol role="list" className="mt-6 space-y-8 print:mt-4 print:space-y-4">
-            {ROLES.map((role) => (
-              <li key={roleKey(role)} className="print:break-inside-avoid">
-                <h3 className="type-lead text-balance">{role.title}</h3>
-                <div className="flex flex-wrap items-baseline gap-x-4">
-                  <p className="type-body text-muted-foreground">
-                    {roleWhere(role, PROFILE.country)}
-                  </p>
-                  <p className="type-label text-muted-foreground">
-                    {roleMonths(role)}
-                  </p>
-                </div>
-                <p className="mt-2 max-w-body type-body text-pretty print:mt-1">
-                  {role.line}
-                </p>
-                <p className="mt-1 max-w-body type-body text-pretty text-muted-foreground">
-                  {stackText(role.stack)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section>
-          <h2 className="type-heading text-balance print:break-after-avoid">
-            {ResumeText.SelectedWork}
-          </h2>
-          <ol role="list" className="mt-6 space-y-4 print:mt-4 print:space-y-2">
-            {STUDIES.map((study) => (
-              <li key={study.slug} className="print:break-inside-avoid">
-                <p className="type-body">
-                  <TextLink href={studyRoute(study.slug)}>
-                    {study.title}
-                  </TextLink>
-                </p>
-                <p className="type-body text-muted-foreground">
-                  {workMetaLine(study)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section>
-          <h2 className="type-heading text-balance print:break-after-avoid">
-            {ResumeText.Education}
-          </h2>
-          <p className="mt-6 type-body print:mt-4">
-            {educationLine(EDUCATION)}
-          </p>
-        </section>
-      </div>
-    </Container>
-  </div>
+      </Column>
+    </section>
+    <PageSection heading={ResumeText.Experience}>
+      <ol role="list">
+        {ROLES.map((role) => (
+          <RoleEntry key={roleKey(role)} role={role}>
+            <p className="mt-1 max-w-measure text-pretty">{role.line}</p>
+            <p className="max-w-measure text-pretty">{stackText(role.stack)}</p>
+          </RoleEntry>
+        ))}
+      </ol>
+    </PageSection>
+    <PageSection heading={ResumeText.SelectedWork}>
+      <ol role="list">
+        {STUDIES.map((study) => (
+          <li key={study.slug} className="py-2.5 print:break-inside-avoid">
+            <p className="font-medium text-foreground">
+              <TextLink href={studyRoute(study.slug)}>{study.title}</TextLink>
+            </p>
+            <p>{workMetaLine(study)}</p>
+          </li>
+        ))}
+      </ol>
+    </PageSection>
+    <PageSection heading={ResumeText.Education}>
+      <p>{educationLine(EDUCATION)}</p>
+    </PageSection>
+  </>
 );
 
 export default ResumePage;

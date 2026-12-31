@@ -1,17 +1,12 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { CAPTURE_FRAME } from '../../../components/capture-frame';
+import { Column } from '../../../components/column';
 import { ContactBlock } from '../../../components/contact-block';
-import { Container } from '../../../components/container';
-import { DimensionLine } from '../../../components/dimension-line';
-import { SECTION_BAND } from '../../../components/section-band';
-import {
-  HeadingLevel,
-  SectionHeading,
-} from '../../../components/section-heading';
-import { StudyIntro } from '../../../components/study-intro';
-import { TextLink } from '../../../components/text-link';
+import { PageSection, SectionGap } from '../../../components/page-section';
+import { Picture } from '../../../components/picture';
+import { RowList } from '../../../components/row-list';
+import { StudyFacts } from '../../../components/study-facts';
+import { WorkEntry } from '../../../components/work-entry';
 import { CAPTURES } from '../../../content/captures';
 import { nextStudy, type Study, STUDIES } from '../../../content/studies';
 import { STUDY_BODIES } from '../../../content/study-bodies';
@@ -22,9 +17,7 @@ import {
   studyFacts,
   STUDY_DESCRIPTIONS,
   studyParts,
-  WORK_ENTRY_VALUES,
 } from '../../../copy';
-import { IntroClass } from '../../../motion/settings';
 import { studyRoute } from '../../../routes';
 
 export const dynamicParams = false;
@@ -36,8 +29,6 @@ interface StudyParams {
 interface StudyPageProps {
   readonly params: Promise<StudyParams>;
 }
-
-const NEXT_STUDY_LABEL_ID = 'next-study';
 
 export const generateStaticParams = (): StudyParams[] =>
   STUDIES.map((study) => ({ slug: study.slug }));
@@ -60,95 +51,41 @@ export const generateMetadata = async ({
 
 const StudyPage = async ({ params }: StudyPageProps) => {
   const study = await studyOf(params);
-  const { src, width, height } = CAPTURES[study.slug];
-  const next = nextStudy(STUDIES, study);
   return (
     <>
-      <StudyIntro key={study.slug} route={studyRoute(study.slug)}>
-        <Container>
-          <div className="grid gap-12 md:grid-cols-2 md:items-start">
-            <div>
-              <SectionHeading level={HeadingLevel.Page}>
-                {study.title}
-              </SectionHeading>
-              <dl className="mt-8 flex flex-col gap-4">
-                {studyFacts(study).map((fact) => (
-                  <div key={fact.label}>
-                    <dt className="type-label text-muted-foreground">
-                      {fact.label}
-                    </dt>
-                    <dd className="mt-1 type-body">
-                      {fact.href === undefined ? (
-                        fact.value
-                      ) : (
-                        <TextLink href={fact.href}>{fact.value}</TextLink>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <div className={`mt-8 ${IntroClass.Line}`}>
-                <DimensionLine value={WORK_ENTRY_VALUES[study.slug]} />
-              </div>
-            </div>
-            <div className={CAPTURE_FRAME}>
-              <Image
-                src={src}
-                width={width}
-                height={height}
-                alt={CAPTURE_ALT[study.slug]}
-                loading="eager"
-                fetchPriority="high"
-                className="size-full"
-              />
-            </div>
-          </div>
-        </Container>
-      </StudyIntro>
-      <section className={SECTION_BAND}>
-        <Container>
-          <div className="flex flex-col gap-12">
-            {studyParts(STUDY_BODIES[study.slug]).map((part, partIndex) => (
-              <div key={part.heading}>
-                <h2 className="type-heading text-balance">{part.heading}</h2>
-                {part.paragraphs.map((paragraph, paragraphIndex) => (
-                  <p
-                    key={paragraph}
-                    className={`mt-4 text-pretty ${partIndex === 0 && paragraphIndex === 0 ? 'max-w-lead type-lead' : 'max-w-body type-body'}`}
-                  >
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            ))}
-          </div>
-        </Container>
+      <section className="pt-10">
+        <Column>
+          <h1 className="font-medium text-pretty">{study.title}</h1>
+          <StudyFacts facts={studyFacts(study)} />
+          <Picture
+            image={CAPTURES[study.slug]}
+            alt={CAPTURE_ALT[study.slug]}
+            isMain
+            className="mt-6 aspect-square w-full rounded-box outline-1 -outline-offset-1 outline-border"
+          />
+        </Column>
       </section>
-      <section className={SECTION_BAND}>
-        <Container>
-          <div className="flex flex-col gap-24">
-            <nav aria-labelledby={NEXT_STUDY_LABEL_ID}>
-              <p
-                id={NEXT_STUDY_LABEL_ID}
-                className="type-label text-muted-foreground"
-              >
-                {StudyText.NextStudy}
-              </p>
-              <p className="mt-2 type-heading text-balance">
-                <TextLink href={studyRoute(next.slug)}>{next.title}</TextLink>
-              </p>
-            </nav>
-            <div>
-              <h2 className="type-heading text-balance">
-                {ContactText.Heading}
-              </h2>
-              <div className="mt-4">
-                <ContactBlock />
-              </div>
-            </div>
-          </div>
-        </Container>
-      </section>
+      {studyParts(STUDY_BODIES[study.slug]).map((part, index) => (
+        <PageSection
+          key={part.heading}
+          heading={part.heading}
+          gap={index === 0 ? SectionGap.Section : SectionGap.Part}
+        >
+          {part.paragraphs.map((paragraph) => (
+            <p key={paragraph} className="max-w-measure text-pretty">
+              {paragraph}
+            </p>
+          ))}
+        </PageSection>
+      ))}
+      <PageSection heading={StudyText.NextStudy}>
+        <RowList>
+          <WorkEntry study={nextStudy(STUDIES, study)} />
+        </RowList>
+      </PageSection>
+      <PageSection heading={ContactText.Heading}>
+        <ContactBlock />
+      </PageSection>
     </>
   );
 };

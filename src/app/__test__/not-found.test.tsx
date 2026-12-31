@@ -1,7 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { classesOf, classListOf } from '../../__test__/helpers/classes';
-import { LEAD_TEXT } from '../../__test__/helpers/look';
-import { FIRST_SCREEN_BAND } from '../../components/section-band';
+import { childClassesOf, classesOf } from '../../__test__/helpers/classes';
 import { describe, expect, it } from 'vitest';
 import { LinkLabel, NotFoundText } from '../../copy';
 import { Route } from '../../routes';
@@ -39,26 +37,27 @@ describe('the 404 page (R-13)', () => {
   });
 });
 
-describe('the 404 page in the new look (look-pages R-07)', () => {
-  it('has the padding of a first screen', () => {
+describe('the look of the 404 page (index-pages R-10, R-25)', () => {
+  it('starts 40px below the top row, in the column', () => {
     const { container } = render(<NotFound />);
-    expect(classesOf(container.firstElementChild)).toEqual(
-      classListOf(FIRST_SCREEN_BAND),
+    expect(container.children).toHaveLength(1);
+    expect(classesOf(container.firstElementChild)).toEqual(['pt-10']);
+    expect(classesOf(container.firstElementChild?.firstElementChild)).toContain(
+      'max-w-column',
     );
   });
 
-  it('sets the h1 in type-title, the text 16px below in type-lead and muted-foreground at the lead measure, and the link 32px below', () => {
+  it('has the title at weight 500 in the colour of the page, the text directly below it and the link 24px below the text, the two in the quiet colour', () => {
     render(<NotFound />);
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(classesOf(heading)).toEqual(['type-title', 'text-balance']);
-    expect(classesOf(screen.getByText(NotFoundText.Body))).toEqual([
-      'mt-4',
-      ...LEAD_TEXT,
+    const title = screen.getByRole('heading', { level: 1 });
+    const column = title.parentElement;
+    expect(childClassesOf(column)).toEqual([
+      ['font-medium'],
+      ['text-muted-foreground'],
+      ['mt-6', 'text-muted-foreground'],
     ]);
     expect(
-      classesOf(
-        screen.getByRole('link', { name: LinkLabel.GoHome }).parentElement,
-      ),
-    ).toEqual(['mt-8']);
+      Array.from(column?.children ?? [], (part) => part.textContent),
+    ).toEqual([NotFoundText.Title, NotFoundText.Body, LinkLabel.GoHome]);
   });
 });

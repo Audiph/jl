@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   childClassesOf,
   classesOf,
-  classesOfAll,
   classListOf,
 } from '../../../__test__/helpers/classes';
 import { SocialKey, socialKeysOf } from '../../../__test__/helpers/metadata';
 import { STACKS_OF_THE_TABLE } from '../../../__test__/helpers/stacks';
-import { FIRST_SCREEN_BAND } from '../../../components/section-band';
+import { SectionGap } from '../../../components/page-section';
+import { RoleEntry } from '../../../components/role-entry';
 import { ProfileUrl } from '../../../content/profile';
-import { ROLES } from '../../../content/roles';
+import { type Role, ROLES } from '../../../content/roles';
 import { STUDIES } from '../../../content/studies';
 import { Glyph, urlText } from '../../../copy';
 import { Route } from '../../../routes';
@@ -227,101 +227,73 @@ describe('nothing moves (R-11)', () => {
   });
 });
 
-describe('the type and the distances of the new look (look-pages R-04)', () => {
-  it('has the padding of a first screen on screen and none in print, and its blocks 48px apart', () => {
-    const container = renderPage();
-    const band = container.firstElementChild;
-    expect(classesOf(band)).toEqual([
-      ...classListOf(FIRST_SCREEN_BAND),
-      'print:py-0',
+describe('the look of the résumé (index-pages R-06, R-07, R-25, R-26)', () => {
+  it('starts 40px below the top row on a screen, and at the top of the sheet in print, in the column', () => {
+    const top = renderPage().firstElementChild;
+    expect(classesOf(top)).toEqual([
+      'pt-10',
+      'text-muted-foreground',
+      'print:pt-0',
     ]);
-    expect(
-      classesOf(container.querySelector('h1')?.parentElement?.parentElement),
-    ).toEqual(['flex', 'flex-col', 'gap-12', 'print:gap-6']);
+    expect(classesOf(top?.firstElementChild)).toContain('max-w-column');
   });
 
-  it('sets the name in type-title, the role 16px below in type-lead, the place in type-body and muted-foreground, the links 24px below and the download link 24px below them', () => {
-    const top = renderPage().querySelector('h1')?.parentElement;
-    expect(childClassesOf(top)).toEqual([
-      ['type-title', 'text-balance'],
-      ['mt-4', 'type-lead'],
-      ['type-body', 'text-muted-foreground'],
-      ['mt-6', 'flex', 'flex-wrap', 'gap-x-8', 'gap-y-5'],
-      ['mt-6', 'print:hidden'],
+  it('shows the name and the role in print only, and a screen reader gets the two; then the place, the links 16px below, the download 20px below, and the summary 24px below at the measure', () => {
+    const column = renderPage().querySelector('h1')?.parentElement;
+    expect(childClassesOf(column)).toEqual([
+      ['sr-only', 'font-medium', 'text-foreground', 'print:not-sr-only'],
+      ['sr-only', 'print:not-sr-only'],
+      [],
+      ['mt-4', 'flex', 'flex-wrap', 'gap-5', 'print:gap-y-1'],
+      ['mt-5', 'print:hidden'],
+      ['mt-6', 'max-w-measure', 'text-pretty'],
     ]);
   });
 
-  it('sets the summary in type-body at the body measure', () => {
-    const container = renderPage();
+  it('has three sections after its top, each with the usual distance above it', () => {
+    const [, ...sections] = Array.from(renderPage().children);
     expect(
-      classesOf(screen.getByText(/^I have written production TypeScript/)),
-    ).toEqual(['max-w-body', 'type-body', 'text-pretty']);
-    expect(container.innerHTML).not.toContain('max-w-prose');
-  });
-
-  it('sets each section heading in type-heading, and its list or its line 24px below', () => {
-    const container = renderPage();
-    const sections = Array.from(container.querySelectorAll('section'));
-    expect(
-      sections.map((section) => classesOf(section.querySelector('h2'))),
-    ).toEqual(
-      sections.map(() => [
-        'type-heading',
-        'text-balance',
-        'print:break-after-avoid',
-      ]),
-    );
-    expect(
-      sections.map((section) => classesOf(section.querySelector('h2 + *'))[0]),
-    ).toEqual(['mt-6', 'mt-6', 'mt-6']);
-  });
-
-  it('sets a role: its title in type-lead, the place in type-body and the months in type-label on one line 16px apart, both muted, the line 8px below and the stack 4px below, at the body measure, the roles 32px apart', () => {
-    const section = sectionNamed(renderPage(), 'Experience');
-    expect(classesOf(section.querySelector('ol'))).toEqual(
-      expect.arrayContaining(['space-y-8']),
-    );
-    const roles = Array.from(section.querySelectorAll('ol > li'));
-    expect(
-      roles.map((role) => [
-        classesOf(role.querySelector('h3')),
-        classesOf(role.querySelector('h3 + div')),
-        ...classesOfAll(role, 'h3 + div > p'),
-        ...classesOfAll(role, ':scope > p'),
+      sections.map((section) => [
+        section.tagName,
+        section.querySelector('h2')?.textContent,
+        classesOf(section),
       ]),
     ).toEqual(
+      ['Experience', 'Selected work', 'Education'].map((name) => [
+        'SECTION',
+        name,
+        classListOf(SectionGap.Section),
+      ]),
+    );
+  });
+
+  it('has each role as the row of / with its line 4px below and its stack directly below the line, the two at the measure', () => {
+    const roles = Array.from(
+      sectionNamed(renderPage(), 'Experience').querySelectorAll('ol > li'),
+    );
+    expect(roles.map((role) => childClassesOf(role).slice(1))).toEqual(
       roles.map(() => [
-        ['type-lead', 'text-balance'],
-        ['flex', 'flex-wrap', 'items-baseline', 'gap-x-4'],
-        ['type-body', 'text-muted-foreground'],
-        ['type-label', 'text-muted-foreground'],
-        ['mt-2', 'max-w-body', 'type-body', 'text-pretty', 'print:mt-1'],
-        [
-          'mt-1',
-          'max-w-body',
-          'type-body',
-          'text-pretty',
-          'text-muted-foreground',
-        ],
+        ['mt-1', 'max-w-measure', 'text-pretty'],
+        ['max-w-measure', 'text-pretty'],
       ]),
+    );
+    const { container: row } = render(<RoleEntry role={ROLES[0] as Role} />);
+    expect(roles[0]?.firstElementChild?.outerHTML).toBe(
+      row.firstElementChild?.innerHTML,
     );
   });
 
-  it('sets each study, 16px apart, as its title link and its meta line in type-body, and the education in type-body', () => {
-    const container = renderPage();
-    const work = sectionNamed(container, 'Selected work');
-    expect(classesOf(work.querySelector('ol'))).toEqual(
-      expect.arrayContaining(['space-y-4']),
-    );
+  it('has each study with 10px above and below, its title at weight 500 in --foreground, and its meta line in the colour of the section', () => {
+    const work = sectionNamed(renderPage(), 'Selected work');
     const studies = Array.from(work.querySelectorAll('ol > li'));
-    expect(studies.map((study) => classesOfAll(study, 'p'))).toEqual(
+    expect(
+      studies.map((study) => [classesOf(study), ...childClassesOf(study)]),
+    ).toEqual(
       studies.map(() => [
-        ['type-body'],
-        ['type-body', 'text-muted-foreground'],
+        ['py-2.5', 'print:break-inside-avoid'],
+        ['font-medium', 'text-foreground'],
+        [],
       ]),
     );
-    expect(
-      classesOf(sectionNamed(container, 'Education').querySelector('p')),
-    ).toEqual(['mt-6', 'type-body', 'print:mt-4']);
   });
 });
