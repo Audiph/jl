@@ -6,8 +6,8 @@ import {
   FINGER_WITH_NO_SIZE,
   type MeasuredInput,
   MOUSE,
+  MOUSE_OF_A_SCREEN_READER,
   POINTER_INPUTS,
-  READER_MOUSE,
   TOOL_CLICKS,
   VOICEOVER_ON_IOS,
 } from '../../__test__/helpers/inputs';
@@ -248,18 +248,12 @@ const PRESSES: ReadonlyArray<Press> = [
   { name: 'Enter', press: () => keyDown('Enter') },
   { name: 'Space', press: () => keyDown(' ') },
   { name: 'a click with detail 0', press: () => click(KEY_CLICK) },
-  {
-    name: 'a mouse of a screen reader',
-    press: () => {
-      down(READER_MOUSE);
-      up();
-      click();
-    },
-  },
-  ...[VOICEOVER_ON_IOS, ...TOOL_CLICKS].map((input) => ({
-    name: input.name,
-    press: () => send(input),
-  })),
+  ...[MOUSE_OF_A_SCREEN_READER, VOICEOVER_ON_IOS, ...TOOL_CLICKS].map(
+    (input) => ({
+      name: input.name,
+      press: () => send(input),
+    }),
+  ),
 ];
 
 describe('a press (index-lab R-12, R-13, R-30, R-34)', () => {
