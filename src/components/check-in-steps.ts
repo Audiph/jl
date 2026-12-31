@@ -28,8 +28,6 @@ export const FIRST_CHECK_IN: CheckInView = {
   isReaderDown: false,
 };
 
-const POINTERLESS_CLICK = 0;
-
 const opened = (view: CheckInView): CheckInView => ({
   ...view,
   phase: CheckInPhase.Open,
@@ -66,9 +64,9 @@ export const pressed = (view: CheckInView): CheckInView =>
     : opened(view);
 
 export const clicked =
-  (detail: number) =>
+  (isTool: boolean) =>
   (view: CheckInView): CheckInView => {
-    if (detail === POINTERLESS_CLICK || view.isReaderDown)
+    if (isTool || view.isReaderDown)
       return { ...pressed(view), isReaderDown: false };
     const isUndo =
       view.phase === CheckInPhase.Done &&

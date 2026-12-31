@@ -1,27 +1,22 @@
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { classesOf, classListOf } from '../../__test__/helpers/classes';
+import {
+  FINGER,
+  FINGER_WITH_NO_SIZE,
+  type MeasuredInput,
+  MOUSE,
+  POINTER_INPUTS,
+  READER_MOUSE,
+  TOOL_CLICKS,
+  VOICEOVER_ON_IOS,
+} from '../../__test__/helpers/inputs';
 import { CheckInText } from '../../copy';
 import { CheckIn } from '../check-in';
 import { CheckInPhase } from '../check-in-steps';
 import { HIT_AREA } from '../hit-area';
-import { PointerType } from '../pointer-type';
 
 const CODE = 'the code';
-const FINGER = { pointerType: PointerType.Touch, width: 40, height: 40 };
-const MOUSE = { pointerType: PointerType.Mouse, pressure: 0.5, buttons: 1 };
-const READER_FINGER = {
-  pointerType: PointerType.Touch,
-  width: 0.5,
-  height: 0.5,
-};
-const READER_MOUSE = {
-  pointerType: PointerType.Mouse,
-  width: 1,
-  height: 1,
-  pressure: 0,
-  buttons: 0,
-};
 const KEY_CLICK = { detail: 0 };
 const POINTER_CLICK = { detail: 1 };
 const RIGHT_BUTTON = 2;
@@ -54,10 +49,12 @@ const endFill = () => fireEvent.transitionEnd(fillOf());
 const keyDown = (key: string, repeat = false) =>
   fireEvent.keyDown(buttonOf(), { key, repeat });
 
-const readerClick = (shape: object) => {
-  down(shape);
-  up();
-  click();
+const send = ({ down: shape, click: signs }: MeasuredInput) => {
+  if (shape) {
+    down(shape);
+    up();
+  }
+  fireEvent(buttonOf(), new PointerEvent('click', { ...signs, bubbles: true }));
 };
 
 const pointerClick = () => {
@@ -132,10 +129,11 @@ describe('CheckIn at rest (index-lab R-08, R-22, R-24, R-31)', () => {
   });
 });
 
-describe('a hold (index-lab R-08 to R-11, R-14, R-33)', () => {
+describe('a hold (index-lab R-08 to R-11, R-14, R-33, R-36)', () => {
   it.each([
     ['a mouse', MOUSE],
     ['a finger', FINGER],
+    ['a finger with no contact size', FINGER_WITH_NO_SIZE],
   ])('of %s that stays to the end checks in the ticket', (_name, shape) => {
     down(shape);
     expect(phaseOf()).toBe(CheckInPhase.Filling);
@@ -181,6 +179,38 @@ describe('a hold (index-lab R-08 to R-11, R-14, R-33)', () => {
     expect(phaseOf()).toBe(CheckInPhase.Open);
   });
 
+  it.each(POINTER_INPUTS)(
+    'that is a short one of $name does not check in the ticket',
+    (input) => {
+      send(input);
+      expect(phaseOf()).toBe(CheckInPhase.Open);
+      endFill();
+      expect(phaseOf()).toBe(CheckInPhase.Open);
+    },
+  );
+
+  it.each(POINTER_INPUTS)(
+    'of $name stays checked in after the release, and the next short one is Undo',
+    (input) => {
+      down(input.down);
+      endFill();
+      up();
+      send({ ...input, down: undefined });
+      expect(phaseOf()).toBe(CheckInPhase.Done);
+      send(input);
+      expect(phaseOf()).toBe(CheckInPhase.Open);
+    },
+  );
+
+  it.each(TOOL_CLICKS)(
+    'that checked in the ticket is undone by $name',
+    (input) => {
+      fullHold();
+      send(input);
+      expect(phaseOf()).toBe(CheckInPhase.Open);
+    },
+  );
+
   it('continues while the pointer moves on the button or on a part of it', () => {
     down();
     fireEvent.pointerMove(buttonOf());
@@ -219,13 +249,17 @@ const PRESSES: ReadonlyArray<Press> = [
   { name: 'Space', press: () => keyDown(' ') },
   { name: 'a click with detail 0', press: () => click(KEY_CLICK) },
   {
-    name: 'a finger of a screen reader',
-    press: () => readerClick(READER_FINGER),
-  },
-  {
     name: 'a mouse of a screen reader',
-    press: () => readerClick(READER_MOUSE),
+    press: () => {
+      down(READER_MOUSE);
+      up();
+      click();
+    },
   },
+  ...[VOICEOVER_ON_IOS, ...TOOL_CLICKS].map((input) => ({
+    name: input.name,
+    press: () => send(input),
+  })),
 ];
 
 describe('a press (index-lab R-12, R-13, R-30, R-34)', () => {

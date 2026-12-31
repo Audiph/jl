@@ -13,8 +13,8 @@ import {
   released,
 } from '../check-in-steps';
 
-const KEY_CLICK = 0;
-const POINTER_CLICK = 1;
+const TOOL_CLICK = clicked(true);
+const POINTER_CLICK = clicked(false);
 
 const DOWN = pointedDown({ isReader: false, isMainButton: true });
 const OTHER_BUTTON_DOWN = pointedDown({ isReader: false, isMainButton: false });
@@ -35,8 +35,8 @@ const STEPS_WITH_NO_FILL: ReadonlyArray<Step> = [
   { name: 'pointedDown of a screen reader', step: READER_DOWN },
   { name: 'released', step: released },
   { name: 'pressed', step: pressed },
-  { name: 'clicked by a pointer', step: clicked(POINTER_CLICK) },
-  { name: 'clicked by a key', step: clicked(KEY_CLICK) },
+  { name: 'clicked by a pointer', step: POINTER_CLICK },
+  { name: 'clicked by a key or a tool', step: TOOL_CLICK },
   { name: 'escaped', step: escaped },
 ];
 
@@ -89,25 +89,35 @@ describe('the steps of the check-in (index-lab R-08 to R-12, I-02)', () => {
   });
 
   it('the click after a full hold does nothing, and the click after it is Undo', () => {
-    const afterHold = clicked(POINTER_CLICK)(released(DONE));
+    const afterHold = POINTER_CLICK(released(DONE));
     expect(afterHold.phase).toBe(CheckInPhase.Done);
-    expect(clicked(POINTER_CLICK)(DOWN(afterHold)).phase).toBe(
-      CheckInPhase.Open,
-    );
+    expect(POINTER_CLICK(DOWN(afterHold)).phase).toBe(CheckInPhase.Open);
   });
 
   it('a click of a pointer ends a fill that a press started, and starts none', () => {
-    expect(clicked(POINTER_CLICK)(DOWN(PRESSED)).phase).toBe(CheckInPhase.Open);
-    expect(clicked(POINTER_CLICK)(released(HELD)).phase).toBe(
-      CheckInPhase.Open,
-    );
+    expect(POINTER_CLICK(DOWN(PRESSED)).phase).toBe(CheckInPhase.Open);
+    expect(POINTER_CLICK(released(HELD)).phase).toBe(CheckInPhase.Open);
   });
 
-  it('a click with detail 0, and a click after a pointer of a screen reader, are each one press', () => {
-    expect(clicked(KEY_CLICK)(FIRST_CHECK_IN).startedBy).toBe(FillStart.Press);
-    const readerClick = clicked(POINTER_CLICK)(READER_DOWN(FIRST_CHECK_IN));
+  it('a click of a tool, and a click after a pointer of a screen reader, are each one press', () => {
+    expect(TOOL_CLICK(FIRST_CHECK_IN).startedBy).toBe(FillStart.Press);
+    const readerClick = POINTER_CLICK(READER_DOWN(FIRST_CHECK_IN));
     expect(readerClick.startedBy).toBe(FillStart.Press);
     expect(readerClick.isReaderDown).toBe(false);
+  });
+
+  it('a click of a tool is Undo in Done, also with no pointer that went down in Done', () => {
+    expect(DONE.phaseAtDown).toBe(CheckInPhase.Open);
+    expect(TOOL_CLICK(DONE).phase).toBe(CheckInPhase.Open);
+  });
+
+  it('a tool that sends a pointer and a click is one press, because the release returns the first fill', () => {
+    const pressedByTool = TOOL_CLICK(released(DOWN(FIRST_CHECK_IN)));
+    expect(pressedByTool.phase).toBe(CheckInPhase.Filling);
+    expect(pressedByTool.startedBy).toBe(FillStart.Press);
+    expect(TOOL_CLICK(released(DOWN(pressedByTool))).phase).toBe(
+      CheckInPhase.Open,
+    );
   });
 
   it('Escape ends a fill and changes nothing in Open and in Done', () => {

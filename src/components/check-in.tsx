@@ -25,7 +25,7 @@ import {
 import { CHECK_PATH } from './copy-icons';
 import { HIT_AREA } from './hit-area';
 import { LAB_CARD } from './lab-card';
-import { isReaderPress } from './reader-press';
+import { isReaderPress, isToolClick } from './reader-press';
 
 enum HoldKey {
   Enter = 'Enter',
@@ -84,7 +84,8 @@ export const CheckIn = ({
   const endHoldOffButton = (event: PointerEvent<HTMLButtonElement>) => {
     if (isHeld(view) && isOffButton(event)) endHold();
   };
-  const click = (event: MouseEvent) => setView(clicked(event.detail));
+  const click = (event: MouseEvent) =>
+    setView(clicked(isToolClick(event.nativeEvent)));
   const pressKey = (event: KeyboardEvent) => {
     if (event.key === HoldKey.Escape) setView(escaped);
     if (event.key !== HoldKey.Enter && event.key !== HoldKey.Space) return;
