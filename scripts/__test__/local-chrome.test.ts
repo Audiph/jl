@@ -222,7 +222,7 @@ describe('the files, written through .tmp and renamed in order', () => {
 });
 
 describe('a page opened in Chrome', () => {
-  it('emulates the media and reduced motion, waits for the load, then for the fonts', async () => {
+  it('emulates the media, reduced motion and the light theme (index-pages I-02), waits for the load, then for the fonts', async () => {
     const tab = tabAnswering({});
     await openPage(tab, 'http://x/', Media.Screen);
     expect(methodsOf(tab)).toEqual([
@@ -235,7 +235,10 @@ describe('a page opened in Chrome', () => {
       DevTools.EmulateMedia,
       {
         media: 'screen',
-        features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+        features: [
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+          { name: 'prefers-color-scheme', value: 'light' },
+        ],
       },
       SESSION_ID,
     ]);

@@ -1473,6 +1473,7 @@ enum TypeRole {
   Body = 'body',
   Value = 'value',
   Label = 'label',
+  Share = 'share',
 }
 
 enum TypeStep {
@@ -1532,6 +1533,7 @@ const TYPE_TABLE: Readonly<Record<TypeRole, TypeRow>> = {
   [TypeRole.Body]: allSteps(rowOf(15, 24, '0', '400')),
   [TypeRole.Value]: allSteps(rowOf(13, 24, '0', '400')),
   [TypeRole.Label]: allSteps(rowOf(12, 16, '0.06em', '400')),
+  [TypeRole.Share]: allSteps(rowOf(56, 72, '-0.02em', '500')),
 };
 
 const utilityBodyOf = (text: string, name: string): string =>

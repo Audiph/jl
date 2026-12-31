@@ -41,6 +41,7 @@ const OK_STATUS = 200;
 const BINARY_TYPE = 'application/octet-stream';
 const KILL_SIGNAL = 'SIGKILL';
 const REDUCED_MOTION = { name: 'prefers-reduced-motion', value: 'reduce' };
+const LIGHT_THEME = { name: 'prefers-color-scheme', value: 'light' };
 const FONTS_READY = 'document.fonts.ready.then(() => true)';
 
 export const ChromeStep = {
@@ -438,7 +439,10 @@ export const openPage = async (
   media: Media,
 ): Promise<void> => {
   await tab.send(DevTools.EnablePage);
-  await tab.send(DevTools.EmulateMedia, { media, features: [REDUCED_MOTION] });
+  await tab.send(DevTools.EmulateMedia, {
+    media,
+    features: [REDUCED_MOTION, LIGHT_THEME],
+  });
   const loaded = tab.waitFor(DevTools.LoadEventFired);
   const navigation = await tab.send(DevTools.Navigate, { url });
   if (typeof navigation.errorText === 'string')

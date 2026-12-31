@@ -182,6 +182,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility type-share {
+  font-size: 3.5rem;
+  line-height: calc(72 / 56);
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
 @utility type-icon {
   font-size: 8.5rem;
   line-height: 0.95;
