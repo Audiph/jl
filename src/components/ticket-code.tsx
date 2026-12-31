@@ -14,11 +14,12 @@ const CODE_ROWS: ReadonlyArray<string> = [
   '#####..###..#',
 ];
 
-const DARK_CELL = '#';
+const DARK_RUN = /#+/g;
 
 const CODE_PATH = CODE_ROWS.flatMap((cells, row) =>
-  Array.from(cells).flatMap((cell, column) =>
-    cell === DARK_CELL ? [`M${column} ${row}h1v1h-1z`] : [],
+  Array.from(
+    cells.matchAll(DARK_RUN),
+    ({ 0: { length }, index }) => `M${index} ${row}h${length}v1h-${length}z`,
   ),
 ).join('');
 
