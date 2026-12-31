@@ -5,13 +5,18 @@ import { CheckInText } from '../../copy';
 import { CheckIn } from '../check-in';
 import { CheckInPhase } from '../check-in-steps';
 import { HIT_AREA } from '../hit-area';
+import { PointerType } from '../pointer-type';
 
 const CODE = 'the code';
-const FINGER = { pointerType: 'touch', width: 40, height: 40 };
-const MOUSE = { pointerType: 'mouse', pressure: 0.5, buttons: 1 };
-const READER_FINGER = { pointerType: 'touch', width: 0.5, height: 0.5 };
+const FINGER = { pointerType: PointerType.Touch, width: 40, height: 40 };
+const MOUSE = { pointerType: PointerType.Mouse, pressure: 0.5, buttons: 1 };
+const READER_FINGER = {
+  pointerType: PointerType.Touch,
+  width: 0.5,
+  height: 0.5,
+};
 const READER_MOUSE = {
-  pointerType: 'mouse',
+  pointerType: PointerType.Mouse,
   width: 1,
   height: 1,
   pressure: 0,
@@ -87,6 +92,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   Reflect.deleteProperty(Element.prototype, 'getAnimations');
   Reflect.deleteProperty(document, 'elementFromPoint');
 });
@@ -272,17 +278,16 @@ describe('a press (index-lab R-12, R-13, R-30, R-34)', () => {
   );
 
   it('stops the click that the browser makes from Enter and Space, and no other key', () => {
-    const preventsDefault = (type: 'keyDown' | 'keyUp', key: string) => {
-      const event = createEvent[type](buttonOf(), { key });
-      fireEvent(buttonOf(), event);
-      return event.defaultPrevented;
-    };
-    expect(preventsDefault('keyDown', 'Enter')).toBe(true);
-    expect(preventsDefault('keyDown', ' ')).toBe(true);
-    expect(preventsDefault('keyUp', ' ')).toBe(true);
-    expect(preventsDefault('keyDown', 'Tab')).toBe(false);
-    expect(preventsDefault('keyDown', 'Escape')).toBe(false);
-    expect(preventsDefault('keyUp', 'Enter')).toBe(false);
+    const preventsDefault = (event: Event): boolean =>
+      !fireEvent(buttonOf(), event);
+    const downOf = (key: string) => createEvent.keyDown(buttonOf(), { key });
+    const upOf = (key: string) => createEvent.keyUp(buttonOf(), { key });
+    expect(preventsDefault(downOf('Enter'))).toBe(true);
+    expect(preventsDefault(downOf(' '))).toBe(true);
+    expect(preventsDefault(upOf(' '))).toBe(true);
+    expect(preventsDefault(downOf('Tab'))).toBe(false);
+    expect(preventsDefault(downOf('Escape'))).toBe(false);
+    expect(preventsDefault(upOf('Enter'))).toBe(false);
   });
 
   it('Escape in Done changes nothing', () => {
@@ -290,13 +295,10 @@ describe('a press (index-lab R-12, R-13, R-30, R-34)', () => {
     keyDown('Escape');
     expect(phaseOf()).toBe(CheckInPhase.Done);
   });
-});
 
-describe('the server and a mount', () => {
-  it('starts no timer', () => {
+  it('waits for the end of the fill with no timer', () => {
     vi.useFakeTimers();
     keyDown('Enter');
     expect(vi.getTimerCount()).toBe(0);
-    vi.useRealTimers();
   });
 });

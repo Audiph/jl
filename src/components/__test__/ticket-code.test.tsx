@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
 import { TicketCode } from '../ticket-code';
 
+const FIRST_CELLS: ReadonlyArray<string> = ['0,0', '1,0', '2,0', '3,0', '4,0'];
 const DARK_CELLS = 89;
 const CELL = /M(\d+) (\d+)h1v1h-1z/g;
 
@@ -21,13 +22,7 @@ describe('TicketCode (index-lab, piece 2)', () => {
     expect(code?.getAttribute('aria-hidden')).toBe('true');
     expect(code?.getAttribute('viewBox')).toBe('0 0 13 13');
     expect(cellsOf(code)).toHaveLength(DARK_CELLS);
-    expect(cellsOf(code).slice(0, 5)).toEqual([
-      '0,0',
-      '1,0',
-      '2,0',
-      '3,0',
-      '4,0',
-    ]);
+    expect(cellsOf(code).slice(0, FIRST_CELLS.length)).toEqual(FIRST_CELLS);
     expect(cellsOf(code)).toContain('12,12');
     expect(cellsOf(code)).not.toContain('0,5');
   });

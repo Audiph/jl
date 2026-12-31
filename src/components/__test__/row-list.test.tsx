@@ -2,13 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { classesOf } from '../../__test__/helpers/classes';
+import { PointerType } from '../pointer-type';
 import { RowList } from '../row-list';
-
-enum Pointer {
-  Mouse = 'mouse',
-  Pen = 'pen',
-  Touch = 'touch',
-}
 
 enum Row {
   First = 'First role',
@@ -69,7 +64,7 @@ const viewOf = (highlight: HTMLElement): HighlightView => ({
   isShown: highlight.hasAttribute('data-shown'),
 });
 
-const enter = (name: Row, pointerType: Pointer = Pointer.Mouse) =>
+const enter = (name: Row, pointerType: PointerType = PointerType.Mouse) =>
   fireEvent.pointerOver(screen.getByText(name), { pointerType });
 
 const leaveList = () => fireEvent.pointerLeave(screen.getByRole('list'));
@@ -93,7 +88,7 @@ const writesDuring = (
 };
 
 describe('RowList, the highlight on a row (index-home R-04)', () => {
-  it.each([Pointer.Mouse, Pointer.Pen])(
+  it.each([PointerType.Mouse, PointerType.Pen])(
     'a %s on a part of a row shows the highlight with the position and the height of that row',
     (pointer) => {
       const highlight = renderList();
@@ -121,12 +116,12 @@ describe('RowList, the highlight on a row (index-home R-04)', () => {
   it('a pointer on the list and on no row changes nothing', () => {
     const highlight = renderList();
     fireEvent.pointerOver(screen.getByRole('list'), {
-      pointerType: Pointer.Mouse,
+      pointerType: PointerType.Mouse,
     });
     expect(viewOf(highlight)).toEqual(FIRST_VIEW);
     enter(Row.First);
     fireEvent.pointerOver(screen.getByRole('list'), {
-      pointerType: Pointer.Mouse,
+      pointerType: PointerType.Mouse,
     });
     expect(viewOf(highlight)).toEqual(ON_FIRST);
   });
@@ -187,7 +182,7 @@ describe('RowList, the movement of the highlight (index-home R-04)', () => {
 describe('RowList and a touch (index-home R-06)', () => {
   it('a touch on a row shows no highlight', () => {
     const highlight = renderList();
-    enter(Row.First, Pointer.Touch);
+    enter(Row.First, PointerType.Touch);
     expect(viewOf(highlight)).toEqual(FIRST_VIEW);
   });
 });

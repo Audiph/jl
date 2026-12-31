@@ -60,11 +60,11 @@ describe('PageSection (index-home R-20)', () => {
           <p>{CONTENT}</p>
         </PageSection>,
       );
-      expect(classesOf(container.firstElementChild).slice(0, 3)).toEqual([
-        'mt-14',
-        'sm:mt-18',
-        'print:hidden',
-      ]);
+      expect(
+        classesOf(container.firstElementChild).filter(
+          (name) => name !== FOCUS_TARGET_CLASS,
+        ),
+      ).toEqual(['mt-14', 'sm:mt-18', 'print:hidden']);
     },
   );
 });

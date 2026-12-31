@@ -1,6 +1,7 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { Brand } from '../../src/components/brand.ts';
 import { BrandThemeText, CheckInText, QueueText } from '../../src/copy.ts';
 import { PERCENT_SCALE } from '../../src/numbers.ts';
 import { ThemeColor } from '../../src/theme.ts';
@@ -41,12 +42,6 @@ enum LabColour {
   Waiting = 'lab-waiting',
   Code = 'lab-code',
   CodeCell = 'lab-code-cell',
-}
-
-enum Brand {
-  Mono = 'mono',
-  Warm = 'warm',
-  Bold = 'bold',
 }
 
 enum BrandPart {
@@ -2333,6 +2328,16 @@ describe('the rules of the Lab (index-lab R-05, R-08, R-09, R-11, R-15, R-17)', 
   it('the code and the check have a transition only in Done, so Undo changes them with no movement', () => {
     expect(labRuleOf('.lab-ticket-code').transition).toBeUndefined();
     expect(labRuleOf('.lab-check path').transition).toBeUndefined();
+  });
+
+  it('the dash of the check is the length of its path, so its stroke draws for the full 300ms', () => {
+    expect(labRuleOf('.lab-check path')).toEqual({
+      'stroke-dasharray': '14.1',
+      'stroke-dashoffset': '14.1',
+    });
+    expect(
+      labRuleOf(".lab-ticket[data-phase='done'] .lab-check path"),
+    ).toMatchObject({ 'stroke-dashoffset': '0' });
   });
 
   it('the fill goes from its left edge to its full width', () => {

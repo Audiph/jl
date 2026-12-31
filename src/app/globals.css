@@ -382,8 +382,8 @@
   }
 
   .lab-check path {
-    stroke-dasharray: 20;
-    stroke-dashoffset: 20;
+    stroke-dasharray: 14.1;
+    stroke-dashoffset: 14.1;
   }
 
   .lab-ticket[data-phase='done'] .lab-check path {
@@ -539,6 +539,11 @@
     }
 
     .lab-bar {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+
+    .lab-dot {
       forced-color-adjust: none;
       background-color: CanvasText;
     }

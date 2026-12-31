@@ -7,6 +7,7 @@ import {
   type RefObject,
   useRef,
 } from 'react';
+import { PointerType } from './pointer-type';
 
 enum RowProperty {
   Top = '--row-top',
@@ -28,11 +29,10 @@ interface RowListProps {
   readonly children: ReactNode;
 }
 
-const TOUCH = 'touch';
 const HIDDEN_OPACITY = '0';
 
 const rowBelow = (event: PointerEvent<HTMLElement>): HTMLElement | null =>
-  event.pointerType !== TOUCH && event.target instanceof Element
+  event.pointerType !== PointerType.Touch && event.target instanceof Element
     ? event.target.closest('li')
     : null;
 
