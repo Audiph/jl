@@ -93,16 +93,15 @@ describe('NavLink on a push (index-foundation R-08)', () => {
   });
 });
 
-const scrollIntoView = vi.fn();
-
-const sectionWithSpies = () => {
-  const section = Object.assign(focusTargetWithId(SectionId.Work), {
-    scrollIntoView,
-  });
+const sectionWithSpies = (id: SectionId = SectionId.Work) => {
+  const scrollIntoView = vi.fn();
+  const section = Object.assign(focusTargetWithId(id), { scrollIntoView });
   return {
     section,
+    scrollIntoView,
     focus: vi.spyOn(section, 'focus'),
     pushState: vi.spyOn(window.history, 'pushState'),
+    replaceState: vi.spyOn(window.history, 'replaceState'),
   };
 };
 
@@ -113,7 +112,6 @@ describe('NavLink to a section of the page (Next 34, backlog items 27 (c) and 52
 
   afterEach(() => {
     document.body.replaceChildren();
-    scrollIntoView.mockClear();
   });
 
   it('on the home page, a click on Work focuses its section with no scroll, so the next Tab goes into it', () => {
@@ -124,23 +122,45 @@ describe('NavLink to a section of the page (Next 34, backlog items 27 (c) and 52
   });
 
   it('adds the history entry before it scrolls, so Back returns to the place of the click', () => {
-    const { pushState } = sectionWithSpies();
+    const { pushState, scrollIntoView } = sectionWithSpies();
     fireEvent.click(renderLinkOn(Route.Home, Route.Work));
     expect(window.location.hash).toBe(`#${SectionId.Work}`);
     expect(pushState).toHaveBeenCalledBefore(scrollIntoView);
   });
 
-  it('scrolls again on a second click, and adds no second history entry', () => {
-    const { pushState } = sectionWithSpies();
+  it('scrolls and focuses again on a second click, and adds no second history entry', () => {
+    const { focus, pushState, scrollIntoView } = sectionWithSpies();
     const link = renderLinkOn(Route.Home, Route.Work);
     fireEvent.click(link);
     fireEvent.click(link);
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(focus).toHaveBeenCalledTimes(2);
     expect(pushState).toHaveBeenCalledTimes(1);
   });
 
+  it('tells the router of a second click too, so a page that still loads does not open after it', () => {
+    const { replaceState } = sectionWithSpies();
+    const link = renderLinkOn(Route.Home, Route.Work);
+    fireEvent.click(link);
+    expect(replaceState).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(replaceState).toHaveBeenCalledExactlyOnceWith(null, '', Route.Work);
+  });
+
+  it('from Work, a click on Lab goes to Lab, with its own history entry', () => {
+    const work = sectionWithSpies(SectionId.Work);
+    const lab = sectionWithSpies(SectionId.Lab);
+    window.history.replaceState(null, '', Route.Work);
+    fireEvent.click(renderLinkOn(Route.Home, Route.Lab));
+    expect(window.location.hash).toBe(`#${SectionId.Lab}`);
+    expect(lab.pushState).toHaveBeenCalledTimes(1);
+    expect(lab.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(work.scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(lab.section);
+  });
+
   it('scrolls on the first click when the address has a query, and drops the query', () => {
-    sectionWithSpies();
+    const { scrollIntoView } = sectionWithSpies();
     window.history.replaceState(null, '', `${Route.Home}?utm_source=linkedin`);
     fireEvent.click(renderLinkOn(Route.Home, Route.Work));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
@@ -154,7 +174,7 @@ describe('NavLink to a section of the page (Next 34, backlog items 27 (c) and 52
   });
 
   it('on a study, a click on Work is left to the change of route', () => {
-    const { section, pushState } = sectionWithSpies();
+    const { section, pushState, scrollIntoView } = sectionWithSpies();
     fireEvent.click(renderLinkOn(studyRoute(StudySlug.Ravel), Route.Work));
     expect(document.activeElement).not.toBe(section);
     expect(scrollIntoView).not.toHaveBeenCalled();
@@ -162,7 +182,7 @@ describe('NavLink to a section of the page (Next 34, backlog items 27 (c) and 52
   });
 
   it('a click with a modifier key is left to the browser, which opens the link elsewhere', () => {
-    const { section, pushState } = sectionWithSpies();
+    const { section, pushState, scrollIntoView } = sectionWithSpies();
     const link = renderLinkOn(Route.Home, Route.Work);
     expect(fireEvent.click(link, { metaKey: true })).toBe(true);
     expect(document.activeElement).not.toBe(section);

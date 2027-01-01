@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { MouseEvent, ReactNode } from 'react';
 import {
+  changesAddress,
   focusFirstWithoutScroll,
   isModifiedClick,
   samePageTargetId,
@@ -20,9 +21,9 @@ export const isCurrentPage = (href: Route, pathname: string): boolean =>
   href === pathname;
 
 const showSection = (id: string, href: Route): void => {
-  const { href: address } = window.location;
-  if (new URL(href, address).href !== address)
+  if (changesAddress(href, window.location.href))
     window.history.pushState(null, '', href);
+  else window.history.replaceState(null, '', href);
   document.getElementById(id)?.scrollIntoView();
   focusFirstWithoutScroll([id]);
 };
