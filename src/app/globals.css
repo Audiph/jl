@@ -232,7 +232,7 @@
 
   .copy-labels {
     margin-right: calc(-1 * var(--copy-slack));
-    clip-path: inset(0 var(--copy-slack) 0 0);
+    clip-path: inset(0 calc(var(--copy-slack) - 1px) 0 0);
   }
 
   @media (prefers-reduced-motion: reduce) {

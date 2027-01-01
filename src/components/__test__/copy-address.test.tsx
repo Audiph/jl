@@ -16,7 +16,7 @@ import {
 } from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
-import { COPIED_MS, COPIED_SLACK, CopyAddress } from '../copy-address';
+import { COPIED_MS, CopyAddress } from '../copy-address';
 import { COPY_BUTTON } from '../contact-block';
 import { buttonVariants } from '../ui/button';
 
@@ -267,12 +267,14 @@ describe('CopyAddress, a refusal (home-sections R-09)', () => {
 
 const COPY_ADDRESS_WIDTH = 96;
 const COPIED_WIDTH = 48;
+const LARGER_TEXT = 2;
 
-const columnOf = (): HTMLElement | null => buttonOf().parentElement;
+const columnOf = (): HTMLElement | null =>
+  buttonOf().closest<HTMLElement>('.copy-column');
 const isNarrow = (): boolean | undefined =>
   columnOf()?.hasAttribute('data-copied');
 const slackOf = (): string | undefined =>
-  columnOf()?.style.getPropertyValue(COPIED_SLACK);
+  columnOf()?.style.getPropertyValue('--copied-slack');
 
 const giveLabelsWidths = (copyWidth: number, copiedWidth: number) => {
   const labels = buttonOf().querySelectorAll('span > span');
@@ -315,9 +317,14 @@ describe('the width of the button with Copied (backlog item 53)', () => {
     renderButton();
     giveLabelsWidths(COPY_ADDRESS_WIDTH, COPIED_WIDTH);
     await click();
-    giveLabelsWidths(COPY_ADDRESS_WIDTH * 2, COPIED_WIDTH * 2);
+    giveLabelsWidths(
+      COPY_ADDRESS_WIDTH * LARGER_TEXT,
+      COPIED_WIDTH * LARGER_TEXT,
+    );
     await click();
-    expect(slackOf()).toBe(`${(COPY_ADDRESS_WIDTH - COPIED_WIDTH) * 2}px`);
+    expect(slackOf()).toBe(
+      `${(COPY_ADDRESS_WIDTH - COPIED_WIDTH) * LARGER_TEXT}px`,
+    );
   });
 
   it('does not change when the browser refuses the copy', async () => {
