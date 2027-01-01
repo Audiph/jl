@@ -5,6 +5,7 @@ import { classesOf, classesOfAll } from '../../__test__/helpers/classes';
 import { currentLinkTexts } from '../../__test__/helpers/links';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localFontMock } from '../../__test__/helpers/local-font';
+import { SkipLink } from '../../components/skip-link';
 import { PROFILE } from '../../content/profile';
 import { LinkLabel, ResumeText } from '../../copy';
 import { FOCUS_TARGET_CLASS, FOCUS_TARGET_TAB_INDEX } from '../../focus';
@@ -18,6 +19,8 @@ vi.mock('next/navigation', () => ({ usePathname: vi.fn(() => Route.Home) }));
 
 const { routeFocus } = vi.hoisted(() => ({ routeFocus: vi.fn(() => null) }));
 vi.mock('../../components/route-focus', () => ({ RouteFocus: routeFocus }));
+
+vi.mock('../../components/skip-link', { spy: true });
 
 const { default: RootLayout, metadata, viewport } = await import('../layout');
 
@@ -199,6 +202,12 @@ describe('the skip link (R-04)', () => {
     expect(main.getAttribute('tabindex')).toBe(String(FOCUS_TARGET_TAB_INDEX));
     expect(main.id).toBe(MAIN_ID);
     expect(classesOf(main)).toContain(FOCUS_TARGET_CLASS);
+  });
+
+  it('is SkipLink, which makes no history entry, and not a plain anchor (backlog item 52 (c))', () => {
+    vi.mocked(SkipLink).mockClear();
+    renderedDocument();
+    expect(SkipLink).toHaveBeenCalledTimes(1);
   });
 
   it('renders RouteFocus once, which moves the focus to main after a change of route (Next 34)', () => {

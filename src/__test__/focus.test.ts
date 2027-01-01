@@ -9,7 +9,11 @@ import {
   scrollAndFocus,
 } from '../focus';
 import { MAIN_ID, Route, SectionId, studyRoute } from '../routes';
-import { focusTargetWithId, TargetTag } from './helpers/focus';
+import {
+  focusTargetWithId,
+  focusTargetWithSpies,
+  TargetTag,
+} from './helpers/focus';
 
 const NO_KEYS = {
   metaKey: false,
@@ -110,11 +114,10 @@ describe('focusFirstWithoutScroll (Next 34)', () => {
 
 describe('scrollAndFocus (backlog item 52)', () => {
   it('scrolls to the element, then focuses it with no second scroll', () => {
-    const scrollIntoView = vi.fn();
-    const main = Object.assign(focusTargetWithId(MAIN_ID, TargetTag.Main), {
-      scrollIntoView,
-    });
-    const focus = vi.spyOn(main, 'focus');
+    const { scrollIntoView, focus } = focusTargetWithSpies(
+      MAIN_ID,
+      TargetTag.Main,
+    );
     scrollAndFocus(MAIN_ID);
     expect(scrollIntoView).toHaveBeenCalledBefore(focus);
     expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });

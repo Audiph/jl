@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { classesOf, transitionClassesOf } from '../../__test__/helpers/classes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { focusTargetWithId } from '../../__test__/helpers/focus';
+import { focusTargetWithSpies } from '../../__test__/helpers/focus';
 import { StudySlug } from '../../content/studies';
 import { Route, SectionId, studyRoute } from '../../routes';
 import { isCurrentPage, NavLink } from '../nav-link';
@@ -94,12 +94,10 @@ describe('NavLink on a push (index-foundation R-08)', () => {
 });
 
 const sectionWithSpies = (id: SectionId = SectionId.Work) => {
-  const scrollIntoView = vi.fn();
-  const section = Object.assign(focusTargetWithId(id), { scrollIntoView });
+  const { target: section, ...spies } = focusTargetWithSpies(id);
   return {
     section,
-    scrollIntoView,
-    focus: vi.spyOn(section, 'focus'),
+    ...spies,
     pushState: vi.spyOn(window.history, 'pushState'),
     replaceState: vi.spyOn(window.history, 'replaceState'),
   };

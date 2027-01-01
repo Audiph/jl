@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { FOCUS_TARGET_TAB_INDEX } from '../../focus';
 
 export enum TargetTag {
@@ -15,4 +16,13 @@ export const focusTargetWithId = (
   target.tabIndex = FOCUS_TARGET_TAB_INDEX;
   parent.append(target);
   return target;
+};
+
+export const focusTargetWithSpies = (
+  id: string,
+  tag: TargetTag = TargetTag.Section,
+) => {
+  const scrollIntoView = vi.fn();
+  const target = Object.assign(focusTargetWithId(id, tag), { scrollIntoView });
+  return { target, scrollIntoView, focus: vi.spyOn(target, 'focus') };
 };
