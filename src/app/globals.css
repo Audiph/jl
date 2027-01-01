@@ -79,6 +79,12 @@
   --font-mono: var(--font-plex-mono), monospace;
 }
 
+@property --copy-slack {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @utility link-underline {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -209,6 +215,29 @@
   @media (prefers-reduced-motion: reduce) {
     .row-highlight {
       transition: opacity 150ms var(--ease-standard);
+    }
+  }
+
+  .copy-column {
+    transition: --copy-slack 200ms var(--ease-out);
+  }
+
+  .copy-column[data-copied] {
+    --copy-slack: var(--copied-slack, 0px);
+  }
+
+  .copy-column > button {
+    margin-right: var(--copy-slack);
+  }
+
+  .copy-labels {
+    margin-right: calc(-1 * var(--copy-slack));
+    clip-path: inset(0 var(--copy-slack) 0 0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .copy-column {
+      transition: none;
     }
   }
 
@@ -512,6 +541,11 @@
   min-width: --spacing(11);
   min-height: --spacing(11);
   translate: -50% -50%;
+}
+
+.copy-column > [data-slot='button']::before {
+  left: calc(50% + var(--copy-slack) / 2);
+  width: calc(100% + var(--copy-slack));
 }
 
 [data-slot='button'] {
