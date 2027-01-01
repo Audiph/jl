@@ -4,6 +4,7 @@ export const inter = localFont({
   src: './fonts/inter-latin-wght-normal.woff2',
   weight: '100 900',
   variable: '--font-inter',
+  fallback: ['inter roboto fallback'],
 });
 
 export const plexMono = localFont({

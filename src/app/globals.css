@@ -1,5 +1,14 @@
 @import 'tailwindcss' source('..');
 
+@font-face {
+  font-family: 'inter roboto fallback';
+  src: local(Roboto), local(Roboto-Regular);
+  size-adjust: 107.51%;
+  ascent-override: 90.11%;
+  descent-override: 22.44%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-*: initial;
   --color-background: oklch(0.992 0.002 250);
