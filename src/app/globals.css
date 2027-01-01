@@ -3,6 +3,7 @@
 @font-face {
   font-family: 'inter roboto fallback';
   src: local(Roboto), local(Roboto-Regular);
+  font-weight: 100 900;
   size-adjust: 107.51%;
   ascent-override: 90.11%;
   descent-override: 22.44%;

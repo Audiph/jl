@@ -112,6 +112,7 @@ interface Stylesheet {
 const STYLESHEET = 'src/app/globals.css';
 const THEME_MODULE = join('src', 'theme.ts');
 const FONT_FOLDER = 'src/app/fonts';
+const FONT_LOADER = 'src/app/fonts.ts';
 const THEME_OPENING = '@theme {';
 const BLOCK_END = '\n}\n';
 const TEXT_CONTRAST = 4.5;
@@ -1037,6 +1038,51 @@ describe('the font files (I-03)', () => {
       `${ThemeProblem.FontWithNoLicence} Extra-Bold.woff2`,
       `${ThemeProblem.FontsOverBudget} ${FONT_BUDGET_BYTES + BYTE_OVER_BUDGET}`,
     ]);
+  });
+});
+
+const FONT_FACE = '@font-face';
+const ROBOTO_FACE = 'inter roboto fallback';
+const ROBOTO_SIZE = '107.51%';
+const UNITS_PER_EM = 2048;
+const INTER_ASCENT = 1984;
+const INTER_DESCENT = 494;
+const METRIC_DECIMALS = 3;
+
+const unitsAfterSize = (face: Declarations, name: string): number =>
+  (Number.parseFloat(face[name] ?? '') *
+    Number.parseFloat(face['size-adjust'] ?? '')) /
+  PERCENT_SCALE ** 2;
+
+describe('the fallback of Inter on a device with Roboto and no Arial', () => {
+  const face = declarationsIn(ruleBodyOf(css, FONT_FACE, NO_INDENT));
+
+  it('reads Roboto from the device by its full name and its PostScript name, in each weight, so text at 500 does not show at 400', () => {
+    expect(face['font-family']).toBe(`'${ROBOTO_FACE}'`);
+    expect(face.src).toBe('local(Roboto), local(Roboto-Regular)');
+    expect(face['font-weight']).toBe('100 900');
+  });
+
+  it('has the size measured for Roboto against Inter in Chrome on Android', () => {
+    expect(face['size-adjust']).toBe(ROBOTO_SIZE);
+  });
+
+  it('has the ascent and the descent of Inter after the change of its size, and no line gap', () => {
+    expect(unitsAfterSize(face, 'ascent-override')).toBeCloseTo(
+      INTER_ASCENT / UNITS_PER_EM,
+      METRIC_DECIMALS,
+    );
+    expect(unitsAfterSize(face, 'descent-override')).toBeCloseTo(
+      INTER_DESCENT / UNITS_PER_EM,
+      METRIC_DECIMALS,
+    );
+    expect(face['line-gap-override']).toBe('0%');
+  });
+
+  it('has the name that the loader of Inter adds after its own fallback', () => {
+    expect(readFileSync(FONT_LOADER, 'utf8')).toContain(
+      `fallback: ['${ROBOTO_FACE}'],`,
+    );
   });
 });
 
