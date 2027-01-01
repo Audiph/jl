@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { ContactText } from '../copy';
 import { CONTACT_ADDRESS } from '../site';
 import { CopyIcons } from './copy-icons';
@@ -17,7 +17,7 @@ import { useHydrated } from './use-hydrated';
 
 export const COPIED_MS = 2_000;
 
-export const COPIED_SLACK = '--copied-slack';
+const COPIED_SLACK = '--copied-slack';
 
 interface CopyAddressProps {
   readonly copyLabel: ContactText;
@@ -25,6 +25,26 @@ interface CopyAddressProps {
   readonly refusedLine: ContactText;
   readonly buttonClass: string;
 }
+
+interface CopiedSlack {
+  readonly column: RefObject<HTMLDivElement | null>;
+  readonly copyWords: RefObject<HTMLSpanElement | null>;
+  readonly copiedWord: RefObject<HTMLSpanElement | null>;
+  readonly measureSlack: () => void;
+}
+
+const useCopiedSlack = (): CopiedSlack => {
+  const column = useRef<HTMLDivElement>(null);
+  const copyWords = useRef<HTMLSpanElement>(null);
+  const copiedWord = useRef<HTMLSpanElement>(null);
+  const measureSlack = () => {
+    if (copyWords.current === null || copiedWord.current === null) return;
+    const slack =
+      copyWords.current.offsetWidth - copiedWord.current.offsetWidth;
+    column.current?.style.setProperty(COPIED_SLACK, `${slack}px`);
+  };
+  return { column, copyWords, copiedWord, measureSlack };
+};
 
 export const CopyAddress = ({
   copyLabel,
@@ -34,22 +54,13 @@ export const CopyAddress = ({
 }: CopyAddressProps) => {
   const hydrated = useHydrated();
   const [view, setView] = useState<CopyView>(FIRST_VIEW);
-  const column = useRef<HTMLDivElement>(null);
-  const copyWords = useRef<HTMLSpanElement>(null);
-  const copiedWord = useRef<HTMLSpanElement>(null);
+  const { column, copyWords, copiedWord, measureSlack } = useCopiedSlack();
 
   useEffect(() => {
     if (!view.copied) return;
     const timer = setTimeout(() => setView(expired), COPIED_MS);
     return () => clearTimeout(timer);
   }, [view.copied, view.attempt]);
-
-  const measureSlack = () => {
-    if (copyWords.current === null || copiedWord.current === null) return;
-    const slack =
-      copyWords.current.offsetWidth - copiedWord.current.offsetWidth;
-    column.current?.style.setProperty(COPIED_SLACK, `${slack}px`);
-  };
 
   const copy = () => {
     measureSlack();

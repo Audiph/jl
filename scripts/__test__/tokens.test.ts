@@ -1778,8 +1778,6 @@ describe('the change of the icon of the copy button (index-home R-05, R-12)', ()
 
 const COPY_COLUMN_RULE = '.copy-column';
 const COPY_HIT_AREA_RULE = `${COPY_COLUMN_RULE} > ${SLOT_SELECTOR}::before`;
-const COPY_REDUCED_RULE =
-  /@media \(prefers-reduced-motion: reduce\) \{\s*\.copy-column \{([^}]*)\}/;
 
 interface CopyColumnRules {
   readonly slack: Declarations;
@@ -1798,7 +1796,7 @@ const copyColumnRulesOf = (text: string): CopyColumnRules => ({
   button: layerRuleOf(text, `${COPY_COLUMN_RULE} > button`),
   labels: layerRuleOf(text, '.copy-labels'),
   hitArea: unlayeredRuleOf(text, COPY_HIT_AREA_RULE),
-  lessMotion: declarationsIn(COPY_REDUCED_RULE.exec(text)?.[1] ?? ''),
+  lessMotion: layerReducedRuleOf(text, COPY_COLUMN_RULE),
 });
 
 const COPY_COLUMN_RULES: CopyColumnRules = {
@@ -1808,7 +1806,7 @@ const COPY_COLUMN_RULES: CopyColumnRules = {
   button: { 'margin-right': 'var(--copy-slack)' },
   labels: {
     'margin-right': 'calc(-1 * var(--copy-slack))',
-    'clip-path': 'inset(0 var(--copy-slack) 0 0)',
+    'clip-path': 'inset(0 calc(var(--copy-slack) - 1px) 0 0)',
   },
   hitArea: {
     left: 'calc(50% + var(--copy-slack) / 2)',
@@ -1830,7 +1828,7 @@ describe('the width of the copy button with Copied (backlog item 53)', () => {
     ],
     [
       'labels that show outside the edge',
-      '    clip-path: inset(0 var(--copy-slack) 0 0);\n',
+      '    clip-path: inset(0 calc(var(--copy-slack) - 1px) 0 0);\n',
       '',
     ],
     [
@@ -2137,15 +2135,20 @@ const rulesIn = (block: string): ReadonlyArray<LabRule> =>
     })),
   );
 
-const labReducedRulesOf = (text: string): ReadonlyArray<LabRule> =>
-  Array.from(text.matchAll(LAYER_REDUCED_BLOCKS))
-    .flatMap(([, block = '']) => rulesIn(block))
-    .filter(({ selector }) => selector.startsWith('.lab-'));
+const layerReducedRulesOf = (text: string): ReadonlyArray<LabRule> =>
+  Array.from(text.matchAll(LAYER_REDUCED_BLOCKS)).flatMap(([, block = '']) =>
+    rulesIn(block),
+  );
 
-const labReducedRuleOf = (text: string, selector: string): Declarations =>
+const labReducedRulesOf = (text: string): ReadonlyArray<LabRule> =>
+  layerReducedRulesOf(text).filter(({ selector }) =>
+    selector.startsWith('.lab-'),
+  );
+
+const layerReducedRuleOf = (text: string, selector: string): Declarations =>
   Object.assign(
     {},
-    ...labReducedRulesOf(text)
+    ...layerReducedRulesOf(text)
       .filter((rule) => rule.selector === selector)
       .map((rule) => rule.declarations),
   );
@@ -2341,14 +2344,14 @@ const STILL_PARTS: ReadonlyArray<string> = [
 
 const reducedLabProblems = (text: string): ReadonlyArray<string> => [
   ...STILL_PARTS.filter(
-    (selector) => labReducedRuleOf(text, selector).transition !== 'none',
+    (selector) => layerReducedRuleOf(text, selector).transition !== 'none',
   ),
   ...['.lab-shop-button:active', '.lab-hold:active .lab-hold-face'].filter(
-    (selector) => labReducedRuleOf(text, selector).scale !== 'none',
+    (selector) => layerReducedRuleOf(text, selector).scale !== 'none',
   ),
   ...['.lab-player[data-phase] .lab-line', '.lab-label[data-place]'].filter(
     (selector) => {
-      const rule = labReducedRuleOf(text, selector);
+      const rule = layerReducedRuleOf(text, selector);
       return (
         rule['transition-property'] !== 'opacity' ||
         rule.translate !== 'none' ||
@@ -2369,12 +2372,12 @@ describe('the Lab with less motion (index-lab R-18)', () => {
   });
 
   it('the fill is an opacity from 0 to 1 in the time of the hold, and returns in 200ms', () => {
-    expect(labReducedRuleOf(css, FILL_RULE)).toEqual({
+    expect(layerReducedRuleOf(css, FILL_RULE)).toEqual({
       'clip-path': 'none',
       opacity: '0',
       transition: 'opacity 200ms var(--ease-out)',
     });
-    expect(labReducedRuleOf(css, FILLING_RULE)).toEqual({
+    expect(layerReducedRuleOf(css, FILLING_RULE)).toEqual({
       'clip-path': 'none',
       opacity: '1',
       transition: `opacity var(${HOLD_DURATION}) linear`,
@@ -2382,7 +2385,7 @@ describe('the Lab with less motion (index-lab R-18)', () => {
   });
 
   it('the bar does not move, at 0.4 of its length', () => {
-    expect(labReducedRuleOf(css, '.lab-bar')).toEqual({
+    expect(layerReducedRuleOf(css, '.lab-bar')).toEqual({
       animation: 'none',
       transform: 'scaleX(0.4)',
     });
