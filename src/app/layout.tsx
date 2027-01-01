@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Column } from '../components/column';
 import { RouteFocus } from '../components/route-focus';
 import { RouteTop } from '../components/route-top';
+import { SkipLink } from '../components/skip-link';
 import { TopRow } from '../components/top-row';
 import { PROFILE } from '../content/profile';
 import { buildMonth } from '../content/build-month';
@@ -38,12 +39,7 @@ const RootLayout = ({ children }: RootLayoutProps) => (
     <body className="flex min-h-svh flex-col type-body antialiased">
       <header className="relative">
         <Column>
-          <a
-            href={`#${MAIN_ID}`}
-            className="absolute top-1 inline-flex min-h-11 -translate-y-20 items-center rounded-link focus:translate-y-0 print:hidden"
-          >
-            {LinkLabel.SkipToContent}
-          </a>
+          <SkipLink>{LinkLabel.SkipToContent}</SkipLink>
           <TopRow />
         </Column>
       </header>

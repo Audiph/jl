@@ -5,9 +5,9 @@ import { usePathname } from 'next/navigation';
 import type { MouseEvent, ReactNode } from 'react';
 import {
   changesAddress,
-  focusFirstWithoutScroll,
   isModifiedClick,
   samePageTargetId,
+  scrollAndFocus,
 } from '../focus';
 import type { Route } from '../routes';
 import { HIT_AREA } from './hit-area';
@@ -24,8 +24,7 @@ const showSection = (id: string, href: Route): void => {
   if (changesAddress(href, window.location.href))
     window.history.pushState(null, '', href);
   else window.history.replaceState(null, '', href);
-  document.getElementById(id)?.scrollIntoView();
-  focusFirstWithoutScroll([id]);
+  scrollAndFocus(id);
 };
 
 export const NavLink = ({ href, children }: NavLinkProps) => {

@@ -6,6 +6,7 @@ import {
   isModifiedClick,
   routeFocusIds,
   samePageTargetId,
+  scrollAndFocus,
 } from '../focus';
 import { MAIN_ID, Route, SectionId, studyRoute } from '../routes';
 import { focusTargetWithId, TargetTag } from './helpers/focus';
@@ -103,6 +104,25 @@ describe('focusFirstWithoutScroll (Next 34)', () => {
   it('does nothing when no element has any of the ids', () => {
     focusTargetWithId(SectionId.Work);
     focusFirstWithoutScroll([MISSING_ID]);
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('scrollAndFocus (backlog item 52)', () => {
+  it('scrolls to the element, then focuses it with no second scroll', () => {
+    const scrollIntoView = vi.fn();
+    const main = Object.assign(focusTargetWithId(MAIN_ID, TargetTag.Main), {
+      scrollIntoView,
+    });
+    const focus = vi.spyOn(main, 'focus');
+    scrollAndFocus(MAIN_ID);
+    expect(scrollIntoView).toHaveBeenCalledBefore(focus);
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+
+  it('does nothing when no element has the id', () => {
+    focusTargetWithId(SectionId.Work);
+    scrollAndFocus(MISSING_ID);
     expect(document.activeElement).toBe(document.body);
   });
 });

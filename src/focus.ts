@@ -39,3 +39,8 @@ export const focusFirstWithoutScroll = (ids: ReadonlyArray<string>): void =>
     .map((id) => document.getElementById(id))
     .find((element) => element !== null)
     ?.focus({ preventScroll: true });
+
+export const scrollAndFocus = (id: string): void => {
+  document.getElementById(id)?.scrollIntoView();
+  focusFirstWithoutScroll([id]);
+};
