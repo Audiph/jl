@@ -16,7 +16,7 @@ import {
 } from '../../__test__/helpers/classes';
 import { ContactText } from '../../copy';
 import { CONTACT_ADDRESS } from '../../site';
-import { COPIED_MS, CopyAddress } from '../copy-address';
+import { COPIED_MS, COPIED_SLACK, CopyAddress } from '../copy-address';
 import { COPY_BUTTON } from '../contact-block';
 import { buttonVariants } from '../ui/button';
 
@@ -149,7 +149,7 @@ describe('CopyAddress, a copy (home-sections R-08)', () => {
     expect(statusOf().textContent).toBe('');
   });
 
-  it('keeps both labels in one grid cell, so the button has the width of the wider one in both states', async () => {
+  it('keeps both labels in one grid cell in both states, so the column keeps the width of the wider one', async () => {
     clipboardThat(resolving);
     renderButton();
     const labels = () => Array.from(buttonOf().querySelectorAll('span > span'));
@@ -265,6 +265,69 @@ describe('CopyAddress, a refusal (home-sections R-09)', () => {
   });
 });
 
+const COPY_ADDRESS_WIDTH = 96;
+const COPIED_WIDTH = 48;
+
+const columnOf = (): HTMLElement | null => buttonOf().parentElement;
+const isNarrow = (): boolean | undefined =>
+  columnOf()?.hasAttribute('data-copied');
+const slackOf = (): string | undefined =>
+  columnOf()?.style.getPropertyValue(COPIED_SLACK);
+
+const giveLabelsWidths = (copyWidth: number, copiedWidth: number) => {
+  const labels = buttonOf().querySelectorAll('span > span');
+  Object.defineProperty(labels[0], 'offsetWidth', {
+    value: copyWidth,
+    configurable: true,
+  });
+  Object.defineProperty(labels[1], 'offsetWidth', {
+    value: copiedWidth,
+    configurable: true,
+  });
+};
+
+describe('the width of the button with Copied (backlog item 53)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    removeClipboard();
+  });
+
+  it('is narrower by the difference of the two labels while Copied shows, and no longer', async () => {
+    clipboardThat(resolving);
+    renderButton();
+    giveLabelsWidths(COPY_ADDRESS_WIDTH, COPIED_WIDTH);
+    expect(isNarrow()).toBe(false);
+    await click();
+    expect(isNarrow()).toBe(true);
+    expect(slackOf()).toBe(`${COPY_ADDRESS_WIDTH - COPIED_WIDTH}px`);
+    advance(COPIED_MS - 1);
+    expect(isNarrow()).toBe(true);
+    advance(1);
+    expect(isNarrow()).toBe(false);
+  });
+
+  it('measures again on each click, so a change of the text size counts', async () => {
+    clipboardThat(resolving);
+    renderButton();
+    giveLabelsWidths(COPY_ADDRESS_WIDTH, COPIED_WIDTH);
+    await click();
+    giveLabelsWidths(COPY_ADDRESS_WIDTH * 2, COPIED_WIDTH * 2);
+    await click();
+    expect(slackOf()).toBe(`${(COPY_ADDRESS_WIDTH - COPIED_WIDTH) * 2}px`);
+  });
+
+  it('does not change when the browser refuses the copy', async () => {
+    clipboardThat(refusing);
+    renderButton();
+    await click();
+    expect(isNarrow()).toBe(false);
+  });
+});
+
 describe('CopyAddress before hydration (home-sections R-10)', () => {
   it('the server render hides the button, which keeps its space, and holds the empty status', () => {
     const html = renderToStaticMarkup(
@@ -374,10 +437,10 @@ describe('the look and the press of the copy button (index-home R-21, R-28)', ()
     );
   });
 
-  it('keeps its two labels in one grid cell, each from the left edge, so Copied changes no width and is adjacent to the check', () => {
+  it('keeps its two labels in one grid cell, each from the left edge, so Copied is adjacent to the check', () => {
     renderButton();
     const cell = buttonOf().lastElementChild;
-    expect(classesOf(cell)).toEqual(['grid']);
+    expect(classesOf(cell)).toEqual(['copy-labels', 'grid']);
     expect(childClassesOf(cell)).toEqual([
       ['col-start-1', 'row-start-1', 'justify-self-start'],
       ['col-start-1', 'row-start-1', 'justify-self-start', 'invisible'],

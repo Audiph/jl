@@ -1776,6 +1776,75 @@ describe('the change of the icon of the copy button (index-home R-05, R-12)', ()
   });
 });
 
+const COPY_COLUMN_RULE = '.copy-column';
+const COPY_HIT_AREA_RULE = `${COPY_COLUMN_RULE} > ${SLOT_SELECTOR}::before`;
+const COPY_REDUCED_RULE =
+  /@media \(prefers-reduced-motion: reduce\) \{\s*\.copy-column \{([^}]*)\}/;
+
+interface CopyColumnRules {
+  readonly slack: Declarations;
+  readonly column: Declarations;
+  readonly copied: Declarations;
+  readonly button: Declarations;
+  readonly labels: Declarations;
+  readonly hitArea: Declarations;
+  readonly lessMotion: Declarations;
+}
+
+const copyColumnRulesOf = (text: string): CopyColumnRules => ({
+  slack: unlayeredRuleOf(text, '@property --copy-slack'),
+  column: layerRuleOf(text, COPY_COLUMN_RULE),
+  copied: layerRuleOf(text, `${COPY_COLUMN_RULE}[data-copied]`),
+  button: layerRuleOf(text, `${COPY_COLUMN_RULE} > button`),
+  labels: layerRuleOf(text, '.copy-labels'),
+  hitArea: unlayeredRuleOf(text, COPY_HIT_AREA_RULE),
+  lessMotion: declarationsIn(COPY_REDUCED_RULE.exec(text)?.[1] ?? ''),
+});
+
+const COPY_COLUMN_RULES: CopyColumnRules = {
+  slack: { syntax: "'<length>'", inherits: 'true', 'initial-value': '0px' },
+  column: { transition: '--copy-slack 200ms var(--ease-out)' },
+  copied: { '--copy-slack': 'var(--copied-slack, 0px)' },
+  button: { 'margin-right': 'var(--copy-slack)' },
+  labels: {
+    'margin-right': 'calc(-1 * var(--copy-slack))',
+    'clip-path': 'inset(0 var(--copy-slack) 0 0)',
+  },
+  hitArea: {
+    left: 'calc(50% + var(--copy-slack) / 2)',
+    width: 'calc(100% + var(--copy-slack))',
+  },
+  lessMotion: { transition: 'none' },
+};
+
+describe('the width of the copy button with Copied (backlog item 53)', () => {
+  it('goes in by the slack in 200ms on --ease-out, and its margin takes the slack, so nothing beside it moves. Its hit area keeps its width. With less motion there is no transition', () => {
+    expect(copyColumnRulesOf(css)).toEqual(COPY_COLUMN_RULES);
+  });
+
+  it.each([
+    [
+      'a button that gives up its place in the row',
+      '    margin-right: var(--copy-slack);\n',
+      '',
+    ],
+    [
+      'labels that show outside the edge',
+      '    clip-path: inset(0 var(--copy-slack) 0 0);\n',
+      '',
+    ],
+    [
+      'a movement with less motion',
+      '    .copy-column {\n      transition: none;',
+      '    .copy-column {\n      opacity: 1;',
+    ],
+  ])('a copy with %s fails the check', (_name, from, to) => {
+    const changed = css.replace(from, to);
+    expect(changed, 'the change did not apply').not.toBe(css);
+    expect(copyColumnRulesOf(changed)).not.toEqual(COPY_COLUMN_RULES);
+  });
+});
+
 enum KeptTextToken {
   Small = 'sm',
   SmallLineHeight = 'sm--line-height',
