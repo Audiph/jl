@@ -24,6 +24,9 @@ export const samePageTargetId = (
   return path === pathname && id !== '' ? id : undefined;
 };
 
+export const changesAddress = (href: Route, address: string): boolean =>
+  new URL(href, address).href !== address;
+
 export const isModifiedClick = ({
   metaKey,
   ctrlKey,

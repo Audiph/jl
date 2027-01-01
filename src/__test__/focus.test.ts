@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StudySlug } from '../content/studies';
 import {
+  changesAddress,
   focusFirstWithoutScroll,
   isModifiedClick,
   routeFocusIds,
@@ -54,6 +55,21 @@ describe('samePageTargetId (Next 34)', () => {
       expect(samePageTargetId(href, href)).toBeUndefined();
     },
   );
+});
+
+describe('changesAddress (backlog item 52 (a))', () => {
+  const addressOf = (path: string) => `https://jl.test${path}`;
+
+  it.each(['/', '/#lab', '/?utm_source=linkedin', '/?utm_source=x#work'])(
+    'is true for the link Work at %s',
+    (path) => {
+      expect(changesAddress(Route.Work, addressOf(path))).toBe(true);
+    },
+  );
+
+  it('is false for the link Work at /#work', () => {
+    expect(changesAddress(Route.Work, addressOf('/#work'))).toBe(false);
+  });
 });
 
 describe('isModifiedClick (Next 34)', () => {
