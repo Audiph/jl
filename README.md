@@ -32,7 +32,7 @@ These settings are made by hand, in each service's own pages. Nothing in the rep
 | Setting                               | Value                                                                                                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Production branch                     | `main`                                                                                                                                                 |
-| Auto-assign Custom Production Domains | Off until the launch, so a merge to `main` makes a production deployment that does not take the domain. On again at the launch                         |
+| Auto-assign Custom Production Domains | On since the launch, 2027-01-01: a merge to `main` takes the domain by itself when its build passes, with no step by hand                              |
 | Domains                               | `www.j-l.dev`, the production domain, and `j-l.dev`, which answers with a 308 to `www.j-l.dev`. `jl-iota.vercel.app` is the project's own address      |
 | Framework                             | Next.js                                                                                                                                                |
 | Node.js version                       | Taken from `engines.node` in `package.json`                                                                                                            |
