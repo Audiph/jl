@@ -19,18 +19,27 @@ interface NavLinkProps {
 export const isCurrentPage = (href: Route, pathname: string): boolean =>
   href === pathname;
 
+const showSection = (id: string, href: Route): void => {
+  const { href: address } = window.location;
+  if (new URL(href, address).href !== address)
+    window.history.pushState(null, '', href);
+  document.getElementById(id)?.scrollIntoView();
+  focusFirstWithoutScroll([id]);
+};
+
 export const NavLink = ({ href, children }: NavLinkProps) => {
   const pathname = usePathname();
   const isCurrent = isCurrentPage(href, pathname);
-  const focusTarget = (event: MouseEvent<HTMLAnchorElement>) => {
+  const stayOnPage = (event: MouseEvent<HTMLAnchorElement>) => {
     const id = samePageTargetId(href, pathname);
-    if (id !== undefined && !isModifiedClick(event))
-      focusFirstWithoutScroll([id]);
+    if (id === undefined || isModifiedClick(event)) return;
+    event.preventDefault();
+    showSection(id, href);
   };
   return (
     <Link
       href={href}
-      onClick={focusTarget}
+      onClick={stayOnPage}
       aria-current={isCurrent ? 'page' : undefined}
       className={`relative inline-block rounded-link whitespace-nowrap transition-link duration-150 ease-standard hover:text-foreground active:text-foreground active:transition-none ${HIT_AREA} ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}
     >

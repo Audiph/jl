@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import { classesOf, transitionClassesOf } from '../../__test__/helpers/classes';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusTargetWithId } from '../../__test__/helpers/focus';
 import { StudySlug } from '../../content/studies';
 import { Route, SectionId, studyRoute } from '../../routes';
@@ -93,28 +93,80 @@ describe('NavLink on a push (index-foundation R-08)', () => {
   });
 });
 
-describe('NavLink to a section of the page (Next 34, backlog item 27 (c))', () => {
+const scrollIntoView = vi.fn();
+
+const sectionWithSpies = () => {
+  const section = Object.assign(focusTargetWithId(SectionId.Work), {
+    scrollIntoView,
+  });
+  return {
+    section,
+    focus: vi.spyOn(section, 'focus'),
+    pushState: vi.spyOn(window.history, 'pushState'),
+  };
+};
+
+describe('NavLink to a section of the page (Next 34, backlog items 27 (c) and 52 (a))', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', Route.Home);
+  });
+
   afterEach(() => {
     document.body.replaceChildren();
+    scrollIntoView.mockClear();
   });
 
   it('on the home page, a click on Work focuses its section with no scroll, so the next Tab goes into it', () => {
-    const section = focusTargetWithId(SectionId.Work);
-    const focus = vi.spyOn(section, 'focus');
+    const { section, focus } = sectionWithSpies();
     fireEvent.click(renderLinkOn(Route.Home, Route.Work));
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.activeElement).toBe(section);
   });
 
-  it('on a study, a click on Work moves no focus: the change of route does it', () => {
-    const section = focusTargetWithId(SectionId.Work);
-    fireEvent.click(renderLinkOn(studyRoute(StudySlug.Ravel), Route.Work));
-    expect(document.activeElement).not.toBe(section);
+  it('adds the history entry before it scrolls, so Back returns to the place of the click', () => {
+    const { pushState } = sectionWithSpies();
+    fireEvent.click(renderLinkOn(Route.Home, Route.Work));
+    expect(window.location.hash).toBe(`#${SectionId.Work}`);
+    expect(pushState).toHaveBeenCalledBefore(scrollIntoView);
   });
 
-  it('a click with a modifier key moves no focus', () => {
-    const section = focusTargetWithId(SectionId.Work);
-    fireEvent.click(renderLinkOn(Route.Home, Route.Work), { metaKey: true });
+  it('scrolls again on a second click, and adds no second history entry', () => {
+    const { pushState } = sectionWithSpies();
+    const link = renderLinkOn(Route.Home, Route.Work);
+    fireEvent.click(link);
+    fireEvent.click(link);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(pushState).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrolls on the first click when the address has a query, and drops the query', () => {
+    sectionWithSpies();
+    window.history.replaceState(null, '', `${Route.Home}?utm_source=linkedin`);
+    fireEvent.click(renderLinkOn(Route.Home, Route.Work));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe(`#${SectionId.Work}`);
+  });
+
+  it('takes the click from the browser and from the Link of Next.js', () => {
+    sectionWithSpies();
+    expect(fireEvent.click(renderLinkOn(Route.Home, Route.Work))).toBe(false);
+  });
+
+  it('on a study, a click on Work is left to the change of route', () => {
+    const { section, pushState } = sectionWithSpies();
+    fireEvent.click(renderLinkOn(studyRoute(StudySlug.Ravel), Route.Work));
     expect(document.activeElement).not.toBe(section);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(pushState).not.toHaveBeenCalled();
+  });
+
+  it('a click with a modifier key is left to the browser, which opens the link elsewhere', () => {
+    const { section, pushState } = sectionWithSpies();
+    const link = renderLinkOn(Route.Home, Route.Work);
+    expect(fireEvent.click(link, { metaKey: true })).toBe(true);
+    expect(document.activeElement).not.toBe(section);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(pushState).not.toHaveBeenCalled();
   });
 });
