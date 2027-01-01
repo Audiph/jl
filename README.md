@@ -51,7 +51,7 @@ The response headers are not a setting of the project: they are in `vercel.json`
 
 ### GitHub
 
-A branch rule on `main` that requires the check `checks`, the job of the workflow `CI`. Not made yet: until it is, a failed check does not stop a merge.
+The ruleset `main`, on the default branch, active since 2027-01-01, with nobody on its bypass list. It requires the check `checks`, the job of the workflow `CI`, on a branch that is up to date with `main`, and it refuses a force push to `main` and its deletion.
 
 ### UptimeRobot
 
